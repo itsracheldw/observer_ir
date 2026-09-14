@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+
+# Environment / secrets
+.env
+.env.*
+
+# Clinical data — never commit real records
+data/
+*.csv
+*.parquet
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
