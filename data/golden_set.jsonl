@@ -1,0 +1,24 @@
+{"id": "q01", "input": "visits where hypertension was diagnosed", "expected_output": {"V001": 2, "V002": 1, "V012": 1, "V013": 1, "V014": 1, "V020": 1, "V023": 1, "V027": 1}, "category": "plain", "bucket": "golden_path", "split": "test"}
+{"id": "q02", "input": "visits with a diagnosis of type 2 diabetes", "expected_output": {"V004": 2, "V005": 1, "V006": 1, "V022": 1, "V024": 1, "V028": 1}, "category": "plain", "bucket": "golden_path", "split": "dev"}
+{"id": "q03", "input": "patients diagnosed with asthma", "expected_output": {"V009": 2, "V010": 1}, "category": "plain", "bucket": "golden_path", "split": "dev"}
+{"id": "q04", "input": "patients who denied chest pain", "expected_output": {"V001": 2, "V003": 2, "V008": 2, "V021": 2}, "category": "negation", "bucket": "hard_edge", "split": "dev"}
+{"id": "q05", "input": "visits where the patient denied shortness of breath", "expected_output": {"V003": 2, "V010": 2, "V025": 2}, "category": "negation", "bucket": "hard_edge", "split": "test"}
+{"id": "q06", "input": "patients with no history of hypertension", "expected_output": {"V003": 2, "V015": 1, "V030": 2}, "category": "negation", "bucket": "hard_edge", "split": "dev"}
+{"id": "q07", "input": "SOB on exertion", "expected_output": {"V007": 2, "V021": 2}, "category": "abbreviation", "bucket": "hard_edge", "split": "dev"}
+{"id": "q08", "input": "f/u HTN", "expected_output": {"V001": 1, "V002": 1, "V012": 2, "V013": 2, "V014": 2, "V020": 2, "V027": 2}, "category": "abbreviation", "bucket": "hard_edge", "split": "dev"}
+{"id": "q09", "input": "T2DM A1c check", "expected_output": {"V004": 2, "V005": 2, "V006": 1, "V022": 1, "V024": 2, "V028": 2}, "category": "abbreviation", "bucket": "hard_edge", "split": "test"}
+{"id": "q10", "input": "diabetes diagnosed but later resolved", "expected_output": {"V006": 2}, "category": "temporal", "bucket": "hard_edge", "split": "dev"}
+{"id": "q11", "input": "history of hypertension that has since resolved", "expected_output": {"V023": 2}, "category": "temporal", "bucket": "hard_edge", "split": "dev"}
+{"id": "q12", "input": "asthma that is currently active", "expected_output": {"V009": 2}, "category": "temporal", "bucket": "hard_edge", "split": "test"}
+{"id": "q13", "input": "visits mentioning Raynaud's phenomenon", "expected_output": {"V011": 2}, "category": "rare", "bucket": "hard_edge", "split": "test"}
+{"id": "q14", "input": "visits mentioning sarcoidosis", "expected_output": {"V016": 2}, "category": "rare", "bucket": "hard_edge", "split": "dev"}
+{"id": "q15", "input": "hereditary hemochromatosis", "expected_output": {"V017": 2}, "category": "rare", "bucket": "hard_edge", "split": "dev"}
+{"id": "q16", "input": "patients started on lisinopril", "expected_output": {"V001": 2, "V012": 1}, "category": "medication", "bucket": "golden_path", "split": "dev"}
+{"id": "q17", "input": "patients prescribed metformin", "expected_output": {"V004": 2, "V005": 1, "V024": 2, "V028": 1}, "category": "medication", "bucket": "golden_path", "split": "test"}
+{"id": "q18", "input": "referral for colonoscopy", "expected_output": {"V018": 2}, "category": "medication", "bucket": "golden_path", "split": "dev"}
+{"id": "q19", "input": "what did the doctor say about my mom's blood pressure meds?", "expected_output": {"V020": 2}, "category": "long_nl", "bucket": "real_traffic", "split": "dev"}
+{"id": "q20", "input": "did anyone talk about the patient having trouble sleeping and feeling tired all the time?", "expected_output": {"V019": 2, "V029": 1}, "category": "long_nl", "bucket": "real_traffic", "split": "test"}
+{"id": "q21", "input": "what advice was given about losing weight to help with sugar levels?", "expected_output": {"V004": 2, "V005": 1, "V006": 1, "V022": 2}, "category": "long_nl", "bucket": "real_traffic", "split": "dev"}
+{"id": "q22", "input": "patients whose blood pressure stayed high despite medication", "expected_output": {"V012": 2, "V013": 1, "V027": 1}, "category": "inferential", "bucket": "hard_edge", "split": "dev"}
+{"id": "q23", "input": "patients who may not be taking their medications as prescribed", "expected_output": {"V013": 2, "V027": 2}, "category": "inferential", "bucket": "hard_edge", "split": "test"}
+{"id": "q24", "input": "visits where the treatment plan changed because a drug caused side effects", "expected_output": {"V014": 2, "V024": 2, "V027": 2}, "category": "inferential", "bucket": "hard_edge", "split": "dev"}
