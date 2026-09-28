@@ -76,8 +76,16 @@ examples, and de-identified artifacts belong in version control.
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -e . -r requirements-dev.txt
-pytest
+pip install -r requirements.txt
+
+# load -> run -> score -> report: BM25, TF-IDF and MiniLM on the dev set
+python eval/harness.py
+
+# failing queries (nDCG@10 < 0.8) into a sheet to tag by failure pattern
+python eval/error_analysis.py
+
+# held-out test set, milestones only
+python eval/harness.py --split test
 ```
 
 ## Team
