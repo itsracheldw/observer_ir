@@ -86,6 +86,8 @@ python eval/error_analysis.py
 
 # held-out test set, milestones only
 python eval/harness.py --split test
+
+#All outputs will be stored within the results folder
 ```
 
 ## Team
