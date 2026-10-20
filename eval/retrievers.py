@@ -22,7 +22,8 @@ def make_chunks(corpus):
     """Split each visit into overlapping chunks. Structured fields go at the top of every chunk."""
     chunks = []
     for doc in corpus:
-        header = f"diagnosis: {doc.get('diagnosis', '')} | icd: {doc.get('icd_code', '')} | date: {doc.get('visit_date', '')}"
+        header = (f"diagnosis: {doc.get('diagnosis', '')} | icd: {doc.get('icd_code', '')} | "
+                  f"medications: {doc.get('medications', '')} | date: {doc.get('visit_date', '')}")
         words = doc["text"].split()
         for start in range(0, max(len(words) - OVERLAP, 1), CHUNK_WORDS - OVERLAP):
             chunks.append({"doc_id": doc["doc_id"], "text": header + "\n" + " ".join(words[start:start + CHUNK_WORDS])})
