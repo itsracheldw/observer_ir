@@ -1,37 +1,36 @@
-"""Retrieval metrics. `ranked` is a list of doc_ids (best first); `expected` maps doc_id -> grade (1 or 2).
+"""Retrieval metrics. `ranked` is a list of doc_ids (best first); `expected` maps doc_id -> 1 for every relevant visit.
 
-Grades follow our labeling guideline: 2 = directly answers the query, 1 = partially relevant,
-missing = not relevant.
+Relevance is binary: 1 = the visit answers the query, missing (0) = it doesn't.
 """
 import math
 
 
 def precision_at_k(ranked, expected, k=10):
-    """Share of the top k that is at least partially relevant."""
-    return sum(1 for d in ranked[:k] if expected.get(d, 0) >= 1) / k
+    """Share of the top k that is relevant."""
+    return sum(1 for d in ranked[:k] if expected.get(d, 0) == 1) / k
 
 
 def recall_at_k(ranked, expected, k=10):
     """Share of all relevant docs that appear in the top k."""
-    relevant = [d for d, g in expected.items() if g >= 1]
+    relevant = [d for d, g in expected.items() if g == 1]
     if not relevant:
         return 0.0
     return sum(1 for d in ranked[:k] if d in relevant) / len(relevant)
 
 
 def mrr(ranked, expected):
-    """1 / rank of the first highly relevant (grade 2) doc; 0 if none is retrieved."""
+    """1 / rank of the first relevant doc; 0 if none is retrieved."""
     for i, d in enumerate(ranked, start=1):
-        if expected.get(d, 0) == 2:
+        if expected.get(d, 0) == 1:
             return 1.0 / i
     return 0.0
 
 
 def ndcg_at_k(ranked, expected, k=10):
-    """Graded ranking quality: 1.0 means the best possible ordering."""
-    dcg = sum((2 ** expected.get(d, 0) - 1) / math.log2(i + 2) for i, d in enumerate(ranked[:k]))
-    ideal = sorted(expected.values(), reverse=True)[:k]
-    idcg = sum((2 ** g - 1) / math.log2(i + 2) for i, g in enumerate(ideal))
+    """Binary ranking quality: relevant visits near the top score higher; 1.0 means every top slot is relevant."""
+    dcg = sum(expected.get(d, 0) / math.log2(i + 2) for i, d in enumerate(ranked[:k]))
+    n_rel = min(sum(1 for g in expected.values() if g == 1), k)
+    idcg = sum(1 / math.log2(i + 2) for i in range(n_rel))
     return dcg / idcg if idcg else 0.0
 
 
