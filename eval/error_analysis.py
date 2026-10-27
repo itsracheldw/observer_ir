@@ -1,19 +1,22 @@
-"""Initial error analysis: pull failing queries from the latest harness run into a sheet you tag by hand.
+"""Error analysis: pull failing queries from the latest harness run into a sheet you tag by hand.
 
-    python eval/error_analysis.py                  # latest dev run for real and synthetic visits
-    python eval/error_analysis.py --source real    # only one source
+    python eval/error_analysis.py                  # latest dev run
     python eval/error_analysis.py --threshold 0.6  # stricter definition of failure
 
-A query "fails" for a model when nDCG@10 is below the threshold. The sheet shows what the model
+A query "fails" for a system when nDCG@10 is below the threshold. The sheet shows what the system
 returned next to what it should have returned. Fill in failure_pattern (e.g. negation, abbreviation,
-temporal, family_history, needs_inference) and notes, then group the tags into 3 to 5 patterns.
+temporal, family_history, needs_inference, label_gap) and notes, then group the tags into 3 to 5 patterns.
 """
 import argparse
 import csv
+import sys
 from collections import Counter
 from pathlib import Path
 
-from harness import ROOT, load_jsonl, load_visits
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from core.data import GOLDEN, TABLES, load_jsonl, load_visits  # noqa: E402
 
 
 def analyze(run, visits, golden, threshold):
@@ -30,7 +33,7 @@ def analyze(run, visits, golden, threshold):
             continue
         expected = golden[r["id"]]["expected_output"]
         top5 = r["top5"].split()
-        missed = [d for d, g in expected.items() if g == 2 and d not in top5]
+        missed = [d for d, g in expected.items() if g == 1 and d not in top5]
         failures.append({
             "model": r["model"], "id": r["id"], "category": r["category"], "query": r["query"],
             "nDCG@10": r["nDCG@10"], "MRR": r["MRR"],
@@ -45,22 +48,22 @@ def analyze(run, visits, golden, threshold):
         w.writeheader()
         w.writerows(failures)
 
-    print(f"\n{len(failures)} failing (model, query) pairs with nDCG@10 < {threshold} in {run.name}")
+    print(f"\n{len(failures)} failing (system, query) pairs with nDCG@10 < {threshold} in {run.name}")
     counts = Counter((f["model"], f["category"]) for f in failures)
-    models = sorted({f["model"] for f in failures})
-    print(f"{'failures':<14}" + "".join(f"{m:>9}" for m in models))
+    systems = sorted({f["model"] for f in failures})
+    print(f"{'failures':<14}" + "".join(f"{m[:15]:>16}" for m in systems))
     for c in sorted({f["category"] for f in failures}):
-        print(f"{c:<14}" + "".join(f"{counts[(m, c)]:>9}" for m in models))
+        print(f"{c:<14}" + "".join(f"{counts[(m, c)]:>16}" for m in systems))
     print(f"wrote {out.relative_to(ROOT)}; fill in failure_pattern and notes for each row")
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--run", help="a results/*_per_example.csv file (default: latest dev run per source)")
-    parser.add_argument("--source", nargs="+", default=["real", "synthetic"], choices=["real", "synthetic"])
+    parser.add_argument("--source", nargs="+", default=["real"], choices=["real"])
     parser.add_argument("--threshold", type=float, default=0.8)
-    parser.add_argument("--tables", default=ROOT / "data/Tables")
-    parser.add_argument("--golden", default=ROOT / "data/golden_set.jsonl")
+    parser.add_argument("--tables", default=TABLES)
+    parser.add_argument("--golden", default=GOLDEN)
     args = parser.parse_args()
 
     visits = {v["doc_id"]: v for v in load_visits(args.tables)}
