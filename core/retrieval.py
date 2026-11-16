@@ -10,6 +10,8 @@ A config is a dict:
                  together (slower, usually more precise than embeddings)
     rerank       re-score the top `pool` visits by how the concept is mentioned (affirmed/negated/family/historical)
     pool         how many fused visits the rerankers look at
+    depth        None, an int, or {method: int}: how many candidate visits each ranker passes into fusion
+                 (None = max(k, pool), the earlier behaviour). Swept by eval/chunk_sweep.py.
     min_rel      None, or a fraction: drop results scoring below min_rel x the top score (dynamic result count)
     ltr          None, or the path of a trained ranker (core/ltr.py): rank the keyword candidates by its predicted
                  probability of relevance instead of the hand-set fusion and context weights
@@ -41,7 +43,7 @@ DENSE_MODELS = {
 CROSS_ENCODERS = {"msmarco": "cross-encoder/ms-marco-MiniLM-L-6-v2"}
 
 BASE = {"methods": ["bm25"], "chunk_words": 512, "dense_chunk_words": 512, "expand": False, "rerank": False, "pool": 50,
-        "cross_encoder": None, "min_rel": None, "ltr": None, "agg": "max"}
+        "cross_encoder": None, "min_rel": None, "ltr": None, "agg": "max", "depth": None}
 AGGREGATIONS = ("max", "mean", "max_mean", "top75")
 SYSTEMS = {
     # Milestone 2 baselines
@@ -217,6 +219,13 @@ class Searcher:
                 raise FileNotFoundError(f"no trained ranker at {path}; run python eval/train_ranker.py")
             self.ltr = Ranker.load(path)
 
+    def depth(self, method, k):
+        """Candidate visits ranker `method` passes into fusion (config "depth"; default max(k, pool))."""
+        d = self.cfg["depth"]
+        if isinstance(d, dict):
+            d = d.get(method)
+        return int(d) if d else max(k, self.cfg["pool"])
+
     def search(self, query, k=TOP_K):
         """Return up to k results: {doc_id, score, chunk, context} best first.
 
@@ -233,11 +242,10 @@ class Searcher:
                 results = [r for r in results if r["score"] >= self.cfg["min_rel"] * results[0]["score"]]
             return results[:k]
         q = clinical.expand_query(query) if self.cfg["expand"] else query
-        depth = max(k, self.cfg["pool"])
         runs = {}
         for m, r in self.rankers.items():
             sc = np.asarray(r.scores(q), dtype=float)
-            run = rank_visits(sc, self.chunks[m], depth, self.cfg["agg"])
+            run = rank_visits(sc, self.chunks[m], self.depth(m, k), self.cfg["agg"])
             runs[m] = run if m in DENSE_MODELS else [x for x in run if x[1] > 0]
         if not any(runs.values()):
             return []

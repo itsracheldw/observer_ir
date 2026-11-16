@@ -30,6 +30,9 @@
   form div { max-width:880px; margin:0 auto; display:flex; gap:8px; }
   input { flex:1; font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--ink); min-width:0; }
   .examples button { margin:6px 6px 0 0; font-size:13px; padding:4px 10px; }
+  button.open { font-size:12px; padding:2px 8px; margin-top:4px; }
+  .full { background:var(--bg); border-radius:6px; padding:10px; max-height:60vh; overflow:auto; }
+  .full pre { font-size:13px; }
 </style>
 </head>
 <body>
@@ -79,6 +82,26 @@ $("reset").addEventListener("click", () => {
   session = null; $("log").innerHTML = "";
 });
 
+// "Full visit": fetch the whole visit (redacted by the service) and show it in a row under the result.
+$("log").addEventListener("click", async e => {
+  const b = e.target.closest("button.open"); if (!b || !session) return;
+  const row = b.closest("tr"), next = row.nextElementSibling;
+  if (next && next.classList.contains("fullrow")) { next.remove(); b.textContent = "Full visit"; return; }
+  const tr = document.createElement("tr"); tr.className = "fullrow";
+  tr.innerHTML = `<td colspan="4"><div class="full meta">Loading…</div></td>`;
+  row.after(tr); b.textContent = "Hide";
+  try {
+    const r = await fetch("/visit/" + encodeURIComponent(b.dataset.visit) + "?session_id=" + encodeURIComponent(session));
+    const v = await r.json();
+    if (!r.ok) throw new Error(typeof v.detail === "string" ? v.detail : r.statusText);
+    tr.firstElementChild.innerHTML = `<div class="full"><strong>${esc(v.doc_id)}</strong> <span class="meta">${esc(v.visit_date)} · ${esc(v.sex)} · ${esc(v.age)} · ${esc(v.words)} words</span>
+      <div><span class="meta">Diagnoses:</span> ${esc(v.diagnosis) || "-"}</div>
+      <div><span class="meta">ICD-10:</span> ${esc(v.icd_code) || "-"}</div>
+      <div><span class="meta">Medications:</span> ${esc(v.medications) || "-"}</div>
+      <pre>${esc(v.text)}</pre></div>`;
+  } catch (err) { tr.firstElementChild.innerHTML = `<div class="note">Could not load the visit: ${esc(err.message)}</div>`; }
+});
+
 $("f").addEventListener("submit", async e => {
   e.preventDefault();
   const text = $("q").value.trim(); if (!text) return;
@@ -96,7 +119,7 @@ $("f").addEventListener("submit", async e => {
     const c = d.checks;
     const rows = d.results.map((v, i) => {
       const ctx = Object.entries(v.context || {}).filter(([k, n]) => n).map(([k, n]) => `<span class="tag">${esc(k)} ${esc(n)}</span>`).join("");
-      return `<tr><td>${esc(i + 1)}</td><td>${esc(v.doc_id)}<div class="meta">${esc(v.visit_date)} · ${esc(v.sex)} · ${esc(v.age)}</div></td><td>${ctx || "-"}</td><td>${esc(v.diagnosis)}<div class="meta">${esc(v.snippet.slice(0, 200))}…</div></td></tr>`;
+      return `<tr><td>${esc(i + 1)}</td><td>${esc(v.doc_id)}<div class="meta">${esc(v.visit_date)} · ${esc(v.sex)} · ${esc(v.age)}</div><button class="ghost open" type="button" data-visit="${esc(v.doc_id)}">Full visit</button></td><td>${ctx || "-"}</td><td>${esc(v.diagnosis)}<div class="meta">${esc(v.snippet.slice(0, 200))}…</div></td></tr>`;
     }).join("");
     wait.innerHTML = `<div class="chips">${[d.action, ...filters(d.filters)].map(x => `<span>${esc(x)}</span>`).join("")}</div>
       <pre>${esc(d.reply)}</pre>

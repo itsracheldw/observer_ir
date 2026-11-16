@@ -12,7 +12,7 @@ flowchart LR
     end
     subgraph svc["Inference service · app/service.py (FastAPI, 127.0.0.1:8000)"]
         direction TB
-        API["/chat · /search · /answer · /health<br/>Host check, input limits"]
+        API["/chat · /search · /answer · /visit · /health<br/>Host check, input limits"]
         GUARD_IN["Input guard<br/>identity requests refused, scope warnings"]
         AGENT["Tool agent · core/lc_agent.py (LangChain)<br/>model decides searches, expands queries,<br/>opens visits · session memory (trimmed)"]
         TOOLS["Tools<br/>search_visits(query, filters, offset)<br/>get_visit(id)"]
@@ -39,7 +39,7 @@ flowchart LR
 | Tool agent | `core/lc_agent.py` | `make_agent(searcher, visits, spec)` → `ToolAgent` or rule `Agent`; `.turn(session, message)` → reply, searches, opened visits, results, checks, fallback, timings, tokens, cost |
 | Rule agent | `core/agent.py` | the same `turn()` contract, with rule planning and extractive answers |
 | Output checks | `core/generate.py` | `check_answer()`, `redact()`, `extractive_answer()` |
-| Service | `app/service.py` | `POST /chat {message, session_id?}`, `DELETE /chat/{id}`, `POST /search`, `POST /answer`, `GET /health` |
+| Service | `app/service.py` | `POST /chat {message, session_id?}`, `DELETE /chat/{id}`, `POST /search`, `POST /answer`, `GET /visit/{id}?session_id=` (full visit, redacted, only visits shown in that conversation), `GET /health` |
 | Labels | `eval/structured_labels.py` | `--check` / `--write`: labels from diagnosis codes, orders and vitals (optional LLM-judge cross-check: `eval/silver_label.py`) |
 
 ## One chat turn
