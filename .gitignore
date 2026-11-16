@@ -12,10 +12,19 @@ dist/
 .env
 .env.*
 
-# Clinical data — never commit real records
-data/
-*.csv
+# Clinical data: the real Observer export never goes to GitHub
+data/Tables/
 *.parquet
+# per-query outputs and failure sheets contain record IDs and note text
+results/*_per_example.csv
+results/*_failures.csv
+# hand-labeling sheets contain note excerpts
+results/label_pool*
+results/label_disagreements*
+# silver-label judgments quote notes
+results/silver/
+# service logs (query text, visit IDs)
+logs/
 
 # Editor / OS
 .DS_Store
