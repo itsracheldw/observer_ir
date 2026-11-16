@@ -5,8 +5,8 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "observer-ir"
 version = "0.1.0"
-description = "Retrieval-augmented answers over real clinical visits."
+description = "Conversational retrieval over de-identified Observer clinic visits."
 requires-python = ">=3.10"
 
 [tool.setuptools.packages.find]
-where = ["src"]
+include = ["core*", "app*"]
