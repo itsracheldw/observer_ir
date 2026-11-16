@@ -9,6 +9,8 @@ Endpoints
     GET    /health            data, retrieval system, language model and whether it is reachable
     POST   /chat              {"message", "session_id"?} -> agent reply, results, checks; keeps the conversation
     DELETE /chat/{session_id} forget a conversation
+    GET    /visit/{visit_id}?session_id=...   one visit in full (diagnoses, codes, medications, all note text,
+                              redacted), only for visits already shown in that conversation
     POST   /search            {"query", "k"} -> ranked visits with context labels
     POST   /answer            {"query", "k"} -> extractive cited answer + the visits it used
 
@@ -33,7 +35,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from fastapi import FastAPI, HTTPException, Request  # noqa: E402
+from fastapi import FastAPI, HTTPException, Query as Param, Request  # noqa: E402
 from fastapi.responses import HTMLResponse, JSONResponse  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 from starlette.middleware.trustedhost import TrustedHostMiddleware  # noqa: E402
@@ -148,7 +150,7 @@ def chat(c: ChatIn):
     session = session_for(c.session_id)
     try:
         out = agent().turn(session, c.message)
-        return {**out, "system": STATE["system"], "results": [visit_summary(r) for r in out["results"]]}
+        return reply(session, out)
     except Exception as e:  # noqa: BLE001 - never leave the page with a bare 500: show the error, answer with rules
         traceback.print_exc()
         err = f"{type(e).__name__}: {str(e)[:300]}"
@@ -159,13 +161,35 @@ def chat(c: ChatIn):
             traceback.print_exc()
             return JSONResponse(status_code=500, content={"detail": f"{err}; rule agent also failed: {type(e2).__name__}: {e2}"})
         out["fallback"] = "; ".join(x for x in (out.get("fallback"), f"agent error ({err}); answered with the rule agent") if x)
-        return {**out, "system": STATE["system"], "results": [visit_summary(r) for r in out["results"]]}
+        return reply(session, out)
+
+
+def reply(session, out):
+    """The /chat response. Remembers which visits this conversation has shown, for /visit."""
+    session.setdefault("shown", set()).update(r["doc_id"] for r in out["results"])
+    return {**out, "system": STATE["system"], "results": [visit_summary(r) for r in out["results"]]}
 
 
 @app.delete("/chat/{session_id}")
 def forget(session_id: str):
     STATE["sessions"].pop(session_id, None)
     return {"status": "forgotten"}
+
+
+@app.get("/visit/{visit_id}")
+def visit(visit_id: str, session_id: str = Param(pattern="^[0-9a-f]{32}$")):
+    """One visit in full, redacted. Only visits this conversation has already shown, so the page can't be used to
+    page through every record; unknown visits and unknown sessions get the same 404."""
+    s = STATE["sessions"].get(session_id)
+    vid = visit_id.strip().upper()
+    if not s or vid not in s.get("shown", ()) or vid not in visits():
+        raise HTTPException(404, "visit not shown in this conversation")
+    v = visits()[vid]
+    log("visit_view", session=session_id[:8], visit=vid)
+    return {"doc_id": vid, "visit_date": v["visit_date"], "sex": v["sex"], "age": v["age"],
+            "diagnosis": generate.redact(v["diagnosis"]), "icd_code": v["icd_code"],
+            "medications": generate.redact(v["medications"]), "words": len(v["text"].split()),
+            "text": generate.redact(v["text"])}
 
 
 @app.post("/search")

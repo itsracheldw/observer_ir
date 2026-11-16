@@ -8,6 +8,8 @@ Grid
     chunk size   128, 256, 384, 512, 768, 1024 words, or the whole visit as one chunk
     aggregation  max (best chunk), mean (average chunk), max_mean (half each), top75 (average of the top quarter)
     pool         how many fused candidates the context reranker re-scores: 10, 20, 50, all
+    depth        how many candidates each retriever passes into fusion, per retriever: 5, 10, 20, 50, all for BM25
+                 x the same for TF-IDF (or the --dense model), on the fused system
 Writes results/<timestamp>_chunk_sweep.md with nDCG@10 for every cell and the best setting per system.
 """
 import argparse
@@ -24,6 +26,25 @@ from core.retrieval import AGGREGATIONS, SYSTEMS, Searcher  # noqa: E402
 from metrics import aggregate, score_example  # noqa: E402
 
 SIZES = [128, 256, 384, 512, 768, 1024, 100_000]
+DEPTHS = [5, 10, 20, 50, 1000]  # 1000 = every visit
+
+
+def depth_grid(base, second, visits, examples):
+    """nDCG@10 for every (BM25 depth, `second` depth) pair on a fused system. Returns markdown lines and the best cell."""
+    name = lambda d: "all" if d >= 1000 else str(d)
+    lines = [f"| BM25 \\ {second} | " + " | ".join(name(d) for d in DEPTHS) + " |", "|---" * (len(DEPTHS) + 1) + "|"]
+    best, s = None, Searcher(visits, base)  # one index; depth is read at search time, so only it changes
+    for d1 in DEPTHS:
+        row = []
+        for d2 in DEPTHS:
+            s.cfg["depth"] = {"bm25": d1, second: d2}
+            v = aggregate([score_example(s(e["input"]), e["expected_output"]) for e in examples])["nDCG@10"]
+            row.append(v)
+            if best is None or v > best[0]:
+                best = (v, name(d1), name(d2))
+        lines.append(f"| {name(d1)} | " + " | ".join(f"{v:.3f}" for v in row) + " |")
+        print(f"  depth bm25 {name(d1):<4} " + "  ".join(f"{second} {name(d2)} {v:.3f}" for d2, v in zip(DEPTHS, row)))
+    return lines, best
 
 
 def score(cfg, visits, examples):
@@ -69,6 +90,19 @@ def main():
         v = score({**SYSTEMS["observer_sparse"], "pool": pool}, visits, examples)
         lines.append(f"| {'all' if pool == 1000 else pool} | {v:.3f} |")
         print(f"  pool {pool}: {v:.3f}")
+    lines += ["", "## Candidates per retriever (observer_sparse, 512 words, max)\n",
+              "How many visits each retriever passes into reciprocal rank fusion. Rows: BM25; columns: TF-IDF. "
+              "50 is the current default (max(k, pool)); \"all\" lets every visit with a matching word in.\n"]
+    grid, cell = depth_grid(SYSTEMS["observer_sparse"], "tfidf", visits, examples)
+    lines += grid + ["", f"Best: BM25 {cell[1]}, TF-IDF {cell[2]} ({cell[0]:.3f}).\n"]
+    if a.dense:
+        try:
+            base = {**SYSTEMS["observer_sparse"], "methods": ["bm25", a.dense], "dense_chunk_words": 180}
+            lines += [f"## Candidates per retriever (BM25 + {a.dense}, expand + rerank)\n"]
+            grid, cell = depth_grid(base, a.dense, visits, examples)
+            lines += grid + ["", f"Best: BM25 {cell[1]}, {a.dense} {cell[2]} ({cell[0]:.3f}).\n"]
+        except (ImportError, OSError) as e:
+            print(f"  {a.dense} depth grid skipped: model unavailable ({type(e).__name__})")
     lines += ["", "## Best setting per system\n", "| System | nDCG@10 | Chunk size | Aggregation |", "|---|---|---|---|"]
     lines += [f"| {n} | {v:.3f} | {label(s)} | {g} |" for n, (v, s, g) in best.items()]
     lines.append("\nWith 25 dev queries, differences under about 0.02 are within noise; prefer the simpler setting then.")

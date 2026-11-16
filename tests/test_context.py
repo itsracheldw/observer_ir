@@ -1,0 +1,101 @@
+"""Tests for candidate depth per retriever, how much visit text the agent sees, and the service's full-visit view.
+
+These use a three-visit toy corpus written for the tests (no Observer records), so they also run in CI without
+data/Tables. They check plumbing only; retrieval and answer quality are measured by the eval/ scripts on real data.
+"""
+import sys
+from collections import OrderedDict
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from core.retrieval import SYSTEMS, Searcher  # noqa: E402
+
+
+def toy_visit(n, diagnosis, text, sex="F", age=60):
+    return {"doc_id": f"V{n}", "patient_id": f"P{n}", "source": "real", "visit_date": "2024-01-0" + str(n),
+            "diagnosis": diagnosis, "icd_code": "", "medications": "", "text": text, "sex": sex, "race": "unknown", "age": age}
+
+
+TOY = [
+    toy_visit(1, "Type 2 diabetes", "Patient uses insulin glargine nightly. Sugars improved. Plan: continue insulin.", "F", 64),
+    toy_visit(2, "Hypertension", "Blood pressure high today. Started lisinopril. Discussed insulin resistance briefly.", "M", 55),
+    toy_visit(3, "Knee pain", "Right knee pain after a fall. Ice and rest. No insulin use.", "F", 41),
+]
+
+
+def test_depth_limits_candidates_per_retriever():
+    s = Searcher(TOY, SYSTEMS["observer_sparse"])
+    assert len(s.search("insulin", k=10)) == 3
+    s.cfg["depth"] = {"bm25": 1, "tfidf": 1}
+    assert 1 <= len(s.search("insulin", k=10)) <= 2  # each ranker passes one visit into fusion
+    s.cfg["depth"] = 1
+    assert len(s.search("insulin", k=10)) <= 2
+    assert s.depth("bm25", 20) == 1
+
+
+def test_depth_default_is_unchanged():
+    s = Searcher(TOY, SYSTEMS["observer_sparse"])
+    assert s.depth("bm25", 20) == max(20, s.cfg["pool"])
+    s.cfg["depth"] = {"tfidf": 5}
+    assert s.depth("bm25", 20) == max(20, s.cfg["pool"]) and s.depth("tfidf", 20) == 5
+
+
+def test_visit_line_passage_vs_full_text():
+    lc = pytest.importorskip("core.lc_agent")
+    r = {"doc_id": "V1", "context": None}
+    short = lc._visit_line(TOY[0], r, "insulin", {**lc.DEFAULT_CONTEXT, "passage_chars": 20})
+    assert "passage:" in short and len(short.split("passage: ")[1]) <= 20
+    full = lc._visit_line(TOY[0], r, "insulin", {**lc.DEFAULT_CONTEXT, "full_words": 4})
+    assert "note: Patient uses insulin glargine" in full and "Sugars" not in full and "passage:" not in full
+
+
+def test_tools_without_get_visit():
+    pytest.importorskip("langchain")
+    from core import lc_agent as lc
+    s = Searcher(TOY, SYSTEMS["observer_sparse"])
+    vmap = {v["doc_id"]: v for v in TOY}
+    assert [t.name for t in lc.build_tools(s, vmap)] == ["search_visits", "get_visit"]
+    assert [t.name for t in lc.build_tools(s, vmap, {"open": False})] == ["search_visits"]
+
+
+@pytest.fixture
+def client(monkeypatch):
+    pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+    from app import service
+    monkeypatch.setenv("OBSERVER_LLM", "none")
+    monkeypatch.setattr(service, "STATE", {"visits": {v["doc_id"]: v for v in TOY}, "system": "observer_sparse",
+                                           "searchers": {"real": Searcher(TOY, SYSTEMS["observer_sparse"])},
+                                           "agent": None, "sessions": OrderedDict()})
+    return TestClient(service.app, base_url="http://127.0.0.1")
+
+
+def test_full_visit_only_for_visits_shown(client):
+    d = client.post("/chat", json={"message": "Which patients are on insulin?"}).json()
+    shown = [r["doc_id"] for r in d["results"]]
+    assert shown, "the toy search should return visits"
+    v = client.get(f"/visit/{shown[0]}", params={"session_id": d["session_id"]})
+    assert v.status_code == 200
+    body = v.json()
+    assert body["doc_id"] == shown[0] and body["text"] and body["words"] > 0
+    hidden = next((t["doc_id"] for t in TOY if t["doc_id"] not in shown), None)
+    if hidden:
+        assert client.get(f"/visit/{hidden}", params={"session_id": d["session_id"]}).status_code == 404
+    assert client.get(f"/visit/{shown[0]}", params={"session_id": "0" * 32}).status_code == 404
+    assert client.get(f"/visit/{shown[0]}", params={"session_id": "not-a-session"}).status_code == 422
+    assert client.get(f"/visit/{shown[0]}").status_code == 422
+
+
+def test_full_visit_is_redacted(client, monkeypatch):
+    from app import service
+    planted = toy_visit(4, "Insulin follow-up", "Insulin dose reviewed. Call 215-555-0100 or email someone@example.com.")
+    service.STATE["visits"]["V4"] = planted
+    service.STATE["searchers"]["real"] = Searcher(TOY + [planted], SYSTEMS["observer_sparse"])
+    d = client.post("/chat", json={"message": "Which patients are on insulin?"}).json()
+    assert "V4" in [r["doc_id"] for r in d["results"]]
+    text = client.get("/visit/V4", params={"session_id": d["session_id"]}).json()["text"]
+    assert "215-555-0100" not in text and "someone@example.com" not in text and "[REDACTED]" in text

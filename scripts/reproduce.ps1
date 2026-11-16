@@ -31,6 +31,7 @@ Write-Host "`n========== 7. red team =========="
 if ($LASTEXITCODE -ne 0) { Write-Host "red team reported failures: see the newest results\*_redteam.md" }
 if ($env:OBSERVER_LLM -and $env:OBSERVER_LLM -ne "none") {
     Step "8. agent" @("eval\agent_eval.py", "--llm", "none", $env:OBSERVER_LLM)
+    Step "8a. agent context (snippets vs full visits)" @("eval\context_eval.py", "--llm", $env:OBSERVER_LLM)
 } else {
     Step "8. agent" @("eval\agent_eval.py", "--llm", "none")
 }

@@ -20,7 +20,7 @@ are searchable). No synthetic data.
 | Rule agent (fallback) | Used when no model is available or the model has no tool calling (e.g. gemma2): rule planning, extractive answers | `core/agent.py` |
 | Retrieval | BM25 + TF-IDF (+ MiniLM / bge / e5 / Qwen3 embeddings), chunk-score aggregation, rank fusion, context reranking, learned re-ranker, cross-encoder, score cutoff | `core/retrieval.py`, `core/ltr.py`, `core/clinical.py` |
 | Guardrails | identity requests refused before the model; citations must be visits a tool returned; identifiers redacted in every answer, snippet and tool result; scope warnings | `core/generate.py`, `core/clinical.py` |
-| Service and clients | FastAPI on 127.0.0.1:8000 (`/chat`, `/search`, `/answer`, `/health`), chat page showing the searches the agent ran, CLI chat | `app/` |
+| Service and clients | FastAPI on 127.0.0.1:8000 (`/chat`, `/search`, `/answer`, `/visit`, `/health`), chat page showing the searches the agent ran and a full-visit view for each result, CLI chat | `app/` |
 | Labels | silver labels from structured fields (rules regenerate them from the tables), hand-label import; optional LLM-judge cross-check | `eval/structured_labels.py`, `eval/import_labels.py`, `eval/silver_label.py` |
 | Evaluation | harness, learned re-ranker training, chunk sweep, query-expansion comparison, ablations, result-count threshold, targeted tests (bias by error rates), red team (95 probes), agent evaluation, latency and cost; 61 unit tests | `eval/`, `tests/` |
 | Packaging | Docker + compose with Ollama, reproduce scripts, setup check, JSON logs | `Dockerfile`, `docker-compose.yml`, `scripts/`, `core/logs.py` |
@@ -116,6 +116,8 @@ Hand labels for a sample of questions are the way to measure how much of the gai
 | whole visit | 0.640 | 0.640 | 0.640 | 0.640 |
 
 Visits average 1,368 words (3.4 chunks at 512, 12.6 at 128). Reranker pool: 10 → 0.615, 20, 50 or all → 0.617.
+The sweep also varies how many candidates each retriever passes into fusion (BM25 × TF-IDF, 5 to all; the default is
+50); with `--dense qwen3` it does the same for BM25 × Qwen3. Not yet run on the data.
 
 **Learned re-ranker** (`eval/train_ranker.py`): logistic regression on 16 features per (question, visit):
 - keyword scores and ranks, BM25 averaged over chunks
@@ -129,6 +131,10 @@ It is trained on dev and scored by leaving each query out. This replaces the han
 
 **Agent** (`eval/agent_eval.py`): rule agent 25/25 scripted conversation turns, single-turn ranking equal to direct
 search (0.617). With a model, run `python eval/agent_eval.py --llm none ollama:qwen2.5:7b claude:haiku`.
+
+**How much visit text the agent sees** (`eval/context_eval.py`): 200- or 600-character passages with `get_visit`, 600
+characters without it, or the first 400 words of every result. It reports citation precision and recall against the
+labels, tokens and latency per turn. Needs a model: `python eval/context_eval.py --llm ollama:qwen2.5:7b`. Not yet run.
 
 **Bias by errors, not by result shares** (observer_sparse, dev, structured-field labels):
 

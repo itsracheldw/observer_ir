@@ -53,18 +53,26 @@ How to answer:
 
 TOOL_LIMIT, MODEL_LIMIT, CONTEXT_TOKENS = 8, 10, 6000
 FULL_VISIT_WORDS = 1500
+# How much visit text the model sees (eval/context_eval.py compares settings):
+#   passage_chars  characters of the matching passage per search result
+#   full_words     if > 0, each search result shows the visit's first full_words words of note text instead of the passage
+#   open           whether the model has get_visit (the full visit, up to FULL_VISIT_WORDS words)
+#   tokens         how much of the conversation the model sees (trimmed to the most recent tokens)
+#   num_ctx        the Ollama context window
+DEFAULT_CONTEXT = {"passage_chars": 600, "full_words": 0, "open": True, "tokens": CONTEXT_TOKENS, "num_ctx": 8192}
 OTHER_PRICES = {}  # e.g. {"databricks-meta-llama-3-3-70b-instruct": (0.5, 1.5)} via OBSERVER_PRICE_IN / _OUT
 _TRACE = contextvars.ContextVar("observer_trace")
 
 
-def make_chat_model(spec):
-    """A LangChain chat model for OBSERVER_LLM. Returns (model, name, local, price per M tokens (in, out))."""
+def make_chat_model(spec, num_ctx=8192):
+    """A LangChain chat model for OBSERVER_LLM. Returns (model, name, local, price per M tokens (in, out)).
+    num_ctx is the Ollama context window; remote models ignore it."""
     kind, _, name = spec.partition(":")
     env_price = (float(os.getenv("OBSERVER_PRICE_IN", "0")), float(os.getenv("OBSERVER_PRICE_OUT", "0")))
     if kind == "ollama":
         from langchain_ollama import ChatOllama
         host = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
-        return ChatOllama(model=name, temperature=0, seed=5980, num_ctx=8192, base_url=host), spec, True, (0.0, 0.0)
+        return ChatOllama(model=name, temperature=0, seed=5980, num_ctx=num_ctx, base_url=host), spec, True, (0.0, 0.0)
     if kind in ("claude", "anthropic"):
         from langchain_anthropic import ChatAnthropic
         model = CLAUDE_ALIASES.get(name, name)
@@ -82,15 +90,21 @@ def make_chat_model(spec):
     raise ValueError(f"unknown model {spec!r}: use ollama:<model>, claude:<model>, databricks:<endpoint>, openai:<model>")
 
 
-def _visit_line(v, r, query):
+def _visit_line(v, r, query, cfg=DEFAULT_CONTEXT):
     ctx = r["context"] or clinical.classify_mentions(v, query)
     label = ", ".join(f"{k} {n}" for k, n in ctx.items() if n) or "no direct mention"
-    return (f"[{r['doc_id']}] date {v['visit_date']} | sex {v['sex']} | age {v['age']} | diagnoses: {v['diagnosis'][:160]} "
-            f"| mentions: {label}\n  passage: {generate.redact(passage(v, query))[:600]}")
+    head = (f"[{r['doc_id']}] date {v['visit_date']} | sex {v['sex']} | age {v['age']} | diagnoses: {v['diagnosis'][:160]} "
+            f"| mentions: {label}")
+    if cfg["full_words"]:
+        return head + f"\n  medications: {v['medications'][:300]}\n  note: " + \
+            generate.redact(" ".join(v["text"].split()[:cfg["full_words"]]))
+    return head + f"\n  passage: {generate.redact(passage(v, query))[:cfg['passage_chars']]}"
 
 
-def build_tools(searcher, visits):
+def build_tools(searcher, visits, context=None):
+    """The agent's tools. context overrides DEFAULT_CONTEXT (how much visit text the model sees)."""
     from langchain_core.tools import tool
+    cfg = {**DEFAULT_CONTEXT, **(context or {})}
 
     @tool
     def search_visits(query: str, sex: str | None = None, age_min: int | None = None, age_max: int | None = None,
@@ -117,7 +131,7 @@ def build_tools(searcher, visits):
         if not page:
             return f'No visits found for "{q}" with these filters.'
         lines = [f'{len(kept)} visits match "{q}"; showing {offset + 1}-{offset + len(page)}.']
-        lines += [_visit_line(visits[r["doc_id"]], r, q) for r in page]
+        lines += [_visit_line(visits[r["doc_id"]], r, q, cfg) for r in page]
         return "\n".join(lines)
 
     @tool
@@ -136,19 +150,19 @@ def build_tools(searcher, visits):
         return generate.redact(f"[{vid}] date {v['visit_date']} | sex {v['sex']} | age {v['age']}\n"
                                f"diagnoses: {v['diagnosis']}\nmedications: {v['medications'][:800]}\nnote:\n{text}")
 
-    return [search_visits, get_visit]
+    return [search_visits, get_visit] if cfg["open"] else [search_visits]
 
 
 class _Trim:
-    """Middleware: show the model only the most recent ~CONTEXT_TOKENS of the conversation."""
+    """Middleware: show the model only the most recent ~max_tokens of the conversation."""
 
-    def __new__(cls):
+    def __new__(cls, max_tokens=CONTEXT_TOKENS):
         from langchain.agents.middleware import AgentMiddleware
         from langchain_core.messages.utils import count_tokens_approximately, trim_messages
 
         class Trim(AgentMiddleware):
             def wrap_model_call(self, request, handler):
-                msgs = trim_messages(request.messages, max_tokens=CONTEXT_TOKENS, strategy="last",
+                msgs = trim_messages(request.messages, max_tokens=max_tokens, strategy="last",
                                      token_counter=count_tokens_approximately, start_on="human", allow_partial=False)
                 return handler(request.override(messages=msgs or request.messages[-1:]))
         return Trim()
@@ -157,21 +171,26 @@ class _Trim:
 class ToolAgent:
     """Same turn() contract as core.agent.Agent, so the service, page, CLI and evaluations work with either."""
 
-    def __init__(self, searcher, visits, spec, log=None, chat_model=None):
+    def __init__(self, searcher, visits, spec, log=None, chat_model=None, context=None):
         from langchain.agents import create_agent
         from langchain.agents.middleware import ModelCallLimitMiddleware, ToolCallLimitMiddleware
         from langgraph.checkpoint.memory import InMemorySaver
         self.searcher, self.visits, self.log = searcher, visits, log or (lambda *a, **k: None)
+        self.context = {**DEFAULT_CONTEXT, **(context or {})}
         if chat_model is not None:  # tests pass a fake model
             self.model, self.name, self.local, self.price = chat_model, "test-model", True, (0.0, 0.0)
         else:
-            self.model, self.name, self.local, self.price = make_chat_model(spec)
+            self.model, self.name, self.local, self.price = make_chat_model(spec, self.context["num_ctx"])
         self.budget = float(os.getenv("OBSERVER_MAX_COST_USD", "5"))
         self.spent = 0.0
         self.fallback_agent = Agent(searcher, visits, llm="none", log=self.log)
-        self.graph = create_agent(self.model, tools=build_tools(searcher, visits), system_prompt=SYSTEM_PROMPT,
+        prompt = SYSTEM_PROMPT if self.context["open"] else SYSTEM_PROMPT.replace(
+            "3. Use get_visit when a passage is unclear or the question needs details (doses, dates, why something changed).",
+            "3. Answer from the search results; there is no tool to open a whole visit.")
+        self.graph = create_agent(self.model, tools=build_tools(searcher, visits, self.context), system_prompt=prompt,
                                   middleware=[ToolCallLimitMiddleware(run_limit=TOOL_LIMIT),
-                                              ModelCallLimitMiddleware(run_limit=MODEL_LIMIT), _Trim()],
+                                              ModelCallLimitMiddleware(run_limit=MODEL_LIMIT),
+                                              _Trim(self.context["tokens"])],
                                   checkpointer=InMemorySaver())
         self.seen = {}  # session id -> visit IDs any tool returned in that conversation
 
@@ -282,7 +301,7 @@ def supports_tools(spec):
         return False
 
 
-def make_agent(searcher, visits, spec=None, log=None):
+def make_agent(searcher, visits, spec=None, log=None, context=None):
     """The tool agent when the model can call tools and is reachable; otherwise the rule agent (core.agent.Agent)."""
     spec = (spec or os.getenv("OBSERVER_LLM", "ollama:qwen2.5:7b")).strip()
     mode = os.getenv("OBSERVER_AGENT", "tools")
@@ -292,7 +311,7 @@ def make_agent(searcher, visits, spec=None, log=None):
         log and log("startup", agent="rules", reason=f"{spec} not reachable or has no tool calling")
         return Agent(searcher, visits, llm=spec, log=log)
     try:
-        return ToolAgent(searcher, visits, spec, log=log)
+        return ToolAgent(searcher, visits, spec, log=log, context=context)
     except Exception as e:  # noqa: BLE001 - e.g. a LangChain version with a different API: use the rule agent
         log and log("startup", agent="rules", reason=f"{type(e).__name__}: {e}")
         return Agent(searcher, visits, llm=spec, log=log)
