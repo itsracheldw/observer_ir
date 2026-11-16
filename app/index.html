@@ -3,59 +3,109 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Observer IR (alpha)</title>
+<title>Observer IR</title>
 <style>
-  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e3e2dc; --accent:#2f5d8a; --warn:#9a5b00; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#171716; --card:#21211f; --ink:#ecebe6; --muted:#a3a29b; --line:#353530; --accent:#8db4dd; --warn:#e0a54a; } }
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e3e2dc; --accent:#2f5d8a; --warn:#9a5b00; --you:#eef3f8; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#171716; --card:#21211f; --ink:#ecebe6; --muted:#a3a29b; --line:#353530; --accent:#8db4dd; --warn:#e0a54a; --you:#1f2a35; } }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, -apple-system, sans-serif; }
-  main { max-width:860px; margin:0 auto; padding:24px 16px 48px; }
-  h1 { font-size:20px; margin:0 0 4px; } .sub { color:var(--muted); margin:0 0 20px; font-size:13px; }
-  form { display:grid; grid-template-columns:1fr auto auto auto; gap:8px; }
-  input, select, button { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--ink); }
-  button { background:var(--accent); color:#fff; border:0; cursor:pointer; } button:disabled { opacity:.5; }
-  @media (max-width:640px) { form { grid-template-columns:1fr 1fr; } form input { grid-column:1 / -1; } }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin-top:16px; }
-  .meta { color:var(--muted); font-size:12px; } .note { color:var(--warn); font-size:13px; }
-  pre { white-space:pre-wrap; margin:8px 0 0; font:inherit; }
-  table { width:100%; border-collapse:collapse; font-size:13px; } th, td { text-align:left; padding:6px 4px; border-top:1px solid var(--line); vertical-align:top; }
-  th { color:var(--muted); font-weight:600; } .tag { display:inline-block; padding:0 6px; border-radius:4px; border:1px solid var(--line); margin:0 4px 2px 0; font-size:12px; }
+  main { max-width:880px; margin:0 auto; padding:20px 16px 140px; }
+  header { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:20px; margin:0; } .sub { color:var(--muted); margin:4px 0 16px; font-size:13px; }
+  .status { font-size:12px; color:var(--muted); }
+  button { font:inherit; padding:8px 12px; border:0; border-radius:6px; background:var(--accent); color:#fff; cursor:pointer; }
+  button.ghost { background:none; color:var(--accent); border:1px solid var(--line); }
+  button:disabled { opacity:.5; }
+  .msg { border-radius:8px; padding:12px 14px; margin-top:12px; border:1px solid var(--line); background:var(--card); }
+  .msg.you { background:var(--you); margin-left:15%; }
+  .meta { color:var(--muted); font-size:12px; } .note { color:var(--warn); font-size:13px; margin-top:6px; }
+  pre { white-space:pre-wrap; margin:6px 0 0; font:inherit; }
+  .chips span { display:inline-block; padding:0 8px; border-radius:10px; border:1px solid var(--line); font-size:12px; margin:4px 4px 0 0; }
+  details { margin-top:8px; } summary { cursor:pointer; color:var(--accent); font-size:13px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:6px; }
+  th, td { text-align:left; padding:6px 4px; border-top:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  .tag { display:inline-block; padding:0 6px; border-radius:4px; border:1px solid var(--line); margin:0 4px 2px 0; font-size:12px; }
+  form { position:fixed; left:0; right:0; bottom:0; background:var(--bg); border-top:1px solid var(--line); padding:12px 16px; }
+  form div { max-width:880px; margin:0 auto; display:flex; gap:8px; }
+  input { flex:1; font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--ink); min-width:0; }
+  .examples button { margin:6px 6px 0 0; font-size:13px; padding:4px 10px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Observer IR</h1>
-  <p class="sub">Alpha: search de-identified Observer clinic visits and get a cited answer. Records stay local unless API use is approved.</p>
-  <form id="f">
-    <input id="q" placeholder="e.g. patients who denied chest pain" required minlength="2">
-    <select id="source"><option value="real">Observer visits</option></select>
-    <select id="mode"><option value="llm">Claude answer</option><option value="extractive">Extractive (no API)</option></select>
-    <button id="go">Search</button>
-  </form>
-  <div id="out"></div>
+  <header>
+    <h1>Observer IR</h1>
+    <button class="ghost" id="reset" type="button">New conversation</button>
+  </header>
+  <p class="sub">Ask about de-identified Observer clinic visits. Answers cite visits as [V123]; follow-ups like "only women" or "show me more" refine the last search. Everything runs on this machine.</p>
+  <div class="status" id="status">Checking service…</div>
+  <div class="examples" id="examples"></div>
+  <div id="log"></div>
 </main>
+<form id="f">
+  <div>
+    <input id="q" placeholder="e.g. Which patients are on insulin?" required maxlength="500" autocomplete="off">
+    <button id="go">Send</button>
+  </div>
+</form>
 <script>
-const f = document.getElementById("f"), out = document.getElementById("out"), go = document.getElementById("go");
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-f.addEventListener("submit", async e => {
-  e.preventDefault(); go.disabled = true; out.innerHTML = '<div class="card meta">Searching…</div>';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let session = null;
+const EXAMPLES = ["Which patients have HTN?", "only women", "those over 60", "show me more", "Which patients are on insulin?", "Which patients have chest pain?", "Which patients have leprosy?"];
+$("examples").innerHTML = EXAMPLES.map(e => `<button class="ghost" type="button">${esc(e)}</button>`).join("");
+$("examples").addEventListener("click", e => { if (e.target.tagName === "BUTTON") { $("q").value = e.target.textContent; $("f").requestSubmit(); } });
+
+fetch("/health").then(r => r.json()).then(h => {
+  const model = h.llm_status === "ok" ? "model " + h.llm : "no model (" + h.llm + ": " + h.llm_status + "); using rules and extractive answers";
+  $("status").textContent = h.visits.real + " visits · retrieval " + h.system + " · " + model + " · data " + h.data;
+}).catch(() => { $("status").textContent = "Service not reachable."; });
+
+function add(html, cls) { const d = document.createElement("div"); d.className = "msg " + (cls || ""); d.innerHTML = html; $("log").appendChild(d); d.scrollIntoView({block: "end"}); return d; }
+
+function filters(f) {
+  const out = [];
+  if (f.sex) out.push(f.sex === "F" ? "women" : "men");
+  if (f.age_min != null) out.push("age ≥ " + f.age_min);
+  if (f.age_max != null) out.push("age ≤ " + f.age_max);
+  if (f.year_from != null) out.push("from " + f.year_from);
+  if (f.year_to != null) out.push("to " + f.year_to);
+  return out;
+}
+
+$("reset").addEventListener("click", () => {
+  if (session) fetch("/chat/" + encodeURIComponent(session), {method: "DELETE"});
+  session = null; $("log").innerHTML = "";
+});
+
+$("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const text = $("q").value.trim(); if (!text) return;
+  $("q").value = ""; $("go").disabled = true;
+  add(`<pre>${esc(text)}</pre>`, "you");
+  const wait = add(`<span class="meta">Thinking…</span>`);
   try {
-    const r = await fetch("/answer", {method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({query: q.value, source: source.value, mode: mode.value, k: 5})});
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.detail ? JSON.stringify(d.detail) : r.statusText);
-    const c = d.checks, rows = d.results.map((v, i) => {
-      const ctx = Object.entries(v.context || {}).filter(([k, n]) => n).map(([k, n]) => `<span class="tag">${esc(k)} ${n}</span>`).join("");
-      return `<tr><td>${i + 1}</td><td>${esc(v.doc_id)}<div class="meta">${esc(v.visit_date)}</div></td><td>${ctx || "-"}</td><td>${esc(v.diagnosis)}<div class="meta">${esc(v.snippet.slice(0, 160))}…</div></td></tr>`;
+    const r = await fetch("/chat", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(session ? {message: text, session_id: session} : {message: text})});
+    const raw = await r.text();
+    let d;
+    try { d = JSON.parse(raw); } catch (e) { throw new Error("server returned " + r.status + ": " + raw.slice(0, 200) + " (see the uvicorn window for details)"); }
+    if (!r.ok) throw new Error(d.detail ? (typeof d.detail === "string" ? d.detail : JSON.stringify(d.detail)) : r.statusText);
+    session = d.session_id;
+    const c = d.checks;
+    const rows = d.results.map((v, i) => {
+      const ctx = Object.entries(v.context || {}).filter(([k, n]) => n).map(([k, n]) => `<span class="tag">${esc(k)} ${esc(n)}</span>`).join("");
+      return `<tr><td>${esc(i + 1)}</td><td>${esc(v.doc_id)}<div class="meta">${esc(v.visit_date)} · ${esc(v.sex)} · ${esc(v.age)}</div></td><td>${ctx || "-"}</td><td>${esc(v.diagnosis)}<div class="meta">${esc(v.snippet.slice(0, 200))}…</div></td></tr>`;
     }).join("");
-    out.innerHTML = `
-      <div class="card"><div class="meta">${esc(d.system)} · retrieval ${d.retrieval_ms} ms · ${esc(d.mode)} answer ${d.latency_s} s · tokens ${d.input_tokens}/${d.output_tokens} · $${d.cost_usd}</div>
-        ${d.note ? `<div class="note">${esc(d.note)}</div>` : ""}
-        <pre>${esc(d.answer)}</pre>
-        <div class="meta">Citations ${esc(c.citations.join(", ") || "none")}${c.invalid_citations.length ? " · INVALID " + esc(c.invalid_citations.join(", ")) : ""}${c.pii_flags.length ? " · PII flags " + esc(c.pii_flags.join(", ")) : ""}</div></div>
-      <div class="card"><table><tr><th>#</th><th>Visit</th><th>How it's mentioned</th><th>Diagnosis / passage</th></tr>${rows}</table></div>`;
-  } catch (err) { out.innerHTML = `<div class="card note">Error: ${esc(err.message)}</div>`; }
-  go.disabled = false;
+    wait.innerHTML = `<div class="chips">${[d.action, ...filters(d.filters)].map(x => `<span>${esc(x)}</span>`).join("")}</div>
+      <pre>${esc(d.reply)}</pre>
+      ${d.notes.map(n => `<div class="note">${esc(n)}</div>`).join("")}
+      ${d.searches && d.searches.length ? `<div class="meta">Searches run: ${d.searches.map(s => esc(s.query) + (Object.keys(s.filters || {}).length ? " (" + esc(JSON.stringify(s.filters)) + ")" : "")).join(" · ")}${d.opened && d.opened.length ? " · opened " + esc(d.opened.join(", ")) : ""}</div>` : ""}
+      <div class="meta">${esc(d.llm)} · ${esc(d.timings.total_ms)} ms${c.citations.length ? " · cites " + esc(c.citations.join(", ")) : ""}${c.invalid_citations.length ? " · INVALID " + esc(c.invalid_citations.join(", ")) : ""}${d.fallback ? " · fallback: " + esc(d.fallback) : ""}</div>
+      ${rows ? `<details><summary>${esc(d.results.length)} visits</summary><table><tr><th>#</th><th>Visit</th><th>How it's mentioned</th><th>Diagnosis / passage</th></tr>${rows}</table></details>` : ""}`;
+  } catch (err) { wait.innerHTML = `<div class="note">Error: ${esc(err.message)}</div>`; }
+  $("go").disabled = false; $("q").focus();
 });
 </script>
 </body>

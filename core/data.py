@@ -67,5 +67,17 @@ def load_visits(tables=TABLES):
 
 
 def load_jsonl(path=GOLDEN):
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip()]
+
+
+def fingerprint(tables=TABLES):
+    """Short hash of the data files (names, sizes, contents) so every run records exactly which data it used."""
+    import hashlib
+    h = hashlib.sha256()
+    for p in sorted(Path(tables).glob("*.csv")):
+        h.update(p.name.encode())
+        with open(p, "rb") as f:
+            for block in iter(lambda: f.read(1 << 20), b""):
+                h.update(block)
+    return h.hexdigest()[:12]

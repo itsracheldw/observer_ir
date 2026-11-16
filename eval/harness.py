@@ -4,7 +4,9 @@
     python eval/harness.py --systems bm25 observer_sparse    # pick systems (names from core/retrieval.py SYSTEMS)
     python eval/harness.py --split test                      # held-out test queries (milestones only)
 
-Systems that need MiniLM are skipped with a warning if sentence-transformers can't load the model.
+observer_ltr is trained on the dev queries, so its dev score here is in-sample (optimistic); use the
+leave-one-query-out score from eval/train_ranker.py for dev, and the test split for an honest comparison.
+Systems that need a local model (MiniLM, bge, e5, the cross-encoder) are skipped with a warning if it can't load.
 Queries with no labels yet (expected_output is empty, e.g. negation queries awaiting hand labels) are skipped.
 """
 import argparse
@@ -17,10 +19,11 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from core.data import GOLDEN, TABLES, load_jsonl, load_visits  # noqa: E402
-from core.retrieval import MINILM, SYSTEMS, TOP_K, Searcher  # noqa: E402
+from core.retrieval import MINILM, NEEDS_DOWNLOAD, SYSTEMS, TOP_K, Searcher  # noqa: E402
 from metrics import aggregate, score_example  # noqa: E402
 
-DEFAULT_SYSTEMS = ["bm25", "tfidf", "minilm", "hybrid", "observer", "observer_sparse"]
+DEFAULT_SYSTEMS = ["bm25", "tfidf", "minilm", "bge", "e5", "qwen3", "hybrid", "hybrid_qwen3", "observer", "observer_bge",
+                   "observer_qwen3", "observer_sparse", "observer_mean", "agent_sparse", "observer_ce", "observer_ltr"]
 
 
 def run_model(example, model_fn):
@@ -56,7 +59,8 @@ def evaluate(systems, corpus, examples, verbose=True):
             model_fn = Searcher(corpus, cfg)
         except (ImportError, OSError) as e:
             if verbose:
-                print(f"  skipping {name}: {e.__class__.__name__} ({'MiniLM unavailable' if 'minilm' in cfg['methods'] else e})")
+                print(f"  skipping {name}: {e.__class__.__name__} (a local model it needs could not be loaded: "
+                      f"run once with internet access to download it)")
             continue
         scores = []
         for ex in examples:
@@ -95,7 +99,7 @@ def run_source(source, visits, golden, args, stamp):
     out = ROOT / "results"
     out.mkdir(exist_ok=True)
     tag = f"{stamp}_{source}_{args.split}"
-    with open(out / f"{tag}_per_example.csv", "w", newline="") as f:
+    with open(out / f"{tag}_per_example.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=per_example[0].keys())
         w.writeheader()
         w.writerows(per_example)
@@ -104,10 +108,10 @@ def run_source(source, visits, golden, args, stamp):
                f"{len(examples)} queries, {data_line}. Top {TOP_K} visits per query. Dense model: `{MINILM}`.\n",
                "## Overall\n", md_table(overall, metric_names), "\n## nDCG@10 by category\n",
                md_table(cat_rows, systems, "category"), "\n## Configurations\n", configs]
-    (out / f"{tag}_summary.md").write_text("\n".join(summary) + "\n")
+    (out / f"{tag}_summary.md").write_text("\n".join(summary) + "\n", encoding="utf-8")
     history = out / "history.csv"
     new = not history.exists()
-    with open(history, "a", newline="") as f:
+    with open(history, "a", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         if new:
             w.writerow(["timestamp", "source", "split", "model", "n_queries"] + metric_names)

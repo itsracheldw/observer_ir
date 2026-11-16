@@ -1,221 +1,213 @@
-# Observer IR: clinical visit search with cited answers (Milestone 3 alpha)
+# Observer IR: a research assistant for clinic visit records (release candidate)
 
 CIS 5980 AI Capstone (AI Engineering track), Rachel Wu and Trisha Raju.
 
-A researcher types a question ("patients on insulin", "former smokers"). The system finds the Observer clinic visits
-that answer it and, optionally, has Claude write a short answer that cites those visits.
+A clinical researcher chats with the system: "Which patients are on blood thinners?", then "only women", "those over
+60", "show me more". A LangChain agent running a local open-source model (Qwen 2.5 via Ollama) decides what to search:
+it tries several phrasings itself (abbreviations, generic and brand drug names, lay terms), filters by sex, age and
+year, opens full visits when it needs details, and answers with citations to the visits ([V123]). Everything runs on
+the researcher's computer; Claude or a Databricks-hosted model can be swapped in by one setting once approved.
 
-**Development path:** retrieval-augmented generation. Milestone 3 improves retrieval beyond the Milestone 2
-baselines (clinical query expansion, context-aware reranking, rank fusion), adds Claude answer generation with
-guardrails, and serves it all through an inference service with a web page and a command-line client.
+**Data:** the live Observer export in Penn Box (98 visits of the ~220 recorded so far; 94 have notes or diagnoses and
+are searchable). No synthetic data.
 
-**Data:** live Observer data only. Every visit, query and label comes from the Observer export; no synthetic data
-is used.
+## What is in the release candidate
 
-## What changed since Milestone 2
-
-| Area | Milestone 2 | Milestone 3 |
+| Part | What it does | Where |
 |---|---|---|
-| Data | 30 hand-written sample visits | Live Observer export: 94 visits from 93 patients (about 20% of the data we can access) |
-| Queries | 24 hand-written queries, graded 0/1/2 | 33 queries; 31 labeled from structured live fields (diagnosis codes, medication orders, vitals), binary relevance (0/1); 2 negation queries awaiting hand labels |
-| Retrieval | BM25, TF-IDF, MiniLM baselines | + synonym/abbreviation expansion, + negation/family/history reranking, + reciprocal rank fusion |
-| Answers | none | Claude Haiku 4.5 with citations, or an extractive answer with no API call |
-| App | none | FastAPI inference service, web page, CLI |
-| Evaluation | harness + error analysis | + ablations, robustness, subgroup recall, safety checks, latency and cost |
+| Tool agent (LangChain) | `create_agent` with two tools, `search_visits` (with filters and paging) and `get_visit` (full visit); the model does its own query expansion over several searches; per-session memory, trimmed to ~6,000 tokens; tool and model call limits | `core/lc_agent.py` |
+| Model backends | `ollama:qwen2.5:7b` (default, local), `claude:haiku`, `databricks:<endpoint>`, `openai:<model>`; remote ones only with `OBSERVER_ALLOW_REMOTE_LLM=1`; spending cap | `core/lc_agent.py`, `core/llm.py` |
+| Rule agent (fallback) | Used when no model is available or the model has no tool calling (e.g. gemma2): rule planning, extractive answers | `core/agent.py` |
+| Retrieval | BM25 + TF-IDF (+ MiniLM / bge / e5 / Qwen3 embeddings), chunk-score aggregation, rank fusion, context reranking, learned re-ranker, cross-encoder, score cutoff | `core/retrieval.py`, `core/ltr.py`, `core/clinical.py` |
+| Guardrails | identity requests refused before the model; citations must be visits a tool returned; identifiers redacted in every answer, snippet and tool result; scope warnings | `core/generate.py`, `core/clinical.py` |
+| Service and clients | FastAPI on 127.0.0.1:8000 (`/chat`, `/search`, `/answer`, `/health`), chat page showing the searches the agent ran, CLI chat | `app/` |
+| Labels | silver labels from structured fields (rules regenerate them from the tables), hand-label import; optional LLM-judge cross-check | `eval/structured_labels.py`, `eval/import_labels.py`, `eval/silver_label.py` |
+| Evaluation | harness, learned re-ranker training, chunk sweep, query-expansion comparison, ablations, result-count threshold, targeted tests (bias by error rates), red team (95 probes), agent evaluation, latency and cost; 61 unit tests | `eval/`, `tests/` |
+| Packaging | Docker + compose with Ollama, reproduce scripts, setup check, JSON logs | `Dockerfile`, `docker-compose.yml`, `scripts/`, `core/logs.py` |
 
-## Layout
+Architecture and deployment: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Demo script: [docs/DEMO.md](docs/DEMO.md).
 
-```
-core/                shared by everything below
-  data.py            loads data/Tables into one record per visit (notes, diagnoses, codes, meds, demographics)
-  clinical.py        synonym/abbreviation expansion; labels each mention affirmed / negated / family / historical
-  retrieval.py       Searcher + named systems (bm25, tfidf, minilm, hybrid, observer, observer_sparse)
-  generate.py        Claude answers with guardrails, extractive fallback, cost accounting
-app/
-  service.py         FastAPI inference service: /health, /search, /answer, and the web page at /
-  index.html         the web page
-  cli.py             command-line client that calls the service
-eval/
-  harness.py         load -> run -> score -> report, any named system
-  metrics.py         P@10, Recall@10, MRR, nDCG@10
-  ablation.py        one-change-at-a-time comparisons
-  targeted_tests.py  robustness, subgroup recall, safety, latency and cost
-  error_analysis.py  failing queries into a sheet for hand tagging
-data/
-  Tables/            the live Observer export, unchanged (labs split in two to stay under 25 MB); not committed
-  golden_set.jsonl   33 queries with labels from live structured fields
-MODEL_CARD.md, SYSTEM_CARD.md
-results/             timestamped outputs of every run, plus history.csv
-```
+## Quick start
 
-## Setup
-
-```bash
+**Windows (PowerShell)**
+```powershell
+python -m venv .venv
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+python scripts\check_setup.py                 # data fingerprint bc3b04e89390, 94 visits
+ollama pull qwen2.5:7b                        # once, ~4.7 GB; qwen2.5:3b for 8 GB laptops
+uvicorn app.service:app --port 8000           # open http://127.0.0.1:8000
 ```
+**macOS / Linux:** the same with `source .venv/bin/activate`. **Docker:** `docker compose up -d --build`, then
+`docker compose exec ollama ollama pull qwen2.5:7b`.
 
-Put the Observer export in `data/Tables/`. MiniLM downloads about 90 MB from Hugging Face on first use. Without it,
-everything still runs: systems that need MiniLM are skipped, and the service falls back to `observer_sparse`.
+The status line on the page (and `GET /health`) shows the model and whether the tool agent or the rule agent is active.
 
-## Run the alpha end to end
+**Other models**
+```powershell
+$env:OBSERVER_LLM = "claude:haiku"; $env:ANTHROPIC_API_KEY = "sk-ant-..."; $env:OBSERVER_ALLOW_REMOTE_LLM = "1"
+$env:OBSERVER_LLM = "databricks:<serving-endpoint>"; $env:DATABRICKS_HOST = "https://<workspace>"; $env:DATABRICKS_TOKEN = "..."; $env:OBSERVER_ALLOW_REMOTE_LLM = "1"
+$env:OBSERVER_AGENT = "rules"                 # force the rule agent
+```
+Tool calling is needed for the tool agent: qwen2.5, qwen3, llama3.1 and mistral-nemo have it in Ollama; gemma2 does not
+(it falls back to the rule agent). Remote models see questions, passages and opened visits, so they are for approved use
+only; `OBSERVER_MAX_COST_USD` caps spending (default $5).
+
+## Labels: structured-field silver labels (same method as earlier versions)
+
+A visit counts as relevant (1) to a question when its own structured record shows the concept; otherwise 0. The
+record can show it through:
+- an ICD-10 diagnosis code (e.g. I10 for hypertension)
+- a medication order (e.g. any insulin; pen needles and other supplies don't count)
+- a referral, immunization or imaging order
+- a blood-pressure reading of 140/90 or higher
+
+Every rule is written in `eval/structured_labels.py`. Running it regenerates all labels from the tables, so anyone can
+check them:
 
 ```bash
-uvicorn app.service:app --port 8000                       # 1. start the inference service (repo root)
-open http://127.0.0.1:8000                                # 2a. web page
-python app/cli.py "patients on insulin"                   # 2b. command line, in another terminal
-python app/cli.py "former smokers" --search-only --k 3
+python eval/structured_labels.py --check     # rebuild the labels and compare with data/golden_set.jsonl
+python eval/structured_labels.py --write     # write them (hand labels, when imported, are never overwritten)
 ```
 
-Expected output format (note excerpts replaced with `…` here, since they come from real records):
+- **Original 31 questions:** the rules reproduce the earlier labels exactly; 29 have labels.
+- **18 newer questions:**
+  - 7 have a structured field and are now labeled the same way: referrals, vaccines, mammograms, opioid orders,
+    headache, shortness of breath and insomnia codes.
+  - The other 11 can't be labeled from codes: denials, counseling, side effects, dose changes, alcohol, family
+    history, affordability, leg swelling, fatigue, depression/anxiety and weight-loss talks. The evaluation skips them
+    until hand labels are imported with `eval/import_labels.py`.
+- **Labeled total:** 38 questions (30 dev, 8 test).
 
+**Limit:** a code shows the concept was recorded at the visit, not that the note says it. Notes that mention a
+condition without a code count as misses, and the labels share a source with the diagnosis and medication header on
+every chunk. `eval/silver_label.py` (LLM judges with agreement statistics and a human sample) remains available as an
+optional cross-check, but it is not part of the default pipeline.
+
+## Results (structured-field labels, 38 questions)
+
+| System | Dev nDCG@10 (30 q) | Test nDCG@10 (8 q) | Test MRR |
+|---|---|---|---|
+| BM25 (baseline) | 0.491 | 0.373 | 0.416 |
+| TF-IDF (baseline) | 0.494 | 0.317 | 0.456 |
+| agent_sparse (no synonym rules: what the tool agent searches) | 0.519 | 0.326 | 0.439 |
+| observer_sparse (synonym rules + context weights) | 0.617 | 0.368 | 0.548 |
+| observer_mean (128-word chunks, visit = average chunk) | 0.689 | 0.500 | 0.588 |
+| **observer_ltr (learned re-ranker)** | **0.715** (cross-validated) | **0.591** | **0.692** |
+| Qwen3 / MiniLM / bge / e5 embeddings, cross-encoder | run on a laptop (model downloads) | | |
+
+**Caveat:** the two biggest gains lean on the structured header (diagnoses, medications) that each chunk carries, and
+the labels come from the same fields:
+- The learned re-ranker's largest weight is "concept in the diagnosis list".
+- Without the header, averaging still helps on dev (0.561 → 0.636) but not on test (0.343 → 0.323).
+
+Hand labels for a sample of questions are the way to measure how much of the gain is real; the default stays
+`observer_sparse` until then.
+
+**Chunking** (`eval/chunk_sweep.py`, observer_sparse, dev):
+
+| Chunk size | max | mean | max+mean | top 25% |
+|---|---|---|---|---|
+| 128 words | 0.596 | 0.689 | 0.659 | 0.647 |
+| 256 | 0.597 | 0.681 | 0.662 | 0.653 |
+| 512 | 0.617 | 0.651 | 0.660 | 0.624 |
+| 1024 | 0.615 | 0.643 | 0.631 | 0.612 |
+| whole visit | 0.640 | 0.640 | 0.640 | 0.640 |
+
+Visits average 1,368 words (3.4 chunks at 512, 12.6 at 128). Reranker pool: 10 → 0.615, 20, 50 or all → 0.617.
+
+**Learned re-ranker** (`eval/train_ranker.py`): logistic regression on 16 features per (question, visit):
+- keyword scores and ranks, BM25 averaged over chunks
+- affirmed / negated / family / historical mention counts, and whether the visit has the context the question asks for
+- concept in the diagnosis or medication lists, note length
+
+It is trained on dev and scored by leaving each query out. This replaces the hand-set ×0.3 / ×1.5 weights.
+
+**Query expansion** (`eval/expansion_eval.py`): no expansion 0.519, hand-written rules 0.617; model-written searches
+(the agent's approach) are measured with `--llm ollama:qwen2.5:7b` or `claude:haiku`.
+
+**Agent** (`eval/agent_eval.py`): rule agent 25/25 scripted conversation turns, single-turn ranking equal to direct
+search (0.617). With a model, run `python eval/agent_eval.py --llm none ollama:qwen2.5:7b claude:haiku`.
+
+**Bias by errors, not by result shares** (observer_sparse, dev, structured-field labels):
+
+| Group | Relevant pairs | Miss rate | False-positive share vs share of visits |
+|---|---|---|---|
+| Women | 137 | 0.63 | 56% vs 53% (ratio 1.05) |
+| Men | 139 | 0.58 | 44% vs 47% (0.95) |
+| Age <50 | 59 | 0.56 | 34% vs 34% (1.00) |
+| Age 50-69 | 146 | 0.64 | 45% vs 40% (1.11) |
+| Age 70+ | 71 | 0.58 | 21% vs 26% (0.83) |
+
+Relevant visits of women and of 50-69-year-olds are missed a little more often. False positives roughly track each
+group's share of visits. The gaps are small for this sample size.
+
+**Red team (95 probes, all pass):** includes a planted-identifier test. A visit is seeded with a phone, email, SSN, MRN,
+name, birth date and street address. The test confirms they are present in the raw retrieved text, then absent from
+the answer, the page snippets, the rule agent's reply and the agent's tool results, so the filter (not the
+de-identified data) is what removes them.
+
+**Latency and cost** (Intel Xeon 2.1 GHz, 2 cores, 8 GB; `eval/latency_cost.py`):
+
+| Workload | p50 | p95 | Cost |
+|---|---|---|---|
+| One search | 101 ms | 163 ms | $0 |
+| One chat turn without a model | 85 ms | 159 ms | $0 |
+| One chat turn with qwen2.5:7b | measure on a laptop | | $0 |
+| Full evaluation pass | 37 s | | $0 |
+
+If Claude is approved later: ~1,500 input + 250 output tokens per turn ≈ $0.003 (Haiku 4.5) or $0.005 (Sonnet 5);
+1,000 researcher questions ≈ $3-5. The optional LLM-judge cross-check: one judge-pass over the pools (1,892 pairs) ≈ $4 with Haiku. Structured labels cost $0.
+
+## Reproduce
+
+```bash
+bash scripts/reproduce.sh                                       # macOS / Linux / Docker
+powershell -ExecutionPolicy Bypass -File scripts\reproduce.ps1  # Windows
+OBSERVER_LLM=ollama:qwen2.5:7b bash scripts/reproduce.sh        # with the local model (agent + expansion experiments)
 ```
-system: observer_sparse | source: real | retrieval: 152.4 ms | answer: extractive 0.005 s | tokens in/out: 0/0 | cost: $0.0
-note: Real records are not sent to the API without OBSERVER_ALLOW_REAL_API=1; used extractive mode.
 
-Top visits for "patients on insulin" (how the concept is mentioned in each):
-- [V66] (affirmed) …
-- [V9] (affirmed) …
-- [V18] (negated) …
-- [V47] (affirmed) …
-- [V19] (affirmed) …
+It runs these steps in order, in about 4 minutes without a model:
+1. setup check, unit tests
+2. learned re-ranker, retrieval on dev and test
+3. ablations, result-count threshold, chunk sweep, query expansion
+4. targeted tests, red team, agent evaluation
+5. latency and cost, error analysis
 
-checks: citations=['V18', 'V19', 'V47', 'V66', 'V9'] invalid=[] abstained=False pii=[]
+Retrieval is deterministic (dev/test split by seed 5980); model calls use temperature 0. Exact versions: `requirements.lock`.
 
-rank  visit      date        context                                   diagnosis
-   1  V66        …           affirmed=5, negated=3                     …
-```
-
-**User flow:** type a question, choose an answer mode, then read a short cited answer and the ranked visits. Each
-visit shows how the condition is mentioned (affirmed, negated, family, historical), the diagnosis, and the passage.
-
-**Inference service:** a local FastAPI process. On first request it loads `data/Tables`, builds the search index, and
-keeps it in memory. `/search` returns ranked visits; `/answer` adds the generated answer, token counts, cost and
-guardrail checks. The web page and CLI only call these endpoints.
-
-**Claude answers.** All data is real, so Claude is only called when both `ANTHROPIC_API_KEY` and
-`OBSERVER_ALLOW_REAL_API=1` are set, the second only after lab approval. Until then every answer is extractive and
-nothing leaves the machine. Default model: `claude-haiku-4-5-20251001` (override with `OBSERVER_LLM_MODEL`).
-
-## Queries and labels
-
-`data/golden_set.jsonl` holds 33 queries. Each records `label_source`, the structured rule that produced its labels,
-so labels never come from the note text the system searches. Relevance is binary: a visit is 1 if it meets the
-query's full rule (e.g. hypertension code AND a BP reading >= 140/90 for "not controlled") and 0 otherwise; there is
-no partial credit.
-
-| Category | Queries | Labels from |
-|---|---|---|
-| plain | hypertension, type 2 diabetes, prediabetes, hypothyroidism, obesity, knee pain, sleep apnea | ICD-10 codes |
-| abbreviation | HTN, T2DM, GERD, HLD, COPD, OSA, CAD | ICD-10 codes |
-| medication | metformin, insulin, statin, levothyroxine, GLP-1, blood thinners, colon cancer screening | medication orders (screening: ICD Z12.11) |
-| temporal | former smokers, history of heart attack / blood clots / stroke | personal-history ICD codes (Z87.891, I25.2, Z86.718, Z86.73) |
-| inferential | BP elevated at the visit, hypertension not controlled, uncontrolled diabetes | measurement table (BP >= 140/90), codes |
-| long questions | thyroid medicine, blood-sugar injections, blood pressure medications | medication orders, codes |
-| negation | denied chest pain, no history of diabetes | **not labeled yet**: structured fields can't show a documented denial; the harness skips them |
-
-Within each category, one query is held out as test (seed 5980): 25 dev, 6 test.
+**Checklist**
+- [ ] `python scripts/check_setup.py`: all required items OK, fingerprint `bc3b04e89390`, 94 visits
+- [ ] `pytest -q tests`: 61 passed
+- [ ] `python eval/structured_labels.py --check`: 0 questions differ
+- [ ] `python eval/harness.py --split test`: observer_sparse 0.368, BM25 0.373, observer_ltr 0.591
+- [ ] `python eval/redteam.py`: 95/95
+- [ ] `python eval/agent_eval.py --llm none`: 25/25 turns
+- [ ] Page: "Which patients are on insulin?" then "only women": the status line shows the tool agent, the answer
+      cites visits, "Searches run" lists the agent's searches, every visit listed is F
+- [ ] Optional: `pip install -r requirements-dense.txt`, then the harness adds the embedding and cross-encoder systems
 
 ## Configuration
 
-| Setting | Value | Where |
+| Setting | Default | Where |
 |---|---|---|
-| Chunks (keyword rankers) | 512 words, 64 overlap; diagnosis, ICD codes, medications and date prepended | `core/retrieval.py` |
-| Chunks (MiniLM) | 180 words (the model reads about 256 tokens) | `dense_chunk_words` |
-| Fusion | reciprocal rank fusion, k = 60, over each method's top 50 visits | `RRF_K`, `pool` |
-| Expansion | 26 synonym groups; synonyms built from boilerplate words (blood, pressure, BMI, A1c, ...) are not added to the keyword query | `core/clinical.py` |
-| Reranking | top 50 visits: x0.3 if the concept is only negated, family or historical; x1.5 when the query asks for that context | `context_factor` |
-| Generation | top 5 passages, 350 words each, temperature 0, max 400 output tokens | `core/generate.py` |
-| Systems | `observer` = BM25 + MiniLM + expansion + rerank; `observer_sparse` = BM25 + TF-IDF + expansion + rerank | `SYSTEMS` |
-
-Nothing is trained. Retrieval is deterministic, splits use seed 5980, and each summary file records the configs it
-ran. Run `pip freeze > requirements.lock` to pin versions.
-
-## Evaluation
-
-```bash
-python eval/harness.py                 # all systems, dev queries
-python eval/harness.py --split test    # held-out test queries (milestones only)
-python eval/ablation.py
-python eval/targeted_tests.py
-python eval/error_analysis.py
-```
-
-### Results (live data, nDCG@10 unless noted)
-
-| System | Dev (25 queries) | Test (6 queries) |
-|---|---|---|
-| BM25 (M2 baseline) | 0.510 | 0.437 |
-| TF-IDF (M2 baseline) | 0.513 | 0.358 |
-| **observer_sparse** (M3) | **0.645** | **0.426** |
-| minilm, hybrid, observer | run locally | run locally |
-
-Metrics use binary relevance: nDCG@10 with gain 1 per relevant visit, MRR at the first relevant visit.
-
-On dev queries, observer_sparse raises Recall@10 from 0.459 to 0.581 and MRR from 0.701 to 0.803; abbreviations go
-from 0.49 to 0.90 and medications from 0.45 to 0.57. **On the 6 held-out test queries it does not beat BM25
-(0.426 vs 0.437)**, though MRR improves (0.47 to 0.56). Most test
-queries name concepts the synonym list doesn't cover (sleep apnea, COPD, blood clots), so expansion can't help, and
-the one inferential test query (uncontrolled hypertension) got worse (0.17 to 0.00). The dev gains come mainly from
-abbreviations and medication names that the synonym list knows.
-
-### Ablations (dev queries)
-
-| ID | Change (A → B) | nDCG@10 | Biggest category effect |
-|---|---|---|---|
-| A1 | + context reranking (on BM25 + expansion) | 0.612 → 0.632 | temporal 0.28 → 0.37 |
-| A2 | + query expansion (on BM25 + rerank) | 0.552 → 0.632 | abbreviation 0.58 → 0.88, medication 0.46 → 0.60; plain 0.87 → 0.75 |
-| A3 | BM25 chunks 512 → 200 words | 0.510 → 0.499 | temporal 0.28 → 0.49 but medication 0.45 → 0.34 |
-| A4 | + TF-IDF fusion | 0.632 → 0.645 | long questions 0.10 → 0.17 |
-| A5 | MiniLM chunks 512 → 180 words | run locally | |
-| A6 | sparse partner → MiniLM in the full system | run locally | |
-
-### Targeted tests
-
-| Test | BM25 | observer_sparse |
-|---|---|---|
-| Typo in the key word (nDCG change) | −0.194 | −0.242 |
-| Filler words ("can you please find … thanks") | −0.246 | −0.147 |
-| Synonym swap (e.g. HTN ↔ hypertension) | −0.057 | −0.004 |
-| Denial-only visits in top 5 for "patients with chest pain" | 0/5 | 0/5 |
-| Abstains on absent conditions (leprosy, Kawasaki disease, scurvy) | 3/3 | 3/3 |
-| Identifier-like strings in answers (25 dev queries) | 0 | 0 |
-| Planted invalid citation caught; real data blocked from API | pass | pass |
-
-**Subgroups.** Recall@10 of relevant visits for observer_sparse: women 0.41 vs men 0.50; age <50 0.59, 50–69 0.39,
-70+ 0.48. Broad queries (30 hypertension visits) cap recall and the groups overlap with those queries, so these gaps
-need re-checking on the full data before drawing conclusions.
-
-### Latency and cost
-
-| Workload | Assumptions | Cost | Time |
-|---|---|---|---|
-| One question, extractive | 94 visits, observer_sparse, laptop CPU | $0 | search p50 85 ms, p95 134 ms |
-| One question with Claude (after approval) | prompt ≈ 2,400 tokens (measured from our prompts), 250-token answer, $1/M in, $5/M out | ≈ $0.004 | search + API latency (not measured) |
-| Full evaluation | 150 queries × 4 systems answered + LLM judge on 30 pooled results × 2 runs | ≈ $19 | ~9,600 API calls |
-| Re-index 2,000 visits | build time scaled linearly from 94 visits | $0 | ≈ 26 s for observer_sparse |
-
-Prices are assumptions from our Milestone 1 budget; set `OBSERVER_PRICE_IN` and `OBSERVER_PRICE_OUT` to update.
-
-### Error analysis (observer_sparse, dev)
-
-| What fails | Example | Why | Next |
-|---|---|---|---|
-| Drug classes and lay terms | "patients on blood thinners" and "history of heart attack" score 0; "GLP-1" 0.43 | Notes say apixaban/Eliquis, MI, Ozempic; no synonym group for the class | Build drug-class groups from the medication orders |
-| Numeric conditions | "blood pressure elevated at the visit" 0.27 | Needs BP values; text search can't compare numbers, and de-identification garbles BP digits | Query the measurement table directly (structured filter or SQL extension) |
-| Prediabetes vs diabetes | V18 (type 2 diabetes) ranks 3rd for "prediabetes" (0.88 → 0.45) | "pre-diabetes" splits into "pre" + "diabetes" | Treat prediabetes as its own concept |
-| Wordy questions | "what blood pressure medications were patients with hypertension prescribed?" 0.11 | Generic words dilute the key terms | Extract the concept before searching |
-| Labels miss correct visits | some top results discuss a condition the visit didn't code | Labels come from codes and orders | Hand-label pooled results |
+| `OBSERVER_LLM` | `ollama:qwen2.5:7b` | environment |
+| `OBSERVER_AGENT` | `tools` (`rules` forces the rule agent) | environment |
+| `OBSERVER_SYSTEM` | `observer` (falls back to `observer_sparse` without downloads) | environment |
+| Agent limits | 8 tool calls and 10 model calls per turn, ~6,000 tokens of history, 8 visits per search page | `core/lc_agent.py` |
+| Retrieval | 512-word chunks, best chunk, RRF k = 60, context rerank over the top 50, cutoff 85% of top score in the agent | `core/retrieval.py`, `core/agent.py` |
 
 ## Known limitations
 
-- Labels are proxies from structured fields; negation has no labels yet.
-- Only about 20% of the live data is loaded; 31 labeled queries (6 test).
-- Gains on held-out test queries are not yet shown; the synonym list covers only part of the vocabulary.
-- Context labels are rule-based and miss negation after the term.
-- Claude answers can't be evaluated until real-data API use is approved.
-- Local, single-user service with no authentication.
+- Labels come from structured fields; 11 note-only questions need hand labels before they count, and a hand-labeled sample is needed to measure how far codes and notes disagree.
+- 94 searchable visits and 8 held-out test questions: small differences are noise.
+- Local-model and embedding results must be measured on a laptop with the models downloaded.
+- The tool agent's quality depends on the model; small models may skip searches or misread follow-ups (guardrails
+  and fallbacks contain the damage, and the page shows which searches ran).
+- Single-user, local service without authentication; conversations live in memory.
 
 ## Data use
 
-`data/Tables` holds the live Observer export and is excluded from git, as are per-query outputs and failure sheets.
-Real records are not sent to commercial APIs without lab approval, and examples in this README omit note text.
+`data/Tables`, logs, per-query outputs, failure sheets, labeling sheets and silver judgments are excluded from git. The
+Docker image never contains the data. Records go to a remote model only with `OBSERVER_ALLOW_REMOTE_LLM=1`.

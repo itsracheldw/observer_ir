@@ -20,7 +20,7 @@ from core.data import GOLDEN, TABLES, load_jsonl, load_visits  # noqa: E402
 
 
 def analyze(run, visits, golden, threshold):
-    rows = list(csv.DictReader(open(run)))
+    rows = list(csv.DictReader(open(run, encoding="utf-8")))
 
     def show(doc_id, expected):
         visit = visits[doc_id]
@@ -43,7 +43,7 @@ def analyze(run, visits, golden, threshold):
         })
 
     out = run.with_name(run.name.replace("_per_example.csv", "_failures.csv"))
-    with open(out, "w", newline="") as f:
+    with open(out, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(failures[0].keys()) if failures else ["model"])
         w.writeheader()
         w.writerows(failures)

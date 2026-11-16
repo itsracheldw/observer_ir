@@ -1,0 +1,4 @@
+# optional: local embedding models (MiniLM, bge, e5, Qwen3-Embedding-0.6B) and the cross-encoder reranker.
+# Models download once from Hugging Face (90 MB - 1.2 GB) and are cached in ~/.cache/huggingface.
+sentence-transformers>=3.0
+transformers>=4.51

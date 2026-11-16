@@ -1,16 +1,26 @@
 """Retrieval: baselines, hybrid fusion, and the Milestone 3 system, all driven by one config.
 
 A config is a dict:
-    methods      which rankers to run: any of "bm25", "tfidf", "minilm" (two or more are fused with RRF)
+    methods      which rankers to run: "bm25", "tfidf", or a local embedding model from DENSE_MODELS ("minilm",
+                 "bge", "e5"). Two or more are fused with reciprocal rank fusion.
     chunk_words  words per chunk for the keyword rankers (overlap is 1/8 of this)
-    dense_chunk_words  words per chunk for MiniLM, which only reads ~256 tokens (about 190 words) of each input
+    dense_chunk_words  words per chunk for embedding models (MiniLM reads ~256 tokens, bge/e5 ~512)
     expand       add clinical synonyms/abbreviations to the query (core.clinical.expand_query)
+    cross_encoder  None, or a key of CROSS_ENCODERS: re-score the top `pool` visits by reading query and passage
+                 together (slower, usually more precise than embeddings)
     rerank       re-score the top `pool` visits by how the concept is mentioned (affirmed/negated/family/historical)
-    pool         how many fused visits the reranker looks at
+    pool         how many fused visits the rerankers look at
+    min_rel      None, or a fraction: drop results scoring below min_rel x the top score (dynamic result count)
+    ltr          None, or the path of a trained ranker (core/ltr.py): rank the keyword candidates by its predicted
+                 probability of relevance instead of the hand-set fusion and context weights
+
+All models are open source and run locally (downloaded once from Hugging Face, then cached).
 
 SYSTEMS holds the named configurations used by the harness, the ablations and the service.
 """
 import re
+
+from pathlib import Path
 
 import numpy as np
 
@@ -19,8 +29,20 @@ from core import clinical
 TOP_K = 20
 MINILM = "sentence-transformers/all-MiniLM-L6-v2"
 RRF_K = 60
+# name -> (Hugging Face model, query prefix, passage prefix). Prefixes are what each model was trained with.
+DENSE_MODELS = {
+    "minilm": (MINILM, "", ""),
+    "bge": ("BAAI/bge-small-en-v1.5", "Represent this sentence for searching relevant passages: ", ""),
+    "e5": ("intfloat/e5-small-v2", "query: ", "passage: "),
+    # Qwen3 embedding model (0.6B; 32k-token context, so it reads whole 512-word chunks). Needs transformers>=4.51.
+    "qwen3": ("Qwen/Qwen3-Embedding-0.6B",
+              "Instruct: Given a researcher's question, retrieve clinic visit notes that answer it\nQuery: ", ""),
+}
+CROSS_ENCODERS = {"msmarco": "cross-encoder/ms-marco-MiniLM-L-6-v2"}
 
-BASE = {"methods": ["bm25"], "chunk_words": 512, "dense_chunk_words": 512, "expand": False, "rerank": False, "pool": 50}
+BASE = {"methods": ["bm25"], "chunk_words": 512, "dense_chunk_words": 512, "expand": False, "rerank": False, "pool": 50,
+        "cross_encoder": None, "min_rel": None, "ltr": None, "agg": "max"}
+AGGREGATIONS = ("max", "mean", "max_mean", "top75")
 SYSTEMS = {
     # Milestone 2 baselines
     "bm25": {**BASE, "methods": ["bm25"]},
@@ -31,7 +53,24 @@ SYSTEMS = {
     "observer": {**BASE, "methods": ["bm25", "minilm"], "dense_chunk_words": 180, "expand": True, "rerank": True},
     # the same pipeline without the dense model, for machines that can't download MiniLM
     "observer_sparse": {**BASE, "methods": ["bm25", "tfidf"], "expand": True, "rerank": True},
+    # Milestone 4 experiments: other local embedding models, a cross-encoder reranker
+    "bge": {**BASE, "methods": ["bge"], "dense_chunk_words": 180},
+    "e5": {**BASE, "methods": ["e5"], "dense_chunk_words": 180},
+    "observer_bge": {**BASE, "methods": ["bm25", "bge"], "dense_chunk_words": 180, "expand": True, "rerank": True},
+    "observer_ce": {**BASE, "methods": ["bm25", "tfidf"], "expand": True, "cross_encoder": "msmarco", "rerank": True},
+    # learned ranker over the same keyword candidates (train first: python eval/train_ranker.py)
+    "observer_ltr": {**BASE, "methods": ["bm25", "tfidf"], "expand": True, "ltr": "models/ltr.json"},
+    # Qwen3 embeddings (TA recommendation): alone, fused with BM25, and in the full pipeline
+    "qwen3": {**BASE, "methods": ["qwen3"]},
+    "hybrid_qwen3": {**BASE, "methods": ["bm25", "qwen3"]},
+    "observer_qwen3": {**BASE, "methods": ["bm25", "qwen3"], "expand": True, "rerank": True},
+    # chunk sweep winner on dev (128-word chunks, visit score = average chunk); see eval/chunk_sweep.py
+    "observer_mean": {**BASE, "methods": ["bm25", "tfidf"], "chunk_words": 128, "agg": "mean", "expand": True, "rerank": True},
+    # the search the tool agent uses when it does its own query expansion (no hand-written synonyms)
+    "agent_sparse": {**BASE, "methods": ["bm25", "tfidf"], "rerank": True},
 }
+NEEDS_DOWNLOAD = {name for name, c in SYSTEMS.items() if set(c["methods"]) & set(DENSE_MODELS) or c["cross_encoder"]}
+
 
 
 def tokenize(text):
@@ -51,17 +90,54 @@ def make_chunks(corpus, chunk_words):
     return chunks
 
 
-def rank_visits(scores, chunks, k):
-    """Chunk scores -> visits ranked by their best chunk. Returns [(doc_id, score, best chunk index)]."""
-    ranked, seen = [], set()
-    for i in np.argsort(-np.asarray(scores), kind="stable"):
-        doc_id = chunks[i]["doc_id"]
-        if doc_id not in seen:
-            seen.add(doc_id)
-            ranked.append((doc_id, float(scores[i]), int(i)))
-        if len(ranked) == k:
-            break
-    return ranked
+def rank_visits(scores, chunks, k, agg="max"):
+    """Chunk scores -> visits. Returns [(doc_id, visit score, best chunk index)], best first.
+
+    agg decides how a visit's chunk scores become one visit score:
+        max       the best chunk (default: one strong passage is enough)
+        mean      the average chunk (rewards visits that discuss the topic throughout)
+        max_mean  0.5 x best + 0.5 x average
+        top75     the average of the chunks at or above the visit's 75th-percentile chunk score
+    """
+    scores = np.asarray(scores, dtype=float)
+    if agg == "max":
+        ranked, seen = [], set()
+        for i in np.argsort(-scores, kind="stable"):
+            doc_id = chunks[i]["doc_id"]
+            if doc_id not in seen:
+                seen.add(doc_id)
+                ranked.append((doc_id, float(scores[i]), int(i)))
+            if len(ranked) == k:
+                break
+        return ranked
+    per = {}
+    for i, c in enumerate(chunks):
+        per.setdefault(c["doc_id"], []).append(i)
+    out = []
+    for doc_id, idx in per.items():
+        s = scores[idx]
+        if agg == "mean":
+            v = s.mean()
+        elif agg == "max_mean":
+            v = 0.5 * s.max() + 0.5 * s.mean()
+        elif agg == "top75":
+            v = s[s >= np.percentile(s, 75)].mean()
+        else:
+            raise ValueError(f"unknown aggregation {agg!r}; use one of {AGGREGATIONS}")
+        out.append((doc_id, float(v), int(idx[int(np.argmax(s))])))
+    out.sort(key=lambda x: -x[1])
+    return out[:k]
+
+
+def multi_query_search(searcher, queries, k=TOP_K):
+    """Run several phrasings of one question and fuse them with reciprocal rank fusion (query expansion done by an
+    LLM or by the agent). Returns results in the same shape as Searcher.search."""
+    fused, keep = {}, {}
+    for q in dict.fromkeys(q for q in queries if q and q.strip()):
+        for rank, r in enumerate(searcher.search(q, k=max(k, searcher.cfg["pool"])), 1):
+            fused[r["doc_id"]] = fused.get(r["doc_id"], 0.0) + 1.0 / (RRF_K + rank)
+            keep.setdefault(r["doc_id"], r)
+    return [{**keep[d], "score": s} for d, s in sorted(fused.items(), key=lambda x: -x[1])][:k]
 
 
 class _BM25:
@@ -83,37 +159,89 @@ class _TFIDF:
         return (self.matrix @ self.vec.transform([query]).T).toarray().ravel()
 
 
-class _MiniLM:
-    _model = None  # loaded once per process
+_LOADED = {}  # models are loaded once per process
 
-    def __init__(self, chunks):
-        from sentence_transformers import SentenceTransformer
-        if _MiniLM._model is None:
-            _MiniLM._model = SentenceTransformer(MINILM)
-        self.emb = _MiniLM._model.encode([c["text"] for c in chunks], normalize_embeddings=True, batch_size=32)
+
+def _load(kind, name):
+    if (kind, name) not in _LOADED:
+        import sentence_transformers as st
+        _LOADED[(kind, name)] = st.SentenceTransformer(name) if kind == "dense" else st.CrossEncoder(name)
+    return _LOADED[(kind, name)]
+
+
+class _Dense:
+    def __init__(self, chunks, key):
+        self.name, self.q_prefix, p_prefix = DENSE_MODELS[key]
+        self.model = _load("dense", self.name)
+        self.emb = self.model.encode([p_prefix + c["text"] for c in chunks], normalize_embeddings=True, batch_size=32)
 
     def scores(self, query):
-        return self.emb @ _MiniLM._model.encode([query], normalize_embeddings=True)[0]
+        return self.emb @ self.model.encode([self.q_prefix + query], normalize_embeddings=True)[0]
 
 
-RANKERS = {"bm25": _BM25, "tfidf": _TFIDF, "minilm": _MiniLM}
+def _ranker(method, chunks):
+    if method == "bm25":
+        return _BM25(chunks)
+    if method == "tfidf":
+        return _TFIDF(chunks)
+    if method in DENSE_MODELS:
+        return _Dense(chunks, method)
+    raise ValueError(f"unknown retrieval method {method!r}")
+
+
+def cross_encode(query, results, key, words=256):
+    """Re-score results by a cross-encoder reading (query, passage) together; returns scores in (0, 1)."""
+    model = _load("cross", CROSS_ENCODERS[key])
+    pairs = [(query, " ".join(r["chunk"].split()[:words])) for r in results]
+    logits = np.asarray(model.predict(pairs), dtype=float).ravel()
+    return 1 / (1 + np.exp(-logits))
 
 
 class Searcher:
     def __init__(self, corpus, config):
         self.cfg = {**BASE, **config}
         self.visits = {d["doc_id"]: d for d in corpus}
-        size = lambda m: self.cfg["dense_chunk_words"] if m == "minilm" else self.cfg["chunk_words"]
+        size = lambda m: self.cfg["dense_chunk_words"] if m in DENSE_MODELS else self.cfg["chunk_words"]
         sizes = {size(m) for m in self.cfg["methods"]}
         chunk_sets = {n: make_chunks(corpus, n) for n in sizes}
         self.chunks = {m: chunk_sets[size(m)] for m in self.cfg["methods"]}
-        self.rankers = {m: RANKERS[m](self.chunks[m]) for m in self.cfg["methods"]}
+        self.rankers = {m: _ranker(m, self.chunks[m]) for m in self.cfg["methods"]}
+        if self.cfg["cross_encoder"]:
+            _load("cross", CROSS_ENCODERS[self.cfg["cross_encoder"]])  # fail at build time, not on the first query
+        self.ltr = None
+        if self.cfg["ltr"]:
+            from core.ltr import ROOT as _root, Ranker
+            path = Path(self.cfg["ltr"])
+            path = path if path.is_absolute() else _root / path
+            if not path.exists():
+                raise FileNotFoundError(f"no trained ranker at {path}; run python eval/train_ranker.py")
+            self.ltr = Ranker.load(path)
 
     def search(self, query, k=TOP_K):
-        """Return up to k results: {doc_id, score, chunk, context} best first."""
+        """Return up to k results: {doc_id, score, chunk, context} best first.
+
+        The query is normalized first (look-alike letters, invisible and control characters). A query with no
+        searchable words returns nothing, and keyword rankers only return visits that share at least one word with
+        the query, so unrelated visits are never presented as matches."""
+        query = clinical.normalize_query(query)
+        if not tokenize(query):
+            return []
+        if self.ltr is not None:
+            from core.ltr import candidates
+            results = self.ltr.rank(candidates(self, query, max(k, self.cfg["pool"])))
+            if self.cfg["min_rel"] and results and results[0]["score"] > 0:
+                results = [r for r in results if r["score"] >= self.cfg["min_rel"] * results[0]["score"]]
+            return results[:k]
         q = clinical.expand_query(query) if self.cfg["expand"] else query
         depth = max(k, self.cfg["pool"])
-        runs = {m: rank_visits(r.scores(q), self.chunks[m], depth) for m, r in self.rankers.items()}
+        runs = {}
+        for m, r in self.rankers.items():
+            sc = np.asarray(r.scores(q), dtype=float)
+            run = rank_visits(sc, self.chunks[m], depth, self.cfg["agg"])
+            runs[m] = run if m in DENSE_MODELS else [x for x in run if x[1] > 0]
+        if not any(runs.values()):
+            return []
+        runs = {m: run for m, run in runs.items() if run}
         if len(runs) == 1:
             m = next(iter(runs))
             fused = {d: (s, self.chunks[m][i]["text"]) for d, s, i in runs[m]}
@@ -125,6 +253,11 @@ class Searcher:
                     fused[d] = (s + 1.0 / (RRF_K + rank), text)
         results = [{"doc_id": d, "score": s, "chunk": text, "context": None} for d, (s, text) in fused.items()]
         results.sort(key=lambda r: -r["score"])
+        if self.cfg["cross_encoder"]:
+            head = results[: self.cfg["pool"]]
+            for r, sc in zip(head, cross_encode(query, head, self.cfg["cross_encoder"])):
+                r["score"] = float(sc)
+            results = sorted(head, key=lambda r: -r["score"]) + results[self.cfg["pool"]:]
         if self.cfg["rerank"]:
             intent = clinical.query_intent(query)
             head = results[: self.cfg["pool"]]
@@ -132,6 +265,8 @@ class Searcher:
                 r["context"] = clinical.classify_mentions(self.visits[r["doc_id"]], query)
                 r["score"] *= clinical.context_factor(r["context"], intent)
             results = sorted(head, key=lambda r: -r["score"]) + results[self.cfg["pool"]:]
+        if self.cfg["min_rel"] and results and results[0]["score"] > 0:
+            results = [r for r in results if r["score"] >= self.cfg["min_rel"] * results[0]["score"]]
         return results[:k]
 
     def __call__(self, query):
