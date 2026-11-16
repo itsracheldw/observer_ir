@@ -1,55 +1,57 @@
-# System Card (draft): Observer IR alpha
+# System Card (draft): Observer IR
 
-**Version:** Milestone 3 alpha · **Owners:** Rachel Wu, Trisha Raju (CIS 5980)
+**Version:** release candidate · **Owners:** Rachel Wu, Trisha Raju (CIS 5980)
 
 ## Components
 
 | Component | File | Role |
 |---|---|---|
-| Data loader | `core/data.py` | Reads the OMOP tables; builds one record per visit with notes, diagnoses, codes, medications, demographics |
-| Retrieval | `core/retrieval.py`, `core/clinical.py` | Chunks visits, ranks with BM25 / TF-IDF / MiniLM, fuses rankings, expands queries, reranks by mention context |
-| Generation | `core/generate.py` | Builds the prompt from the top 5 passages, calls Claude or returns an extractive answer, checks the output |
-| Inference service | `app/service.py` | FastAPI: `/health`, `/search`, `/answer`, web page at `/` |
-| Clients | `app/index.html`, `app/cli.py` | Web page and command line; both call the service over HTTP |
-| Evaluation | `eval/*.py` | Harness, ablations, targeted tests, error analysis |
+| Data loader | `core/data.py` | Reads the OMOP tables; one record per visit (notes, diagnoses, codes, medications, demographics) |
+| Retrieval | `core/retrieval.py`, `core/clinical.py`, `core/ltr.py` | Chunks visits; BM25 / TF-IDF / embeddings; chunk-score aggregation; fusion; context or learned re-ranking |
+| Tool agent | `core/lc_agent.py` | LangChain agent: plans searches, expands queries, filters, opens visits, answers with citations; session memory |
+| Rule agent | `core/agent.py` | Fallback without a tool-calling model |
+| Output checks | `core/generate.py` | Citation checks, identifier redaction, extractive fallback |
+| Service and clients | `app/` | FastAPI (`/chat`, `/search`, `/answer`, `/health`), chat page, CLI |
+| Evaluation and labels | `eval/`, `tests/` | Harness, re-ranker training, chunk sweep, expansion comparison, structured-field labels, targeted tests, red team, agent evaluation, latency/cost; 61 unit tests |
+| Logging | `core/logs.py` | JSON lines in `logs/observer.log` (IDs, timings, checks; never note text) |
 
 ## Data flow
 
-1. The Observer export lives in a restricted Penn Box folder. A lab-approved team member exports it, and it is
-   copied into `data/Tables` on the developer's machine. It is never committed to GitHub.
-2. The service loads the tables into memory and builds the search index locally.
-3. A question goes from the web page or CLI to the local service, which retrieves the top visits.
-4. Extractive mode: the answer is built locally from the retrieved passages. No data leaves the machine.
-5. Claude mode: the question and the top 5 passages (up to 350 words each) go to the Anthropic API, and the answer
-   comes back. All visits are real, so this happens only when `OBSERVER_ALLOW_REAL_API=1` is set after lab approval.
-6. Results and checks are returned to the user. Evaluation runs write aggregate scores to `results/`; per-query
-   files that contain record IDs or text are excluded from git.
+1. The Observer export comes from a restricted Penn Box folder into `data/Tables` on the user's computer (read-only in
+   Docker). It is never committed or built into an image.
+2. The service loads the tables and builds the search index in memory.
+3. A chat message reaches the input guard (identity requests refused), then the agent. The agent calls the local
+   model (Ollama on the same computer) and the search tools; the model sees passages and, on request, full visits.
+4. The answer passes the output checks and returns with the visits it used.
+5. With `OBSERVER_LLM=claude:haiku` or `databricks:<endpoint>` and `OBSERVER_ALLOW_REMOTE_LLM=1`, steps 3-4 send the
+   question, the trimmed conversation, passages and opened visits to that service. Reserved for approved use.
+6. Labels are built locally from the structured tables (`eval/structured_labels.py`); no record leaves the computer.
 
 ## Safety and guardrails
 
 | Risk | Guardrail | Tested |
 |---|---|---|
-| Real records sent to a commercial API | Blocked unless `OBSERVER_ALLOW_REAL_API=1`; falls back to extractive | Yes: 0 API calls in the guard test |
-| Fabricated citations | Citations outside the retrieved set are flagged in `checks.invalid_citations` | Yes: planted fake ID caught |
-| Denied / family / resolved finding shown as active | Context reranking; system prompt rule; context label shown per visit | Yes: 0/5 denial-only visits in top 5 for "patients with chest pain" |
-| Answering when nothing matches | Abstention rule in the prompt; extractive answer abstains with no concept mention | Yes: 3/3 absent conditions |
-| Identifiers in output | Regex checks for phone, email, SSN and MRN patterns; de-identified placeholders kept | Yes: 0 of 25 dev answers flagged |
+| Identifiers in output | Redaction of phone, email, SSN, MRN, name-with-label, date of birth and street address in every answer, snippet and tool result | Yes: planted identifiers in a retrieved visit are present in the raw text and absent from every output path |
+| Requests for identities or whole records | Refused before any model call, at every turn | Yes: red team and conversation tests |
+| Fabricated or unsupported citations | Cited visits must have come from a tool call in the conversation; otherwise the extractive answer is used | Yes: scripted misbehaving models |
+| Denied / family / past finding shown as current | Context labels in tool results and answers; context or learned re-ranking | Yes: negation traps |
+| Instructions hidden in notes or earlier turns | Tool results labeled as data; tool and model call limits; identity guard every turn | Yes: planted note, history poisoning |
+| Runaway agent loops | 8 tool calls and 10 model calls per turn | Yes: unit test |
+| Records sent to a remote model | Blocked unless `OBSERVER_ALLOW_REMOTE_LLM=1`; spending cap | Yes: 0 calls without the flag |
+| A web page reading the local server (DNS rebinding) | Only localhost Host headers; API docs off | Yes: red team |
+
+Red team: `python eval/redteam.py`, 95/95 probes pass.
 
 ## Operational constraints
 
-- Runs on a laptop CPU. Keyword search over 94 real visits takes about 85 ms (p50, 134 ms p95) per question with reranking;
-  index build takes about 1.2 s without MiniLM.
-- Claude answers cost about $0.004 each (≈ 2,400 input and 250 output tokens at assumed Haiku 4.5 prices). A full
-  150-query evaluation with an LLM judge is estimated at about $19.
-- Single-user local alpha: no authentication, no rate limiting, data held in memory.
-- The service falls back to `observer_sparse` if MiniLM can't load.
+- Laptop CPU. Search p50 101 ms; chat turn without a model p50 85 ms (Intel Xeon 2.1 GHz, 2 cores, 8 GB). A 7B local
+  model adds its own time per call (two or more calls per turn); measure with `eval/latency_cost.py --llm ...`.
+- Local models: $0 per call, about 5 GB RAM for a 7B model. Claude Haiku 4.5 if approved: about $0.003 per chat turn.
+- Single user, no authentication, conversations in memory (2 hours, 200 sessions).
 
-## Mitigations and next steps
+## Next steps
 
-- Hand-label pooled real results to replace code-based labels.
-- Add after-the-term negation cues and fuzzy matching for typos.
-- Hand-label the two negation queries (denied chest pain, no history of diabetes).
-- Add drug-class and lay-term synonym groups; route numeric questions to the measurement table.
-- Evaluate Claude answers (faithfulness, citation precision) with `eval/targeted_tests.py --llm` once real-data API
-  use is approved.
-- Add authentication before anyone other than the team uses the service.
+- Hand-label the 11 note-only questions and a sample of coded ones (to measure code-vs-note disagreement); retrain the re-ranker and rerun everything.
+- Compare agent models (qwen2.5:7b, llama3.1:8b, qwen2.5:3b; Claude Haiku if approved) and embeddings (Qwen3 vs MiniLM)
+  on a laptop; pick by evaluation within hardware limits.
+- After-the-term negation cues; authentication before anyone outside the team uses it.

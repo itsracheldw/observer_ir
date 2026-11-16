@@ -33,6 +33,12 @@ ABLATIONS = {
     "A6": ("Dense vs sparse partner in the full system: BM25+TF-IDF vs BM25+MiniLM",
            {**SPARSE, "methods": ["bm25", "tfidf"], "expand": True, "rerank": True},
            {**BASE, "methods": ["bm25", "minilm"], "dense_chunk_words": 180, "expand": True, "rerank": True}),
+    "A7": ("Embedding model in the full system: MiniLM vs bge-small",
+           {**BASE, "methods": ["bm25", "minilm"], "dense_chunk_words": 180, "expand": True, "rerank": True},
+           {**BASE, "methods": ["bm25", "bge"], "dense_chunk_words": 180, "expand": True, "rerank": True}),
+    "A8": ("Cross-encoder reranker on the sparse system (before context reranking)",
+           {**BASE, "methods": ["bm25", "tfidf"], "expand": True, "rerank": True},
+           {**BASE, "methods": ["bm25", "tfidf"], "expand": True, "rerank": True, "cross_encoder": "msmarco"}),
 }
 METRICS = ["nDCG@10", "Recall@10", "MRR"]
 
@@ -56,8 +62,8 @@ def main():
                         and (args.split == "all" or e["split"] == args.split)]
             overall, by_cat, _ = evaluate({"A": a, "B": b}, corpus, examples, verbose=False)
             if len(overall) < 2:
-                print(f"  {source:<9} skipped (MiniLM unavailable)")
-                lines.append(f"| {aid} | {title} | {source} | - | skipped | skipped | MiniLM unavailable |")
+                print(f"  {source:<9} skipped (a local model could not be loaded)")
+                lines.append(f"| {aid} | {title} | {source} | - | skipped | skipped | local model unavailable (run with internet once) |")
                 continue
             for m in METRICS:
                 d = overall["B"][m] - overall["A"][m]
@@ -71,7 +77,7 @@ def main():
                                                                 for c in sorted(moved, key=lambda c: -abs(moved[c]))))
     out = ROOT / "results" / f"{datetime.now():%Y-%m-%d_%H%M%S}_ablations.md"
     out.parent.mkdir(exist_ok=True)
-    out.write_text("\n".join(lines + cat_lines) + "\n")
+    out.write_text("\n".join(lines + cat_lines) + "\n", encoding="utf-8")
     print(f"\nwrote {out.relative_to(ROOT)}")
 
 

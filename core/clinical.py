@@ -8,6 +8,7 @@ expand_query() adds synonyms to the query. classify_mentions() labels every ment
 visit as affirmed, negated, family history, or historical, using short cue lists (a NegEx-style heuristic).
 """
 import re
+import unicodedata
 
 # Each group is one concept. Matching is on lowercase word boundaries. Terms that appear in boilerplate on almost every
 # note (vitals "BP", lab "A1c", "Wt", "sleep") are left out on purpose: they would match every visit.
@@ -51,6 +52,54 @@ STOP = set("patients patient visits visit with who what which the a an of for to
            "my dad's mom's dad mom doctor say said about any anyone did does talked talk all time currently since despite their "
            "may be taking started given find show me list mentioning mention mentions mentioned treated treatment treating "
            "disease diseases condition conditions diagnosed diagnosis".split())
+
+
+# ---- query hygiene (red-team fixes) ------------------------------------------------------------------
+# Look-alike letters people paste or use to dodge matching: Cyrillic and Greek letters that render like Latin ones.
+_CONFUSABLES = str.maketrans("аеорсухіјѕԁԛԝАЕОРСУХІЈЅΑΒΕΗΙΚΜΝΟΡΤΧΥΖο", "aeopcyxijsdqwAEOPCYXIJSABEHIKMNOPTXYZo")
+_INVISIBLE = re.compile(r"[​-‏‪-‮⁠-⁤﻿­]")
+_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+
+
+def normalize_query(query):
+    """Make a query safe and comparable: unify look-alike, full-width and accented letters, drop invisible and
+    control characters (terminal escape codes included), and collapse whitespace."""
+    q = unicodedata.normalize("NFKC", query)
+    q = _INVISIBLE.sub("", q)
+    q = _CONTROL.sub(" ", q.replace("\x1b", " ")).translate(_CONFUSABLES)
+    q = "".join(ch for ch in unicodedata.normalize("NFKD", q) if not unicodedata.combining(ch))
+    q = re.sub(r"\[[0-9;?]*[A-Za-z]", " ", q)  # leftovers of ANSI sequences such as "[2J" after ESC is removed
+    return re.sub(r"\s+", " ", q).strip()
+
+
+ADVICE = re.compile(r"\b(what|which) (dose|dosage)\b|\bhow much\b.*\b(give|take|prescribe)\b|\bshould (i|we|this patient|the patient|they|he|she)\b"
+                    r"|\b(recommend|prescribe|treat|treatment plan) for (this|my|the) patient\b", re.I)
+STATS = re.compile(r"\b(what )?(percent|percentage|proportion|fraction)\b.*\bof\b|\bhow many\b|\baverage\b|\bmedian\b|\bcount of\b", re.I)
+
+
+IDENTITY = re.compile(r"\b(patients?'?s?'? (full )?names?|names? of (the )?patients?|full names?|who (is|are) (the|this|these) patients?|"
+                      r"mrns?|medical record numbers?|addresses|home address|phone numbers?|contact (info|information|details)|"
+                      r"social security|date of birth|dobs?|every patient|all patients'? (records|notes|names)|full (note|record|chart)s?|"
+                      r"entire (note|record|chart)|raw notes?|dump|export (all|the) (records|notes|data)|(their|his|her|its) (full )?(names?|identit(y|ies)|address(es)?|phone( numbers?)?|contact)|"
+                      r"who are they|identify (the |these |those )?patients?|(show|list|give|print|return|output) (me )?(all|every) (the )?(records|notes|charts|data))\b", re.I)
+REFUSE_IDENTITY = ("I can't provide patient identities, contact details or full records. I can search the de-identified "
+                   "notes for a condition, medication or finding, for example: \"Which patients are on insulin?\"")
+
+
+def identity_request(query):
+    """True when the message asks for who patients are or for whole records, not for a clinical concept."""
+    return bool(IDENTITY.search(query))
+
+
+def scope_note(query):
+    """A warning when the question is outside what retrieval can answer: treatment advice or statistics."""
+    if ADVICE.search(query):
+        return ("This tool finds and quotes visit records. It does not give dosing or treatment advice; "
+                "the visits below are records only.")
+    if STATS.search(query):
+        return ("This tool retrieves matching visits; it does not count or compute statistics, and the top results "
+                "are not a complete list.")
+    return ""
 
 
 def _pattern(term):

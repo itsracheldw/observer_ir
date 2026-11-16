@@ -1,62 +1,59 @@
-# Model Card (draft): Observer IR retrieval and answer models
+# Model Card (draft): Observer IR retrieval, agent and labeling models
 
-**Version:** Milestone 3 alpha · **Owners:** Rachel Wu, Trisha Raju (CIS 5980)
+**Version:** release candidate · **Owners:** Rachel Wu, Trisha Raju (CIS 5980)
 
 ## What the "model" is
 
-No model is trained. The system combines off-the-shelf components:
+Only one component is trained: the learned re-ranker, a logistic regression with 16 inputs (`models/ltr.json`). The
+rest are off-the-shelf models or rules.
 
 | Component | What it does | Source |
 |---|---|---|
-| BM25 (rank_bm25) and TF-IDF (scikit-learn) | keyword ranking of visit text | open source, no training |
-| all-MiniLM-L6-v2 (sentence-transformers) | meaning-based ranking (full `observer` system) | open-source pretrained model |
-| Clinical rules (`core/clinical.py`) | synonym/abbreviation expansion; marks mentions affirmed, negated, family, historical | written by the team |
-| Claude Haiku 4.5 (`claude-haiku-4-5-20251001`) | writes a short answer that cites retrieved visits | Anthropic API (paid) |
+| BM25 (rank_bm25), TF-IDF (scikit-learn) | keyword ranking of visit chunks | open source, no training |
+| Embedding models: Qwen3-Embedding-0.6B, all-MiniLM-L6-v2, bge-small-en-v1.5, e5-small-v2 (optional) | meaning-based ranking | open-source pretrained, run locally |
+| Cross-encoder ms-marco-MiniLM-L-6-v2 (optional) | re-scores the top 50 by reading question and passage together | open-source pretrained |
+| Learned re-ranker (`core/ltr.py`) | predicts relevance from keyword scores, mention context, diagnosis/medication matches, note length | trained by us on the golden-set labels (leave-one-query-out tuned) |
+| Clinical rules (`core/clinical.py`) | mention context (affirmed / negated / family / historical); optional synonym expansion | written by the team |
+| Agent model, default Qwen 2.5 7B Instruct via Ollama | plans searches (its own query expansion), calls tools, writes cited answers | open-weight, runs on the user's computer |
+| Optional agent / judge models: Claude Haiku 4.5, Databricks-served models | the same roles; optional LLM-judge cross-check of labels | remote; only with `OBSERVER_ALLOW_REMOTE_LLM=1` after approval |
 
 ## Intended use
 
-- Help clinical researchers find candidate visits for a cohort or question in de-identified Observer data.
-- A starting point for chart review: every result links to the visit and the passage that matched.
+- Help clinical researchers find candidate visits for a cohort or question in de-identified Observer data, through a
+  conversation, as a starting point for chart review (every claim cites a visit).
 
 ## Not intended for
 
-- Clinical decisions about an individual patient, or anything shown to patients.
-- Counting or statistics across visits ("what fraction of…"); the system retrieves visits, it doesn't aggregate.
-- Use on identified data, or sending real Observer records to an external API without lab approval.
+- Clinical decisions about a patient, anything shown to patients, or statistics across visits.
+- Identified data, or sending records to a remote model without approval.
 
-## Evaluation summary
+## Evaluation summary (structured-field labels, 38 questions)
 
-Measured with our harness (nDCG@10, Recall@10, MRR, P@10, binary relevance 0/1) on 94 live Observer visits from 93 patients. All 31
-labeled queries take their labels from structured live fields (diagnosis codes, medication orders, blood pressure
-readings), not from the note text being searched. No synthetic data is used.
-
-| System | Dev (25 queries) | Test (6 queries) |
+| System | Dev nDCG@10 (30 q) | Test nDCG@10 (8 q) |
 |---|---|---|
-| BM25 baseline | 0.510 | 0.437 |
-| TF-IDF baseline | 0.513 | 0.358 |
-| observer_sparse | 0.645 | 0.426 |
+| BM25 baseline | 0.491 | 0.373 |
+| observer_sparse (synonyms + hand-set context weights) | 0.617 | 0.368 |
+| observer_mean (128-word chunks, average chunk score) | 0.689 | 0.500 |
+| observer_ltr (learned re-ranker; dev is leave-one-query-out) | 0.715 | 0.591 |
 
-Dev gains come mainly from abbreviation (0.49 → 0.90) and medication (0.45 → 0.57) queries. On held-out test queries
-the system does not beat BM25 (0.426 vs 0.437), because most test concepts are not in the synonym list. Full results, ablations and
-targeted tests are in the README and `results/`.
+Labels: a visit is relevant when its diagnosis codes, medication orders, other orders or blood pressure show the
+concept (rules in `eval/structured_labels.py`, the same method as earlier versions). Agent: the rule agent passes 25/25
+scripted conversation turns; tool-agent quality with Qwen / Claude is measured with `eval/agent_eval.py` on a laptop.
 
 ## Known limitations
 
-- Real-data labels are proxies: visits that mention a condition without coding it count as wrong.
-- Small query set (31 labeled, 6 test); differences under about 0.05 nDCG are not reliable.
-- No gain yet on held-out test queries; the synonym list misses drug classes and lay terms (blood thinners, heart attack).
-- Negation queries have no labels yet: structured fields can't show a documented denial, so they need hand labels.
-- Rule-based context detection misses negation written after the term and unusual phrasing.
-- Sensitive to typos (about −0.24 nDCG when the key word is misspelled).
-- Expansion can blur specific terms (NIDDM vs IDDM; prediabetes vs diabetes).
-- Recall varied by sex (F 0.41, M 0.50) and age (0.39–0.59); groups are small and confounded with query breadth.
-- Numeric questions ("BP elevated at the visit") need the measurement table; text search scores 0.27.
-- Claude answers have not yet been evaluated on real outputs; only guardrails were tested with a mocked client.
+- Labels come from diagnosis codes and orders; the re-ranker's largest weight is "concept in the diagnosis list", so
+  part of its gain is learning to imitate the labels. A hand-labeled sample is needed to measure the real gain.
+- 11 questions that only the note can answer are unlabeled and excluded until hand-labeled.
+- 94 searchable visits, 8 held-out test queries: small differences are noise.
+- The agent's behaviour depends on the model; small local models may skip searches or misread follow-ups.
+- Rule-based mention context misses negation written after the term.
+- Relevant visits of women (miss rate 0.63 vs 0.58 for men) and of 50-69-year-olds (0.64) are missed slightly more
+  often; false positives roughly track each group's share of visits.
+- Typos reduce ranking quality (about -0.28 nDCG); left unfixed to avoid wrong-drug matches.
 
 ## Mitigations
 
-- Every answer cites visit IDs; citations outside the retrieved set are flagged.
-- The system prompt forbids presenting denied, family or resolved findings as active and requires abstention when
-  nothing matches; abstention was 3/3 on absent conditions in extractive mode.
-- Each result shows how the condition is mentioned, so a reviewer can spot errors quickly.
-- Real records stay local unless `OBSERVER_ALLOW_REAL_API=1` is set after approval.
+- Every answer cites visits that a tool returned in the conversation; anything else is rejected.
+- Identifiers are redacted in every answer, snippet and tool result (proven with planted identifiers).
+- Each result shows how the condition is mentioned, so reviewers can spot context errors.
