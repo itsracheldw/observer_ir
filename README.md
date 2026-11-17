@@ -49,10 +49,18 @@ The status line on the page (and `GET /health`) shows the model and whether the 
 $env:OBSERVER_LLM = "claude:haiku"; $env:ANTHROPIC_API_KEY = "sk-ant-..."; $env:OBSERVER_ALLOW_REMOTE_LLM = "1"
 $env:OBSERVER_LLM = "databricks:<serving-endpoint>"; $env:DATABRICKS_HOST = "https://<workspace>"; $env:DATABRICKS_TOKEN = "..."; $env:OBSERVER_ALLOW_REMOTE_LLM = "1"
 $env:OBSERVER_AGENT = "rules"                 # force the rule agent
+$env:OBSERVER_AGENT_CONTEXT = "fast"          # laptops without a GPU (see below)
 ```
 Tool calling is needed for the tool agent: qwen2.5, qwen3, llama3.1 and mistral-nemo have it in Ollama; gemma2 does not
 (it falls back to the rule agent). Remote models see questions, passages and opened visits, so they are for approved use
 only; `OBSERVER_MAX_COST_USD` caps spending (default $5).
+
+**Laptops without a GPU** (e.g. Intel graphics): Ollama runs on the CPU and reads roughly 50-150 tokens a second, so a
+default agent turn (up to 10 model calls over ~6,000 tokens of results) can take several minutes. `OBSERVER_AGENT_CONTEXT=fast`
+shows the model 5 shorter results per search, drops `get_visit`, allows 4 model calls and caps the reply; every model call
+times out after 3 minutes and the turn falls back to the extractive answer. Use a small model (`qwen2.5:3b`,
+`qwen2.5:1.5b`) and a subset for evaluations:
+`python eval\agent_eval.py --llm none ollama:qwen2.5:3b --context fast --limit 10 --conversations 3`.
 
 ## Labels: structured-field silver labels (same method as earlier versions)
 
@@ -202,6 +210,7 @@ Retrieval is deterministic (dev/test split by seed 5980); model calls use temper
 |---|---|---|
 | `OBSERVER_LLM` | `ollama:qwen2.5:7b` | environment |
 | `OBSERVER_AGENT` | `tools` (`rules` forces the rule agent) | environment |
+| `OBSERVER_AGENT_CONTEXT` | `default` (`short`, or `fast` for CPU-only laptops) | environment |
 | `OBSERVER_SYSTEM` | `observer` (falls back to `observer_sparse` without downloads) | environment |
 | Agent limits | 8 tool calls and 10 model calls per turn, ~6,000 tokens of history, 8 visits per search page | `core/lc_agent.py` |
 | Retrieval | 512-word chunks, best chunk, RRF k = 60, context rerank over the top 50, cutoff 85% of top score in the agent | `core/retrieval.py`, `core/agent.py` |

@@ -3,6 +3,7 @@
     python eval/context_eval.py --llm ollama:qwen2.5:7b
     python eval/context_eval.py --llm ollama:qwen2.5:7b --variants snippet full   # pick variants
     python eval/context_eval.py --llm ollama:qwen2.5:7b --split test              # once, at milestones
+    python eval/context_eval.py --llm ollama:qwen2.5:3b --variants snippet full --limit 10   # CPU-only laptop
 
 Variants (settings from core/lc_agent.py DEFAULT_CONTEXT):
     short         200-character passage per search result; get_visit available
@@ -78,13 +79,14 @@ def main():
     p.add_argument("--system", default="observer_sparse", choices=list(SYSTEMS))
     p.add_argument("--split", default="dev", choices=["dev", "test", "all"])
     p.add_argument("--variants", nargs="+", default=list(VARIANTS), choices=list(VARIANTS))
+    p.add_argument("--limit", type=int, help="only the first N labeled questions")
     a = p.parse_args()
 
     from core.lc_agent import ToolAgent, make_agent
     visits = load_visits()
     vmap = {v["doc_id"]: v for v in visits}
     searcher = Searcher(visits, SYSTEMS[a.system])
-    examples = [e for e in load_jsonl() if e["expected_output"] and (a.split == "all" or e["split"] == a.split)]
+    examples = [e for e in load_jsonl() if e["expected_output"] and (a.split == "all" or e["split"] == a.split)][:a.limit]
     lines = [f"# Agent context: snippets vs full visits ({a.split}, {len(examples)} queries), {datetime.now():%Y-%m-%d %H:%M}\n",
              f"Model {a.llm}; retrieval {a.system}; {len(visits)} live visits; data {fingerprint()}.\n",
              "| Variant | Citation precision | Citation recall | nDCG@10 | Abstained | Fallbacks | Opened / turn | "
