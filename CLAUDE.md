@@ -81,10 +81,11 @@ Read this first. It records everything decided so far, so a new session can cont
 - `multi_query_search`.
 - Systems by name:
   - `bm25`, `tfidf`
-  - `observer_sparse` (default without downloads)
+  - `observer_sparse` (hand-set weights; fallback when `models/ltr.json` is missing)
   - `observer_mean` (128-word chunks, mean)
   - `agent_sparse` (no synonym rules)
-  - `observer_ltr`
+  - `observer_ltr` (**default** in the service, Docker and the eval scripts, chosen by the user 2026-11-17; with an
+    intent guard for denial / family / past-history questions, see `intent_guard` in `core/retrieval.py`)
   - `qwen3`, `hybrid_qwen3`, `observer_qwen3`, `observer`, `observer_bge`, `observer_ce`
 
 **Agent details** (`core/lc_agent.py`):
@@ -109,8 +110,8 @@ Read this first. It records everything decided so far, so a new session can cont
 
 **Settings:**
 - `OBSERVER_LLM`: default `ollama:qwen2.5:7b`.
-- `OBSERVER_SYSTEM`: retrieval system; the default is `observer`, which falls back to `observer_sparse` without
-  downloads.
+- `OBSERVER_SYSTEM`: retrieval system; the default is `observer_ltr`, which falls back to `observer_sparse` if
+  `models/ltr.json` is missing.
 - `OBSERVER_AGENT`: `tools` (default) or `rules`.
 - `OBSERVER_AGENT_CONTEXT`: `default`, `short` or `fast` (presets in `core/lc_agent.py`; `fast` = 5 results of 250
   characters, no `get_visit`, 3 tool / 4 model calls, 300-token replies, 4,096-token window, 180 s timeout per call).
@@ -221,7 +222,7 @@ Rerun to measure. Part of the nDCG gap is by construction (fast shows 5 visits p
 | Agent does its own query expansion (multiple searches), can open full visits | Done in the agent. The search tool still applies the synonym rules underneath. `agent_sparse` (rules off) and `eval/expansion_eval.py` exist. **To do:** run with Qwen and switch the default to `agent_sparse` if it's as good or better. |
 | Silver labels beyond trivial code lookups; consistency; human sample | The team chose structured-field labels (above). LLM-judge script kept as optional. **To do:** hand-label the 13 note-only questions plus a sample of coded ones. |
 | Qwen embeddings instead of MiniLM, with experiments | Systems added. **To do:** run on the laptop (`pip install -r requirements-dense.txt`, harness and chunk sweep with `--dense qwen3` vs `minilm`). |
-| Trained re-ranker instead of hand weights (J&M 11.3) | Done (`observer_ltr`). Optional: add dense / cross-encoder scores as features; fine-tuning a cross-encoder is likely not worth it at about 100 visits. |
+| Trained re-ranker instead of hand weights (J&M 11.3) | Done (`observer_ltr`), now the default. Guard for denial / family / past-history questions until L32, L33, N11, N18 are hand-labeled and it is retrained. **To do:** rerun red team, harness, targeted tests and agent eval on the real data with it. Optional: add dense / cross-encoder scores as features; fine-tuning a cross-encoder is likely not worth it at about 100 visits. |
 | Chunk aggregation (max/mean/mixed/top-75%), chunk sizes with data, candidate counts, dynamic number returned | Done (`eval/chunk_sweep.py`, `eval/dynamic_k.py`). Candidates per retriever (`depth` config): 50 each (default) = 0.617; ≥20 or 10 each tie; 5 each 0.554. Default kept. Qwen3 grid still to run with `--dense qwen3`. |
 | Bias via false positives and false negatives by sex and age | Done (`eval/targeted_tests.py`). |
 | Prove the PII filter with planted identifiers | Done (red-team family 10). |

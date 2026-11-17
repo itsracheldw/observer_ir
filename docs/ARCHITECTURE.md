@@ -73,8 +73,8 @@ flowchart LR
   - `claude:haiku` and `databricks:<endpoint>`, with `OBSERVER_ALLOW_REMOTE_LLM=1` after approval
   - `none`
 - **Retrieval choice:**
-  - `OBSERVER_SYSTEM=observer_sparse` (no downloads)
+  - `OBSERVER_SYSTEM=observer_ltr` (default: learned re-ranker, `models/ltr.json`, made by `eval/train_ranker.py`)
+  - `observer_sparse` (hand-set weights; the fallback if the trained file is missing)
   - `observer_qwen3` / `observer` (need `requirements-dense.txt`)
-  - `observer_ltr` (needs `models/ltr.json`, made by `eval/train_ranker.py`)
 - **Not included:** authentication, multiple users, persistent conversations. The public demo is a recorded video,
   because the data is restricted.

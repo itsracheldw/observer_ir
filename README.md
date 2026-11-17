@@ -110,8 +110,13 @@ the labels come from the same fields:
 - The learned re-ranker's largest weight is "concept in the diagnosis list".
 - Without the header, averaging still helps on dev (0.561 → 0.636) but not on test (0.343 → 0.323).
 
-Hand labels for a sample of questions are the way to measure how much of the gain is real; the default stays
-`observer_sparse` until then.
+Hand labels for a sample of questions are the way to measure how much of the gain is real.
+
+**Default ranking: the learned re-ranker (`observer_ltr`)**, in the service, Docker and the evaluation scripts. The
+hand-set context weights are no longer used for ranking, with one guard: no question asking for a denial or a family
+history is labeled yet (L32, L33, N11, N18), and the re-ranker learned to push denials down. For questions that ask
+for a denial, family history or past history, visits mentioning the concept that way are ranked first, in learned
+order. The guard goes once those questions are hand-labeled and the re-ranker is retrained.
 
 **Chunking** (`eval/chunk_sweep.py`, observer_sparse, dev):
 
@@ -211,7 +216,7 @@ Retrieval is deterministic (dev/test split by seed 5980); model calls use temper
 | `OBSERVER_LLM` | `ollama:qwen2.5:7b` | environment |
 | `OBSERVER_AGENT` | `tools` (`rules` forces the rule agent) | environment |
 | `OBSERVER_AGENT_CONTEXT` | `default` (`short`, or `fast` for CPU-only laptops) | environment |
-| `OBSERVER_SYSTEM` | `observer` (falls back to `observer_sparse` without downloads) | environment |
+| `OBSERVER_SYSTEM` | `observer_ltr` (falls back to `observer_sparse` if `models/ltr.json` is missing) | environment |
 | Agent limits | 8 tool calls and 10 model calls per turn, ~6,000 tokens of history, 8 visits per search page | `core/lc_agent.py` |
 | Retrieval | 512-word chunks, best chunk, RRF k = 60, context rerank over the top 50, cutoff 85% of top score in the agent | `core/retrieval.py`, `core/agent.py` |
 

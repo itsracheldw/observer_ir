@@ -15,6 +15,10 @@ A config is a dict:
     min_rel      None, or a fraction: drop results scoring below min_rel x the top score (dynamic result count)
     ltr          None, or the path of a trained ranker (core/ltr.py): rank the keyword candidates by its predicted
                  probability of relevance instead of the hand-set fusion and context weights
+    intent_guard with ltr: for questions that ask for a denial, family history or past history, rank visits that
+                 mention the concept that way first (core.clinical context labels), ordered by the learned score.
+                 The ranker was trained without any labeled denial or family-history question and learned to push
+                 denials down; remove the guard once L32, L33, N11 and N18 are hand-labeled and it is retrained.
 
 All models are open source and run locally (downloaded once from Hugging Face, then cached).
 
@@ -43,7 +47,8 @@ DENSE_MODELS = {
 CROSS_ENCODERS = {"msmarco": "cross-encoder/ms-marco-MiniLM-L-6-v2"}
 
 BASE = {"methods": ["bm25"], "chunk_words": 512, "dense_chunk_words": 512, "expand": False, "rerank": False, "pool": 50,
-        "cross_encoder": None, "min_rel": None, "ltr": None, "agg": "max", "depth": None}
+        "cross_encoder": None, "min_rel": None, "ltr": None, "agg": "max", "depth": None,
+        "intent_guard": False}
 AGGREGATIONS = ("max", "mean", "max_mean", "top75")
 SYSTEMS = {
     # Milestone 2 baselines
@@ -61,7 +66,7 @@ SYSTEMS = {
     "observer_bge": {**BASE, "methods": ["bm25", "bge"], "dense_chunk_words": 180, "expand": True, "rerank": True},
     "observer_ce": {**BASE, "methods": ["bm25", "tfidf"], "expand": True, "cross_encoder": "msmarco", "rerank": True},
     # learned ranker over the same keyword candidates (train first: python eval/train_ranker.py)
-    "observer_ltr": {**BASE, "methods": ["bm25", "tfidf"], "expand": True, "ltr": "models/ltr.json"},
+    "observer_ltr": {**BASE, "methods": ["bm25", "tfidf"], "expand": True, "ltr": "models/ltr.json", "intent_guard": True},
     # Qwen3 embeddings (TA recommendation): alone, fused with BM25, and in the full pipeline
     "qwen3": {**BASE, "methods": ["qwen3"]},
     "hybrid_qwen3": {**BASE, "methods": ["bm25", "qwen3"]},
@@ -241,6 +246,14 @@ class Searcher:
         if self.ltr is not None:
             from core.ltr import candidates
             results = self.ltr.rank(candidates(self, query, max(k, self.cfg["pool"])))
+            intent = clinical.query_intent(query) & {"negated", "family", "historical"}
+            if self.cfg["intent_guard"] and intent:
+                # visits that mention the concept the way the question asks come first; the learned probability p
+                # orders each group. (1 + p) / 2 and p / 2 keep scores sorted and in 0-1 for the relative cutoff.
+                for r in results:
+                    match = any((r["context"] or {}).get(i, 0) > 0 for i in intent)
+                    r["score"] = (1 + r["score"]) / 2 if match else r["score"] / 2
+                results.sort(key=lambda r: -r["score"])
             if self.cfg["min_rel"] and results and results[0]["score"] > 0:
                 results = [r for r in results if r["score"] >= self.cfg["min_rel"] * results[0]["score"]]
             return results[:k]
