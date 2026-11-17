@@ -89,8 +89,9 @@ Read this first. It records everything decided so far, so a new session can cont
 
 **Agent details** (`core/lc_agent.py`):
 - Tools:
-  - `search_visits(query, sex, age_min, age_max, year_from, year_to, offset)`: 8 visits per page, cutoff at 85% of
-    the top score.
+  - `search_visits(query, offset)`: 8 visits per page (5 in `fast`), cutoff at 85% of the top score. Sex, age and year
+    filters and "show me more" paging are set by rules from the researcher's words (`core.agent.rule_plan`), not by
+    the model: qwen2.5:3b invented age and year bounds that emptied every result.
   - `get_visit(id)`: only for visits a search already returned; up to 1,500 words; redacted.
 - The model writes its own query variants.
 - Memory: InMemorySaver per session, trimmed to about 6,000 tokens.
@@ -205,10 +206,12 @@ reports are rewritten after each model and Ctrl+C keeps the finished ones.
 **First real-model run (2026-11-17, qwen2.5:3b, `--context fast --limit 10 --conversations 3`, CPU):**
 rule agent nDCG@10 0.846, 11/11 turns, 0.24 s p50; qwen2.5:3b nDCG@10 0.625, 4/11 turns, 9/21 fallbacks, 52 s p50,
 ~2,300 tokens per turn. No citation or identifier failures (the guardrails held). Follow-ups ("only women", "only
-visits in 2024") reached the model without the earlier question (trimmed memory), so it searched nothing. Fixed after
-this run: each message now carries a note with the previous search, filters and next offset (`followup_note`), and
-the tool says age bounds are inclusive and must not be invented. Rerun to measure the fix. Part of the nDCG gap is by
-construction (fast shows 5 visits per search). qwen2.5:1.5b was not pulled.
+visits in 2024") reached the model without the earlier question (trimmed memory), so it searched nothing. A first fix
+(a note carrying the previous filters) made it worse: on the second run (3/11 turns) the model invented filters on
+the first question (ages 40-50, years 2012-2022, so no results) and the note carried them forward. Final fix: the model
+no longer sets filters at all; rules parse them from the message, as in the rule agent (11/11). The model chooses
+search terms, expands the query and writes the answer; a follow-up gets a one-line note naming the earlier concept.
+Rerun to measure. Part of the nDCG gap is by construction (fast shows 5 visits per search).
 
 ## TA feedback (Kyle) and status
 

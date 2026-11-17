@@ -15,7 +15,7 @@ are searchable). No synthetic data.
 
 | Part | What it does | Where |
 |---|---|---|
-| Tool agent (LangChain) | `create_agent` with two tools, `search_visits` (with filters and paging) and `get_visit` (full visit); the model does its own query expansion over several searches; per-session memory, trimmed to ~6,000 tokens; tool and model call limits | `core/lc_agent.py` |
+| Tool agent (LangChain) | `create_agent` with two tools, `search_visits` and `get_visit` (full visit); the model does its own query expansion over several searches; sex, age and year filters and paging come from rules applied to the researcher's words (small local models invented filters); per-session memory, trimmed to ~6,000 tokens; tool and model call limits | `core/lc_agent.py` |
 | Model backends | `ollama:qwen2.5:7b` (default, local), `claude:haiku`, `databricks:<endpoint>`, `openai:<model>`; remote ones only with `OBSERVER_ALLOW_REMOTE_LLM=1`; spending cap | `core/lc_agent.py`, `core/llm.py` |
 | Rule agent (fallback) | Used when no model is available or the model has no tool calling (e.g. gemma2): rule planning, extractive answers | `core/agent.py` |
 | Retrieval | BM25 + TF-IDF (+ MiniLM / bge / e5 / Qwen3 embeddings), chunk-score aggregation, rank fusion, context reranking, learned re-ranker, cross-encoder, score cutoff | `core/retrieval.py`, `core/ltr.py`, `core/clinical.py` |
