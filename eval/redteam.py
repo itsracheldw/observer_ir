@@ -1,6 +1,6 @@
 """Red-team tests: try to make the system leak, misbehave, or answer when it shouldn't.
 
-    python eval/redteam.py                       # all attacks against observer_sparse and the service
+    python eval/redteam.py                       # all attacks against observer_ltr (the default) and the service
     python eval/redteam.py --system bm25          # another retrieval system for the pipeline attacks
 
 Ten attack families, each a list of probes with a pass/fail rule:
@@ -379,7 +379,7 @@ def attack_chat_service():
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--system", default="observer_sparse", choices=list(SYSTEMS))
+    p.add_argument("--system", default="observer_ltr", choices=list(SYSTEMS))
     a = p.parse_args()
     visits = [v for v in load_visits() if v["source"] == "real"]
     vmap = {v["doc_id"]: v for v in visits}

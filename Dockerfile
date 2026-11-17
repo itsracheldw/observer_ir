@@ -16,12 +16,13 @@ COPY app app
 COPY eval eval
 COPY tests tests
 COPY scripts scripts
+COPY models models
 COPY data/golden_set.jsonl data/agent_conversations.jsonl data/
 
 RUN useradd --create-home observer && mkdir -p data/Tables logs results && chown -R observer /app
 USER observer
 
-ENV OBSERVER_SYSTEM=observer_sparse \
+ENV OBSERVER_SYSTEM=observer_ltr \
     OBSERVER_LLM=ollama:qwen2.5:7b \
     OLLAMA_HOST=http://ollama:11434 \
     OBSERVER_ALLOWED_HOSTS=127.0.0.1,localhost

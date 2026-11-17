@@ -142,7 +142,7 @@ def conversations(agent, vmap, limit=None):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--llm", nargs="+", default=[None], help="one or more backends, e.g. none ollama:qwen2.5:7b")
-    p.add_argument("--system", default="observer_sparse", choices=list(SYSTEMS))
+    p.add_argument("--system", default="observer_ltr", choices=list(SYSTEMS))
     p.add_argument("--split", default="dev", choices=["dev", "test", "all"])
     p.add_argument("--context", default=None, help="agent settings preset: default, short or fast (core/lc_agent.py)")
     p.add_argument("--limit", type=int, help="only the first N labeled questions")

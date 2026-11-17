@@ -15,8 +15,8 @@ Endpoints
     POST   /answer            {"query", "k"} -> extractive cited answer + the visits it used
 
 Environment
-    OBSERVER_SYSTEM          retrieval config from core.retrieval.SYSTEMS (default "observer"; falls back to
-                             "observer_sparse" if MiniLM can't be loaded)
+    OBSERVER_SYSTEM          retrieval config from core.retrieval.SYSTEMS (default "observer_ltr", the learned
+                             re-ranker in models/ltr.json; falls back to "observer_sparse" if that file is missing)
     OBSERVER_LLM             agent model: "ollama:qwen2.5:7b" (default), "claude:haiku", "databricks:<endpoint>", or "none".
                              Models with tool calling drive the LangChain tool agent (core/lc_agent.py); others, or
                              OBSERVER_AGENT=rules, use the rule/JSON-plan agent (core/agent.py)
@@ -50,7 +50,7 @@ from core.retrieval import SYSTEMS, Searcher  # noqa: E402
 app = FastAPI(title="Observer IR", version="0.4-rc", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(TrustedHostMiddleware,
                    allowed_hosts=[h.strip() for h in os.getenv("OBSERVER_ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")])
-STATE = {"visits": None, "searchers": {}, "system": os.getenv("OBSERVER_SYSTEM", "observer"), "agent": None,
+STATE = {"visits": None, "searchers": {}, "system": os.getenv("OBSERVER_SYSTEM", "observer_ltr"), "agent": None,
          "sessions": OrderedDict()}
 MAX_SESSIONS, SESSION_TTL_S = 200, 2 * 3600
 
@@ -95,7 +95,7 @@ def searcher(source="real"):
             raise HTTPException(404, f"no {source} visits in data/Tables")
         try:
             STATE["searchers"][source] = Searcher(corpus, SYSTEMS[STATE["system"]])
-        except (ImportError, OSError) as e:  # a dense model missing or can't download
+        except (ImportError, OSError, ValueError) as e:  # trained ranker missing or stale, or a model can't load
             log("fallback", what="retrieval", wanted=STATE["system"], used="observer_sparse", error=type(e).__name__)
             STATE["system"] = "observer_sparse"
             STATE["searchers"][source] = Searcher(corpus, SYSTEMS["observer_sparse"])

@@ -22,7 +22,7 @@ services:
     depends_on:
       - ollama
     environment:
-      OBSERVER_SYSTEM: "${OBSERVER_SYSTEM:-observer_sparse}"
+      OBSERVER_SYSTEM: "${OBSERVER_SYSTEM:-observer_ltr}"
       OBSERVER_LLM: "${OBSERVER_LLM:-ollama:qwen2.5:7b}"
       OLLAMA_HOST: http://ollama:11434
       OBSERVER_ALLOWED_HOSTS: 127.0.0.1,localhost

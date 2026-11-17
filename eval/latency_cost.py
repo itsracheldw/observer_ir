@@ -93,7 +93,7 @@ def prompt_tokens(searcher, vmap):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--llm", default=None, help="agent backend for W2 (default: OBSERVER_LLM)")
-    p.add_argument("--system", default="observer_sparse", choices=list(SYSTEMS))
+    p.add_argument("--system", default="observer_ltr", choices=list(SYSTEMS))
     p.add_argument("--skip-w3", action="store_true", help="skip the full evaluation pass timing")
     a = p.parse_args()
     from fastapi.testclient import TestClient

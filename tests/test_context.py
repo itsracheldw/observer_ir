@@ -196,3 +196,13 @@ def test_fallback_reasons_are_tallied_by_kind():
     agent_eval.note_fallback({"fallback": "answer: cited visits no tool returned ['V9']; used extractive answer"})
     agent_eval.note_fallback({"fallback": None})
     assert agent_eval.REASONS == {"answer: no citations": 1, "agent: ReadTimeout": 1, "answer: cited visits no tool returned": 1}
+
+
+def test_learned_ranker_guard_puts_denials_first_for_denial_questions():
+    chest = [toy_visit(1, "Chest pain", "Chest pain on exertion for two weeks. Chest pain worse with stairs."),
+             toy_visit(2, "Cough", "Cough for a week. Patient denies chest pain."),
+             toy_visit(3, "Chest pain", "Chest pain at rest. Started aspirin for chest pain.")]
+    guarded = Searcher(chest, SYSTEMS["observer_ltr"])
+    assert guarded.search("patients who denied chest pain", k=3)[0]["doc_id"] == "V2"
+    plain = guarded.search("patients with chest pain", k=3)  # no guard for an ordinary question
+    assert plain[0]["doc_id"] in ("V1", "V3")
