@@ -94,7 +94,7 @@ Read this first. It records everything decided so far, so a new session can cont
   - `get_visit(id)`: only for visits a search already returned; up to 1,500 words; redacted.
 - The model writes its own query variants.
 - Memory: InMemorySaver per session, trimmed to about 6,000 tokens.
-- Limits: 8 tool calls and 10 model calls per turn.
+- Limits: 8 tool calls and 10 model calls per turn (default preset); every model call has a timeout (300 s default).
 - Answers must cite visits that a tool returned; otherwise the extractive fallback is used.
 - `make_agent` returns the rule agent when there's no model, the model has no tool calling (e.g. gemma2), or
   `OBSERVER_AGENT=rules`.
@@ -111,6 +111,8 @@ Read this first. It records everything decided so far, so a new session can cont
 - `OBSERVER_SYSTEM`: retrieval system; the default is `observer`, which falls back to `observer_sparse` without
   downloads.
 - `OBSERVER_AGENT`: `tools` (default) or `rules`.
+- `OBSERVER_AGENT_CONTEXT`: `default`, `short` or `fast` (presets in `core/lc_agent.py`; `fast` = 5 results of 250
+  characters, no `get_visit`, 3 tool / 4 model calls, 300-token replies, 4,096-token window, 180 s timeout per call).
 - `OBSERVER_ALLOW_REMOTE_LLM` and `OBSERVER_MAX_COST_USD`: remote-model gate and spending cap.
 - `OLLAMA_HOST`; `ANTHROPIC_API_KEY`; `DATABRICKS_HOST` and `DATABRICKS_TOKEN`.
 
@@ -195,6 +197,10 @@ $env:OBSERVER_LLM = "ollama:qwen2.5:7b"; uvicorn app.service:app --port 8000   #
 
 Ollama must be running (`ollama serve`) with `ollama pull qwen2.5:7b`; use `qwen2.5:3b` on 8 GB laptops. gemma2 has no
 tool calling and falls back to the rule agent.
+
+**Trisha's laptop has an Intel chip (no usable GPU): Ollama runs at 100% CPU.** A full `agent_eval` with default
+settings did not finish overnight. Use `--context fast`, a small model and a subset (`--limit 10 --conversations 3`);
+reports are rewritten after each model and Ctrl+C keeps the finished ones.
 
 ## TA feedback (Kyle) and status
 

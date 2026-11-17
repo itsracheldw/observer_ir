@@ -59,34 +59,61 @@ FULL_VISIT_WORDS = 1500
 #   open           whether the model has get_visit (the full visit, up to FULL_VISIT_WORDS words)
 #   tokens         how much of the conversation the model sees (trimmed to the most recent tokens)
 #   num_ctx        the Ollama context window
-DEFAULT_CONTEXT = {"passage_chars": 600, "full_words": 0, "open": True, "tokens": CONTEXT_TOKENS, "num_ctx": 8192}
+#   page           visits per search result page
+#   tool_calls, model_calls   limits per turn
+#   max_output     longest reply the model may write (tokens)
+#   timeout        seconds one model call may take before the turn falls back to the extractive answer
+DEFAULT_CONTEXT = {"passage_chars": 600, "full_words": 0, "open": True, "tokens": CONTEXT_TOKENS, "num_ctx": 8192,
+                   "page": 8, "tool_calls": TOOL_LIMIT, "model_calls": MODEL_LIMIT, "max_output": 800, "timeout": 300}
+# Named settings (OBSERVER_AGENT_CONTEXT, or --context in the eval scripts). "fast" is for laptops without a GPU, where
+# the model reads ~50-150 tokens a second: fewer and shorter results, no get_visit, fewer calls, a short reply.
+PRESETS = {
+    "default": {},
+    "short": {"passage_chars": 200},
+    "fast": {"passage_chars": 250, "page": 5, "open": False, "tokens": 3000, "num_ctx": 4096, "tool_calls": 3,
+             "model_calls": 4, "max_output": 300, "timeout": 180},
+}
+
+
+def context_settings(context=None):
+    """DEFAULT_CONTEXT plus a preset name or a dict of overrides (default: OBSERVER_AGENT_CONTEXT, else "default")."""
+    context = os.getenv("OBSERVER_AGENT_CONTEXT", "default") if context is None else context
+    if isinstance(context, str):
+        if context not in PRESETS:
+            raise ValueError(f"unknown agent context {context!r}; use one of {list(PRESETS)}")
+        context = PRESETS[context]
+    return {**DEFAULT_CONTEXT, **context}
 OTHER_PRICES = {}  # e.g. {"databricks-meta-llama-3-3-70b-instruct": (0.5, 1.5)} via OBSERVER_PRICE_IN / _OUT
 _TRACE = contextvars.ContextVar("observer_trace")
 
 
-def make_chat_model(spec, num_ctx=8192):
+def make_chat_model(spec, num_ctx=8192, max_output=800, timeout=300):
     """A LangChain chat model for OBSERVER_LLM. Returns (model, name, local, price per M tokens (in, out)).
-    num_ctx is the Ollama context window; remote models ignore it."""
+    num_ctx is the Ollama context window (remote models ignore it); max_output caps the reply length; timeout (seconds)
+    stops a call that hangs, so one stuck call can't stall a whole evaluation run."""
     kind, _, name = spec.partition(":")
     env_price = (float(os.getenv("OBSERVER_PRICE_IN", "0")), float(os.getenv("OBSERVER_PRICE_OUT", "0")))
     if kind == "ollama":
         from langchain_ollama import ChatOllama
         host = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
-        return ChatOllama(model=name, temperature=0, seed=5980, num_ctx=num_ctx, base_url=host), spec, True, (0.0, 0.0)
+        extra = {"reasoning": False} if name.startswith("qwen3") else {}  # skip qwen3's slow "thinking" step
+        return (ChatOllama(model=name, temperature=0, seed=5980, num_ctx=num_ctx, num_predict=max_output, base_url=host,
+                           keep_alive="30m", client_kwargs={"timeout": timeout}, **extra), spec, True, (0.0, 0.0))
     if kind in ("claude", "anthropic"):
         from langchain_anthropic import ChatAnthropic
         model = CLAUDE_ALIASES.get(name, name)
         price = next((p for k, p in CLAUDE_PRICES.items() if k in model), (1.0, 5.0))
-        return (ChatAnthropic(model=model, temperature=0, max_tokens=800, max_retries=3,
+        return (ChatAnthropic(model=model, temperature=0, max_tokens=max_output, max_retries=3, timeout=timeout,
                               base_url=os.getenv("ANTHROPIC_BASE_URL") or None), f"claude:{model}", False, price)
     if kind == "databricks":  # Databricks model serving speaks the OpenAI API
         from langchain_openai import ChatOpenAI
         host = os.environ.get("DATABRICKS_HOST", "").rstrip("/")
         return (ChatOpenAI(model=name, temperature=0, base_url=f"{host}/serving-endpoints",
-                           api_key=os.environ.get("DATABRICKS_TOKEN", "missing"), max_retries=3), spec, False, env_price)
+                           api_key=os.environ.get("DATABRICKS_TOKEN", "missing"), max_retries=3, max_tokens=max_output,
+                           timeout=timeout), spec, False, env_price)
     if kind == "openai":
         from langchain_openai import ChatOpenAI
-        return ChatOpenAI(model=name, temperature=0, max_retries=3), spec, False, env_price
+        return ChatOpenAI(model=name, temperature=0, max_retries=3, max_tokens=max_output, timeout=timeout), spec, False, env_price
     raise ValueError(f"unknown model {spec!r}: use ollama:<model>, claude:<model>, databricks:<endpoint>, openai:<model>")
 
 
@@ -102,17 +129,18 @@ def _visit_line(v, r, query, cfg=DEFAULT_CONTEXT):
 
 
 def build_tools(searcher, visits, context=None):
-    """The agent's tools. context overrides DEFAULT_CONTEXT (how much visit text the model sees)."""
+    """The agent's tools. context: a preset name or overrides of DEFAULT_CONTEXT (how much visit text the model sees)."""
     from langchain_core.tools import tool
-    cfg = {**DEFAULT_CONTEXT, **(context or {})}
+    cfg = context_settings(context if context is not None else {})
+    size = cfg["page"]
 
     @tool
     def search_visits(query: str, sex: str | None = None, age_min: int | None = None, age_max: int | None = None,
                       year_from: int | None = None, year_to: int | None = None, offset: int = 0) -> str:
-        """Search the clinic visits for one clinical concept. Returns up to 8 visits, best first.
+        """Search the clinic visits for one clinical concept. Returns one page of visits, best first.
         query: the concept to find, e.g. "insulin", "hypertension", "denied chest pain", "Eliquis".
         sex: "F" or "M". age_min/age_max: ages in years. year_from/year_to: visit years. offset: skip this many
-        results (use 8 for the next page)."""
+        results (the first line of the result gives the offset for the next page)."""
         trace = _TRACE.get()
         f = {**_empty_filters(), "sex": sex if sex in ("F", "M") else None,
              "age_min": age_min, "age_max": age_max, "year_from": year_from, "year_to": year_to}
@@ -123,14 +151,15 @@ def build_tools(searcher, visits, context=None):
         for r in res:
             r["context"] = r["context"] or clinical.classify_mentions(visits[r["doc_id"]], q)
         kept = dynamic_cutoff(res)
-        page = kept[max(offset, 0): max(offset, 0) + 8]
+        page = kept[max(offset, 0): max(offset, 0) + size]
         trace["searches"].append({"query": q, "filters": {k: v for k, v in f.items() if v is not None},
                                   "ids": [r["doc_id"] for r in page], "total": len(kept)})
         for r in page:
             trace["seen"].setdefault(r["doc_id"], r)
         if not page:
             return f'No visits found for "{q}" with these filters.'
-        lines = [f'{len(kept)} visits match "{q}"; showing {offset + 1}-{offset + len(page)}.']
+        more = f" Next page: offset={offset + len(page)}." if offset + len(page) < len(kept) else ""
+        lines = [f'{len(kept)} visits match "{q}"; showing {offset + 1}-{offset + len(page)}.{more}']
         lines += [_visit_line(visits[r["doc_id"]], r, q, cfg) for r in page]
         return "\n".join(lines)
 
@@ -176,11 +205,11 @@ class ToolAgent:
         from langchain.agents.middleware import ModelCallLimitMiddleware, ToolCallLimitMiddleware
         from langgraph.checkpoint.memory import InMemorySaver
         self.searcher, self.visits, self.log = searcher, visits, log or (lambda *a, **k: None)
-        self.context = {**DEFAULT_CONTEXT, **(context or {})}
+        self.context = context_settings(context)
         if chat_model is not None:  # tests pass a fake model
             self.model, self.name, self.local, self.price = chat_model, "test-model", True, (0.0, 0.0)
         else:
-            self.model, self.name, self.local, self.price = make_chat_model(spec, self.context["num_ctx"])
+            self.model, self.name, self.local, self.price = make_chat_model(spec, self.context["num_ctx"], self.context["max_output"], self.context["timeout"])
         self.budget = float(os.getenv("OBSERVER_MAX_COST_USD", "5"))
         self.spent = 0.0
         self.fallback_agent = Agent(searcher, visits, llm="none", log=self.log)
@@ -188,8 +217,8 @@ class ToolAgent:
             "3. Use get_visit when a passage is unclear or the question needs details (doses, dates, why something changed).",
             "3. Answer from the search results; there is no tool to open a whole visit.")
         self.graph = create_agent(self.model, tools=build_tools(searcher, visits, self.context), system_prompt=prompt,
-                                  middleware=[ToolCallLimitMiddleware(run_limit=TOOL_LIMIT),
-                                              ModelCallLimitMiddleware(run_limit=MODEL_LIMIT),
+                                  middleware=[ToolCallLimitMiddleware(run_limit=self.context["tool_calls"]),
+                                              ModelCallLimitMiddleware(run_limit=self.context["model_calls"]),
                                               _Trim(self.context["tokens"])],
                                   checkpointer=InMemorySaver())
         self.seen = {}  # session id -> visit IDs any tool returned in that conversation

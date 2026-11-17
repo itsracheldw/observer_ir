@@ -13,7 +13,11 @@ Two parts:
      the action (search / refine / more / refuse / ...), the filters, whether results appear, whether paging returns
      new visits, refusals, abstention and scope warnings. Every turn also checks that results obey the filters,
      citations point at shown visits, and no identifier-like strings appear.
-Writes results/<timestamp>_agent_eval.md (IDs and pass/fail only, no note text).
+Writes results/<timestamp>_agent_eval.md (IDs and pass/fail only, no note text). The report is rewritten after each
+model, and Ctrl+C writes what has finished so far, so a long run always leaves results.
+
+On a laptop without a GPU, use the fast agent settings and a subset:
+    python eval/agent_eval.py --llm none ollama:qwen2.5:3b --context fast --limit 10 --conversations 3
 """
 import argparse
 import json
@@ -39,11 +43,17 @@ def pct(xs):
     return (xs[len(xs) // 2], xs[max(int(len(xs) * 0.95) - 1, 0)]) if xs else (0, 0)
 
 
+def progress(label, out):
+    """One line per turn: ID and timing only, so a slow run shows it is moving."""
+    print(f"   {label}  {out['timings']['total_ms'] / 1000:.1f} s" + ("  (fallback)" if out["fallback"] else ""), flush=True)
+
+
 def single_turn(agent, searcher, examples):
     direct, via, cost = [], [], 0.0
-    for e in examples:
+    for i, e in enumerate(examples, 1):
         direct.append(score_example([r["doc_id"] for r in searcher.search(e["input"], k=20)], e["expected_output"]))
         out = agent.turn(agent.new_session(), e["input"])
+        progress(f"question {i}/{len(examples)} {e['id']}", out)
         via.append(score_example(out["ranked_ids"], e["expected_output"]))
         cost += out["cost_usd"]
     return aggregate(direct), aggregate(via), cost
@@ -86,13 +96,14 @@ def check_turn(exp, out, vmap, prev_ids):
     return fails
 
 
-def conversations(agent, vmap):
+def conversations(agent, vmap, limit=None):
     rows, lat, toks, fallbacks, cost = [], [], [], 0, 0.0
-    for line in CONVERSATIONS.read_text(encoding="utf-8").splitlines():
-        conv = json.loads(line)
+    convs = [json.loads(line) for line in CONVERSATIONS.read_text(encoding="utf-8").splitlines() if line.strip()]
+    for conv in convs[:limit]:
         sess, prev = agent.new_session(), set()
         for i, t in enumerate(conv["turns"], 1):
             out = agent.turn(sess, t["message"])
+            progress(f"conversation {conv['id']} turn {i}", out)
             fails = check_turn(t["expect"], out, vmap, prev)
             prev |= {r["doc_id"] for r in out["results"]}
             lat.append(out["timings"]["total_ms"])
@@ -109,38 +120,55 @@ def main():
     p.add_argument("--llm", nargs="+", default=[None], help="one or more backends, e.g. none ollama:qwen2.5:7b")
     p.add_argument("--system", default="observer_sparse", choices=list(SYSTEMS))
     p.add_argument("--split", default="dev", choices=["dev", "test", "all"])
+    p.add_argument("--context", default=None, help="agent settings preset: default, short or fast (core/lc_agent.py)")
+    p.add_argument("--limit", type=int, help="only the first N labeled questions")
+    p.add_argument("--conversations", type=int, help="only the first N scripted conversations (0 = none)")
     a = p.parse_args()
     visits = load_visits()
     vmap = {v["doc_id"]: v for v in visits}
     searcher = Searcher(visits, SYSTEMS[a.system])
-    examples = [e for e in load_jsonl() if e["expected_output"] and (a.split == "all" or e["split"] == a.split)]
+    examples = [e for e in load_jsonl() if e["expected_output"] and (a.split == "all" or e["split"] == a.split)][:a.limit]
     lines = [f"# Agent evaluation, {datetime.now():%Y-%m-%d %H:%M}\n",
-             f"Retrieval system {a.system}; {len(visits)} live visits; data {fingerprint()}; {len(examples)} {a.split} queries.\n"]
+             f"Retrieval system {a.system}; {len(visits)} live visits; data {fingerprint()}; {len(examples)} {a.split} queries"
+             f"; agent settings {a.context or 'default'}"
+             + (f"; first {a.conversations} conversations" if a.conversations is not None else "") + ".\n"]
     summary = ["| Model | Agent nDCG@10 | Direct nDCG@10 | Agent Recall@10 | Turns passed | Model fallbacks | "
                "Turn p50 / p95 (ms) | Tokens per turn | API cost (whole run) |", "|---|---|---|---|---|---|---|---|---|"]
     details = []
-    for spec in a.llm:
-        agent = make_agent(searcher, vmap, spec)
-        name = agent.llm.name if agent.use_model else ("none" if agent.llm.name == "none" else f"none ({agent.llm.name} unavailable)")
-        print(f"\n== {name}" + ("" if agent.use_model or agent.llm.name == "none" else f": {agent.llm_status}"))
-        d, v, c1 = single_turn(agent, searcher, examples)
-        rows, lat, toks, fb, c2 = conversations(agent, vmap)
-        ok = sum(r[4] for r in rows)
-        p50, p95 = pct(lat)
-        print(f"single-turn nDCG@10 agent {v['nDCG@10']:.3f} vs direct {d['nDCG@10']:.3f}; conversations {ok}/{len(rows)} turns passed")
-        summary.append(f"| {name} | {v['nDCG@10']:.3f} | {d['nDCG@10']:.3f} | {v['Recall@10']:.3f} | {ok}/{len(rows)} | "
-                       f"{fb}/{len(rows)} | {p50:.0f} / {p95:.0f} | {sum(toks) / len(toks):.0f} | ${c1 + c2:.4f} |")
-        details += [f"\n## Conversations: {name}\n", "| Conv | Turn | Message | Action | Result | Detail |",
-                    "|---|---|---|---|---|---|"]
-        for cid, i, msg, act, passed, det in rows:
-            details.append(f"| {cid} | {i} | {msg} | {act} | {'pass' if passed else '**FAIL**'} | {det.replace('|', '/')} |")
-            if not passed:
-                print(f"  FAIL {cid}.{i} {msg!r}: {det}")
     out = ROOT / "results" / f"{datetime.now():%Y-%m-%d_%H%M%S}_agent_eval.md"
-    out.write_text("\n".join(lines + summary + details) + "\n", encoding="utf-8")
+
+    def write(note=""):
+        out.write_text("\n".join(lines + summary + ([note] if note else []) + details) + "\n", encoding="utf-8")
+
+    current = None
+    try:
+        for spec in a.llm:
+            agent = make_agent(searcher, vmap, spec, context=a.context)
+            name = agent.llm.name if agent.use_model else ("none" if agent.llm.name == "none" else f"none ({agent.llm.name} unavailable)")
+            current = name
+            print(f"\n== {name}" + ("" if agent.use_model or agent.llm.name == "none" else f": {agent.llm_status}"))
+            d, v, c1 = single_turn(agent, searcher, examples)
+            rows, lat, toks, fb, c2 = conversations(agent, vmap, a.conversations)
+            ok = sum(r[4] for r in rows)
+            p50, p95 = pct(lat)
+            print(f"single-turn nDCG@10 agent {v['nDCG@10']:.3f} vs direct {d['nDCG@10']:.3f}; conversations {ok}/{len(rows)} turns passed")
+            summary.append(f"| {name} | {v['nDCG@10']:.3f} | {d['nDCG@10']:.3f} | {v['Recall@10']:.3f} | {ok}/{len(rows)} | "
+                           f"{fb}/{len(rows)} | {p50:.0f} / {p95:.0f} | {sum(toks) / max(len(toks), 1):.0f} | ${c1 + c2:.4f} |")
+            details += [f"\n## Conversations: {name}\n", "| Conv | Turn | Message | Action | Result | Detail |",
+                        "|---|---|---|---|---|---|"]
+            for cid, i, msg, act, passed, det in rows:
+                details.append(f"| {cid} | {i} | {msg} | {act} | {'pass' if passed else '**FAIL**'} | {det.replace('|', '/')} |")
+                if not passed:
+                    print(f"  FAIL {cid}.{i} {msg!r}: {det}")
+            current = None
+            write()  # after every model, so a later failure keeps the finished ones
+    except KeyboardInterrupt:
+        write(f"\nStopped by hand while running {current}; the rows above are the models that finished.")
+        print(f"\nstopped; wrote the finished models to {out.relative_to(ROOT)}")
+        return
+    write()
     print("\n" + "\n".join(summary))
     print(f"\nwrote {out.relative_to(ROOT)}")
-
 
 if __name__ == "__main__":
     main()

@@ -104,3 +104,39 @@ def test_full_visit_is_redacted(client, monkeypatch):
     assert "V4" in [r["doc_id"] for r in d["results"]]
     text = client.get("/visit/V4", params={"session_id": d["session_id"]}).json()["text"]
     assert "215-555-0100" not in text and "someone@example.com" not in text and "[REDACTED]" in text
+
+
+def test_context_presets(monkeypatch):
+    lc = pytest.importorskip("core.lc_agent")
+    monkeypatch.delenv("OBSERVER_AGENT_CONTEXT", raising=False)
+    assert lc.context_settings() == lc.DEFAULT_CONTEXT
+    fast = lc.context_settings("fast")
+    assert fast["page"] < lc.DEFAULT_CONTEXT["page"] and not fast["open"] and fast["model_calls"] < lc.MODEL_LIMIT
+    monkeypatch.setenv("OBSERVER_AGENT_CONTEXT", "fast")
+    assert lc.context_settings() == fast
+    assert lc.context_settings({"page": 2})["page"] == 2  # explicit overrides beat the environment
+    with pytest.raises(ValueError):
+        lc.context_settings("turbo")
+
+
+def test_fast_preset_pages_fewer_visits():
+    pytest.importorskip("langchain")
+    from core import lc_agent as lc
+    many = TOY + [toy_visit(n, "Diabetes", f"Insulin started on visit {n}.") for n in range(4, 10)]
+    tools = {t.name: t for t in lc.build_tools(Searcher(many, SYSTEMS["observer_sparse"]), {v["doc_id"]: v for v in many},
+                                               {"page": 2, "open": False})}
+    token = lc._TRACE.set({"searches": [], "seen": {}, "opened": [], "prior": set()})
+    try:
+        text = tools["search_visits"].invoke({"query": "insulin"})
+    finally:
+        lc._TRACE.reset(token)
+    assert text.count("\n[V") == 2 and "Next page: offset=2" in text
+
+
+def test_ollama_model_gets_timeout_and_output_cap():
+    pytest.importorskip("langchain_ollama")
+    from core import lc_agent as lc
+    model, name, local, _ = lc.make_chat_model("ollama:qwen2.5:3b", num_ctx=4096, max_output=300, timeout=90)
+    assert local and model.num_ctx == 4096 and model.num_predict == 300 and model.client_kwargs == {"timeout": 90}
+    q3, *_ = lc.make_chat_model("ollama:qwen3:1.7b")
+    assert q3.reasoning is False  # qwen3's thinking step is off
