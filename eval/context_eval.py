@@ -53,8 +53,10 @@ def run_variant(agent, examples):
     """One first-turn chat per question. Returns the per-variant summary dict."""
     prec, rec, ndcg, lat, toks = [], [], [], [], []
     abstained = fallbacks = opened = 0
-    for e in examples:
+    for i, e in enumerate(examples, 1):
         out = agent.turn(agent.new_session(), e["input"])
+        print(f"   {i}/{len(examples)} {e['id']}  {out['timings']['total_ms'] / 1000:.1f} s"
+              + ("  (fallback)" if out["fallback"] else ""), flush=True)
         p, r = citation_scores(out["checks"]["citations"], e["expected_output"])
         if p is not None:
             prec.append(p)
