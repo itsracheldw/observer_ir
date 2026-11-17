@@ -116,8 +116,10 @@ Hand labels for a sample of questions are the way to measure how much of the gai
 | whole visit | 0.640 | 0.640 | 0.640 | 0.640 |
 
 Visits average 1,368 words (3.4 chunks at 512, 12.6 at 128). Reranker pool: 10 → 0.615, 20, 50 or all → 0.617.
-The sweep also varies how many candidates each retriever passes into fusion (BM25 × TF-IDF, 5 to all; the default is
-50); with `--dense qwen3` it does the same for BM25 × Qwen3. Not yet run on the data.
+Candidates each retriever passes into fusion (observer_sparse, 512 words, max; the default is 50 each): 20 or more
+from each gives 0.617, the same as the default, and so does 10 from each; only very small counts hurt (5 each 0.554,
+5 from BM25 about 0.60). Candidate count is not a lever at this corpus size, so the default stays. `--dense qwen3` runs
+the same grid for BM25 × Qwen3.
 
 **Learned re-ranker** (`eval/train_ranker.py`): logistic regression on 16 features per (question, visit):
 - keyword scores and ranks, BM25 averaged over chunks

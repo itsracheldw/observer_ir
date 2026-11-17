@@ -166,7 +166,7 @@ whole visit 0.640). Reranker pool: 10 gives 0.615; 20, 50 or all give 0.617.
 - Red team: 95/95, including family 10, planted identifiers (phone, email, SSN, MRN, name, DOB, address) shown present
   in the raw text and absent from every output.
 - Agent: rule agent 25/25 conversation turns, single-turn nDCG 0.617.
-- Unit tests: 62 pass with data. On GitHub CI (no data) 1 passes and 61 skip.
+- Unit tests: 69 pass with data. On GitHub CI (no data) 8 pass and 61 skip.
 - Latency: search p50 103 ms, chat turn without a model p50 124 ms.
 - Cost if Claude is approved: Haiku 4.5 at $1/$5 per million tokens is about $0.003 per chat turn; Sonnet 5 at
   $2/$10 is about $0.005. Keep these estimates in the docs (Kyle asked).
@@ -179,7 +179,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt            # + requirements-dense.txt for embeddings / cross-encoder
 python scripts\check_setup.py              # fingerprint bc3b04e89390, 94 visits; says whether the model has tool calling
-python -m pytest -q tests                  # 62 passed
+python -m pytest -q tests                  # 69 passed
 python eval\structured_labels.py --check   # 0 differ
 python eval\redteam.py                     # 95/95
 python eval\train_ranker.py --test
@@ -205,13 +205,13 @@ tool calling and falls back to the rule agent.
 | Silver labels beyond trivial code lookups; consistency; human sample | The team chose structured-field labels (above). LLM-judge script kept as optional. **To do:** hand-label the 13 note-only questions plus a sample of coded ones. |
 | Qwen embeddings instead of MiniLM, with experiments | Systems added. **To do:** run on the laptop (`pip install -r requirements-dense.txt`, harness and chunk sweep with `--dense qwen3` vs `minilm`). |
 | Trained re-ranker instead of hand weights (J&M 11.3) | Done (`observer_ltr`). Optional: add dense / cross-encoder scores as features; fine-tuning a cross-encoder is likely not worth it at about 100 visits. |
-| Chunk aggregation (max/mean/mixed/top-75%), chunk sizes with data, candidate counts, dynamic number returned | Done (`eval/chunk_sweep.py`, `eval/dynamic_k.py`). **Partly open:** candidate counts per retriever (only the fused pool is swept). |
+| Chunk aggregation (max/mean/mixed/top-75%), chunk sizes with data, candidate counts, dynamic number returned | Done (`eval/chunk_sweep.py`, `eval/dynamic_k.py`). Candidates per retriever (`depth` config): 50 each (default) = 0.617; ≥20 or 10 each tie; 5 each 0.554. Default kept. Qwen3 grid still to run with `--dense qwen3`. |
 | Bias via false positives and false negatives by sex and age | Done (`eval/targeted_tests.py`). |
 | Prove the PII filter with planted identifiers | Done (red-team family 10). |
 | Keep Haiku cost estimates | Done (README, latency report). |
 | Remove agentic SQL, BERT and authentication emphasis | Done in repo docs. The M4 write-up (a Claude Doc) still mentions agentic SQL and needs editing separately. |
-| Experiment with how much visit text the agent sees (snippets vs full visits) | **Open.** |
-| Full-visit view on the page | **Open** (the page shows a 200-character snippet). |
+| Experiment with how much visit text the agent sees (snippets vs full visits) | Script done (`eval/context_eval.py`: short / snippet / snippet_only / full). **To do:** run with Qwen (needs `ollama serve`). |
+| Full-visit view on the page | Done: "Full visit" button per result; `GET /visit/{id}?session_id=`, redacted, only visits shown in that conversation. |
 | Ingest Rachel's transcripts | **Waiting** for the files. |
 
 ## What to do next (in priority order)
@@ -223,7 +223,7 @@ tool calling and falls back to the rule agent.
    - embeddings: Qwen3 vs MiniLM.
 2. Fix anything those runs expose. Commit to `claude-updates` with a clear message ending in the attribution lines the
    user wants.
-3. Open experiments: candidate counts per retriever; snippet vs full-visit context for the agent.
+3. Run `eval/context_eval.py --llm ollama:qwen2.5:7b` (snippet vs full-visit context) and pick the default.
 4. Hand labels: `make_label_pool.py`, label with Rachel, then `import_labels.py`. Retrain the re-ranker and rerun
    `reproduce.ps1`.
 5. Update README / MODEL_CARD / SYSTEM_CARD numbers after any rerun. Keep them consistent with `results/*.md`.
