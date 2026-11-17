@@ -142,22 +142,49 @@ def test_ollama_model_gets_timeout_and_output_cap():
     assert q3.reasoning is False  # qwen3's thinking step is off
 
 
-def test_followup_message_carries_previous_search():
-    pytest.importorskip("langchain")
+def _tool_agent(script, visits=TOY):
     from core import lc_agent as lc
-    from tests.test_lc_agent import FakeToolModel, call, cite_from_last_tool
-    model = FakeToolModel(script=[call("search_visits", query="insulin"), cite_from_last_tool(2),
-                                  call("search_visits", query="insulin", sex="F"), cite_from_last_tool(2)], seen=[])
-    agent = lc.ToolAgent(Searcher(TOY, SYSTEMS["observer_sparse"]), {v["doc_id"]: v for v in TOY}, "test",
+    from tests.test_lc_agent import FakeToolModel
+    model = FakeToolModel(script=script, seen=[])
+    agent = lc.ToolAgent(Searcher(visits, SYSTEMS["observer_sparse"]), {v["doc_id"]: v for v in visits}, "test",
                          chat_model=model, context="fast")
+    return agent, model
+
+
+def test_filters_come_from_the_message_not_the_model():
+    pytest.importorskip("langchain")
+    from tests.test_lc_agent import call, cite_from_last_tool
+    # the model invents bounds nobody asked for (seen with qwen2.5:3b): they must be ignored
+    agent, model = _tool_agent([call("search_visits", query="insulin", age_min=40, age_max=50, year_from=2012),
+                                cite_from_last_tool(2), call("search_visits", query="insulin"), cite_from_last_tool(2)])
     session = agent.new_session()
-    agent.turn(session, "Which patients are on insulin?")
-    first_human = [m for m in model.seen[0] if m.type == "human"][-1].content
-    assert "Previous search" not in first_human  # nothing to refer to yet
+    first = agent.turn(session, "Which patients are on insulin?")
+    assert first["searches"][0]["filters"] == {} and first["results"]
+    assert "Follow-up" not in [m for m in model.seen[0] if m.type == "human"][-1].content
     out = agent.turn(session, "only women")
     human = [m for m in model.seen[-1] if m.type == "human"][-1].content
-    assert human.startswith("only women") and 'Previous search: "insulin' in human and "next page offset" in human
-    assert out["filters"]["sex"] == "F" and session["next_offset"] >= 1
+    assert human.startswith("only women") and 'Follow-up to the earlier search for "insulin' in human
+    sex = {v["doc_id"]: v["sex"] for v in TOY}
+    assert out["searches"][0]["filters"] == {"sex": "F"} and out["results"] and all(sex[r["doc_id"]] == "F" for r in out["results"])
+
+
+def test_new_question_drops_old_filters_and_more_pages():
+    pytest.importorskip("langchain")
+    from tests.test_lc_agent import call, cite_from_last_tool
+    many = TOY + [toy_visit(n, "Diabetes", f"Insulin started on visit {n}.", "F" if n % 2 else "M") for n in range(4, 16)]
+    agent, model = _tool_agent([call("search_visits", query="insulin"), cite_from_last_tool(2),
+                                call("search_visits", query="insulin"), cite_from_last_tool(2),
+                                call("search_visits", query="insulin"), cite_from_last_tool(2),
+                                call("search_visits", query="knee pain"), cite_from_last_tool(2)], many)
+    session = agent.new_session()
+    agent.turn(session, "Which patients are on insulin?")
+    women = agent.turn(session, "only women")
+    more = agent.turn(session, "show me more")
+    assert more["searches"][0]["filters"] == {"sex": "F"} and more["searches"][0]["offset"] == len(women["searches"][0]["ids"])
+    assert not set(more["searches"][0]["ids"]) & set(women["searches"][0]["ids"])  # a new page, not the same visits
+    knee = agent.turn(session, "Which patients have knee pain?")
+    assert knee["searches"][0]["filters"] == {}  # a new concept starts without the earlier filters
+    assert "Follow-up" not in [m for m in model.seen[-1] if m.type == "human"][-1].content
 
 
 def test_fallback_reasons_are_tallied_by_kind():

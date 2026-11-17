@@ -30,7 +30,7 @@ import time
 import uuid
 
 from core import clinical, generate
-from core.agent import Agent, _empty_filters, dynamic_cutoff, passage, passes
+from core.agent import Agent, _empty_filters, dynamic_cutoff, passage, passes, rule_plan
 from core.llm import CLAUDE_ALIASES, CLAUDE_PRICES, LLMUnavailable
 
 SYSTEM_PROMPT = """You help clinical researchers find de-identified clinic visits in the Observer dataset.
@@ -39,9 +39,10 @@ How to work:
 1. For every question, call search_visits. Search for the clinical concept, not the whole sentence.
 2. Expand the search yourself: run several searches with abbreviations (HTN, T2DM), synonyms, generic and brand drug
    names (apixaban, Eliquis), drug classes and lay terms (blood thinners, heart attack). Stop when new searches return
-   nothing new. Use the filters (sex, age, year) when the researcher asks for a group.
+   nothing new. Filters (sex, age, visit year) are applied for you from the researcher's own words.
 3. Use get_visit when a passage is unclear or the question needs details (doses, dates, why something changed).
-4. For follow-ups ("only women", "those over 60", "show me more"), reuse the previous search with new filters or offset.
+4. For follow-ups ("only women", "those over 60", "show me more"), search the previous concept again; the new
+   filters and the next page are applied automatically.
 
 How to answer:
 - Use only what the tools returned. Cite each visit you mention as [V123]. One short line per visit, at most 8 lines.
@@ -128,17 +129,13 @@ def _visit_line(v, r, query, cfg=DEFAULT_CONTEXT):
     return head + f"\n  passage: {generate.redact(passage(v, query))[:cfg['passage_chars']]}"
 
 
-def followup_note(session):
-    """A short line added to the researcher's message when a previous search exists: its concept, filters and next
-    page. The conversation memory is trimmed (hard on small context windows), so without this a follow-up such as
-    "only women" can reach the model with nothing to refer to."""
-    if not session.get("query"):
+def followup_note(plan):
+    """For a follow-up ("only women", "over 60", "show me more"), a short line naming the concept to search again.
+    The conversation memory is trimmed (hard on small context windows), so without it the model can receive "only
+    women" with nothing to refer to. New questions get no note, so nothing from the earlier search carries over."""
+    if plan["action"] not in ("refine", "more"):
         return ""
-    f = {k: v for k, v in (session.get("filters") or {}).items() if v is not None}
-    return (f'\n\n[Previous search: "{session["query"]}", filters {json.dumps(f) if f else "none"}, next page offset '
-            f'{session.get("next_offset", 0)}. If this message narrows or pages that search ("only women", "over 60", '
-            f'"show me more"), search the same concept, keeping earlier filters unless replaced. If it asks about a new '
-            f'concept, search that concept without the earlier filters.]')
+    return f'\n\n[Follow-up to the earlier search for "{plan["query"]}": search that concept again.]'
 
 
 def build_tools(searcher, visits, context=None):
@@ -148,16 +145,17 @@ def build_tools(searcher, visits, context=None):
     size = cfg["page"]
 
     @tool
-    def search_visits(query: str, sex: str | None = None, age_min: int | None = None, age_max: int | None = None,
-                      year_from: int | None = None, year_to: int | None = None, offset: int = 0) -> str:
+    def search_visits(query: str, offset: int = 0) -> str:
         """Search the clinic visits for one clinical concept. Returns one page of visits, best first.
         query: the concept to find, e.g. "insulin", "hypertension", "denied chest pain", "Eliquis".
-        sex: "F" or "M". age_min/age_max: ages in years, inclusive ("over 60" -> age_min=61, "under 50" -> age_max=49);
-        set only the bounds the researcher gave. year_from/year_to: visit years, inclusive. offset: skip this many
-        results (the first line of the result gives the offset for the next page)."""
+        offset: skip this many results (the first line of the result gives the offset for the next page).
+        Sex, age and year filters come from the researcher's message and are applied automatically."""
         trace = _TRACE.get()
-        f = {**_empty_filters(), "sex": sex if sex in ("F", "M") else None,
-             "age_min": age_min, "age_max": age_max, "year_from": year_from, "year_to": year_to}
+        # Filters are parsed by rules from the researcher's words (core.agent.rule_plan), not chosen by the model:
+        # small local models invented age and year bounds that were never asked for, and every result vanished.
+        f = {**_empty_filters(), **trace.get("filters", {})}
+        if not offset:
+            offset = trace.get("offset", 0)  # "show me more": the next page of the previous search
         q = clinical.normalize_query(query)[:200]
         if clinical.identity_request(q):
             return "This tool does not search for identities or whole records."
@@ -265,12 +263,15 @@ class ToolAgent:
             if not self.use_model:
                 out["llm"] = f"none ({self.name}: {self.llm_status})"
             return out
-        trace = {"searches": [], "seen": {}, "opened": [], "prior": self.seen.get(session["id"], set())}
+        plan = rule_plan(message, session)  # filters and paging by rules; the model picks search terms and answers
+        trace = {"searches": [], "seen": {}, "opened": [], "prior": self.seen.get(session["id"], set()),
+                 "filters": {k: v for k, v in plan["filters"].items() if v is not None},
+                 "offset": session.get("next_offset", 0) if plan["action"] == "more" else 0}
         token = _TRACE.set(trace)
         fallbacks, notes, tokens = [], [], {"input": 0, "output": 0}
         text = ""
         try:
-            state = self.graph.invoke({"messages": [{"role": "user", "content": message + followup_note(session)}]},
+            state = self.graph.invoke({"messages": [{"role": "user", "content": message + followup_note(plan)}]},
                                       config={"configurable": {"thread_id": session["id"]}, "recursion_limit": 40})
             new = state["messages"]
             start = max(i for i, m in enumerate(new) if m.type == "human")
