@@ -13,6 +13,9 @@ Two parts:
      the action (search / refine / more / refuse / ...), the filters, whether results appear, whether paging returns
      new visits, refusals, abstention and scope warnings. Every turn also checks that results obey the filters,
      citations point at shown visits, and no identifier-like strings appear.
+Latency, tokens and fallbacks count every turn (questions and conversations). The agent's nDCG@10 covers only the
+visits its searches returned, so with fewer results per search (--context fast: 5) it is lower than direct search by
+construction; compare models at the same settings.
 Writes results/<timestamp>_agent_eval.md (IDs and pass/fail only, no note text). The report is rewritten after each
 model, and Ctrl+C writes what has finished so far, so a long run always leaves results.
 
@@ -21,6 +24,7 @@ On a laptop without a GPU, use the fast agent settings and a subset:
 """
 import argparse
 import json
+import math
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -39,8 +43,10 @@ CONVERSATIONS = ROOT / "data" / "agent_conversations.jsonl"
 
 
 def pct(xs):
+    """p50 and p95 by the nearest-rank method (correct for small samples too)."""
     xs = sorted(xs)
-    return (xs[len(xs) // 2], xs[max(int(len(xs) * 0.95) - 1, 0)]) if xs else (0, 0)
+    rank = lambda q: xs[max(math.ceil(q * len(xs)) - 1, 0)]
+    return (rank(0.5), rank(0.95)) if xs else (0, 0)
 
 
 def progress(label, out):
@@ -49,14 +55,18 @@ def progress(label, out):
 
 
 def single_turn(agent, searcher, examples):
-    direct, via, cost = [], [], 0.0
+    """First-turn ranking for each labeled question. Returns direct and agent metrics, cost, and per-turn ms and tokens."""
+    direct, via, cost, lat, toks, fallbacks = [], [], 0.0, [], [], 0
     for i, e in enumerate(examples, 1):
         direct.append(score_example([r["doc_id"] for r in searcher.search(e["input"], k=20)], e["expected_output"]))
         out = agent.turn(agent.new_session(), e["input"])
         progress(f"question {i}/{len(examples)} {e['id']}", out)
+        lat.append(out["timings"]["total_ms"])
+        toks.append(out["tokens"]["input"] + out["tokens"]["output"])
+        fallbacks += bool(out["fallback"])
         via.append(score_example(out["ranked_ids"], e["expected_output"]))
         cost += out["cost_usd"]
-    return aggregate(direct), aggregate(via), cost
+    return aggregate(direct), aggregate(via), cost, lat, toks, fallbacks
 
 
 def check_turn(exp, out, vmap, prev_ids):
@@ -132,8 +142,8 @@ def main():
              f"Retrieval system {a.system}; {len(visits)} live visits; data {fingerprint()}; {len(examples)} {a.split} queries"
              f"; agent settings {a.context or 'default'}"
              + (f"; first {a.conversations} conversations" if a.conversations is not None else "") + ".\n"]
-    summary = ["| Model | Agent nDCG@10 | Direct nDCG@10 | Agent Recall@10 | Turns passed | Model fallbacks | "
-               "Turn p50 / p95 (ms) | Tokens per turn | API cost (whole run) |", "|---|---|---|---|---|---|---|---|---|"]
+    summary = ["| Model | Agent nDCG@10 | Direct nDCG@10 | Agent Recall@10 | Conversation turns passed | Model fallbacks (all turns) | "
+               "Turn p50 / p95 (ms, all turns) | Tokens per turn | API cost (whole run) |", "|---|---|---|---|---|---|---|---|---|"]
     details = []
     out = ROOT / "results" / f"{datetime.now():%Y-%m-%d_%H%M%S}_agent_eval.md"
 
@@ -147,13 +157,14 @@ def main():
             name = agent.llm.name if agent.use_model else ("none" if agent.llm.name == "none" else f"none ({agent.llm.name} unavailable)")
             current = name
             print(f"\n== {name}" + ("" if agent.use_model or agent.llm.name == "none" else f": {agent.llm_status}"))
-            d, v, c1 = single_turn(agent, searcher, examples)
+            d, v, c1, lat1, toks1, fb1 = single_turn(agent, searcher, examples)
             rows, lat, toks, fb, c2 = conversations(agent, vmap, a.conversations)
             ok = sum(r[4] for r in rows)
+            lat, toks, fb, turns = lat1 + lat, toks1 + toks, fb1 + fb, len(examples) + len(rows)
             p50, p95 = pct(lat)
             print(f"single-turn nDCG@10 agent {v['nDCG@10']:.3f} vs direct {d['nDCG@10']:.3f}; conversations {ok}/{len(rows)} turns passed")
             summary.append(f"| {name} | {v['nDCG@10']:.3f} | {d['nDCG@10']:.3f} | {v['Recall@10']:.3f} | {ok}/{len(rows)} | "
-                           f"{fb}/{len(rows)} | {p50:.0f} / {p95:.0f} | {sum(toks) / max(len(toks), 1):.0f} | ${c1 + c2:.4f} |")
+                           f"{fb}/{turns} | {p50:.0f} / {p95:.0f} | {sum(toks) / max(len(toks), 1):.0f} | ${c1 + c2:.4f} |")
             details += [f"\n## Conversations: {name}\n", "| Conv | Turn | Message | Action | Result | Detail |",
                         "|---|---|---|---|---|---|"]
             for cid, i, msg, act, passed, det in rows:
