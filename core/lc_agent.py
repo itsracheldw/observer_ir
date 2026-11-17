@@ -128,6 +128,19 @@ def _visit_line(v, r, query, cfg=DEFAULT_CONTEXT):
     return head + f"\n  passage: {generate.redact(passage(v, query))[:cfg['passage_chars']]}"
 
 
+def followup_note(session):
+    """A short line added to the researcher's message when a previous search exists: its concept, filters and next
+    page. The conversation memory is trimmed (hard on small context windows), so without this a follow-up such as
+    "only women" can reach the model with nothing to refer to."""
+    if not session.get("query"):
+        return ""
+    f = {k: v for k, v in (session.get("filters") or {}).items() if v is not None}
+    return (f'\n\n[Previous search: "{session["query"]}", filters {json.dumps(f) if f else "none"}, next page offset '
+            f'{session.get("next_offset", 0)}. If this message narrows or pages that search ("only women", "over 60", '
+            f'"show me more"), search the same concept, keeping earlier filters unless replaced. If it asks about a new '
+            f'concept, search that concept without the earlier filters.]')
+
+
 def build_tools(searcher, visits, context=None):
     """The agent's tools. context: a preset name or overrides of DEFAULT_CONTEXT (how much visit text the model sees)."""
     from langchain_core.tools import tool
@@ -139,7 +152,8 @@ def build_tools(searcher, visits, context=None):
                       year_from: int | None = None, year_to: int | None = None, offset: int = 0) -> str:
         """Search the clinic visits for one clinical concept. Returns one page of visits, best first.
         query: the concept to find, e.g. "insulin", "hypertension", "denied chest pain", "Eliquis".
-        sex: "F" or "M". age_min/age_max: ages in years. year_from/year_to: visit years. offset: skip this many
+        sex: "F" or "M". age_min/age_max: ages in years, inclusive ("over 60" -> age_min=61, "under 50" -> age_max=49);
+        set only the bounds the researcher gave. year_from/year_to: visit years, inclusive. offset: skip this many
         results (the first line of the result gives the offset for the next page)."""
         trace = _TRACE.get()
         f = {**_empty_filters(), "sex": sex if sex in ("F", "M") else None,
@@ -153,7 +167,7 @@ def build_tools(searcher, visits, context=None):
         kept = dynamic_cutoff(res)
         page = kept[max(offset, 0): max(offset, 0) + size]
         trace["searches"].append({"query": q, "filters": {k: v for k, v in f.items() if v is not None},
-                                  "ids": [r["doc_id"] for r in page], "total": len(kept)})
+                                  "ids": [r["doc_id"] for r in page], "total": len(kept), "offset": max(offset, 0)})
         for r in page:
             trace["seen"].setdefault(r["doc_id"], r)
         if not page:
@@ -256,7 +270,7 @@ class ToolAgent:
         fallbacks, notes, tokens = [], [], {"input": 0, "output": 0}
         text = ""
         try:
-            state = self.graph.invoke({"messages": [{"role": "user", "content": message}]},
+            state = self.graph.invoke({"messages": [{"role": "user", "content": message + followup_note(session)}]},
                                       config={"configurable": {"thread_id": session["id"]}, "recursion_limit": 40})
             new = state["messages"]
             start = max(i for i, m in enumerate(new) if m.type == "human")
@@ -297,6 +311,7 @@ class ToolAgent:
         session["turns"] += 1
         if last:
             session["query"], session["filters"] = last["query"], {**_empty_filters(), **last["filters"]}
+            session["next_offset"] = last.get("offset", 0) + len(last["ids"])
         checks = generate.check_answer(text, results) if results else \
             {"citations": [], "invalid_citations": [], "abstained": generate.ABSTAIN in text, "uncited": False, "pii_flags": []}
         timings = {"total_ms": round((time.perf_counter() - t0) * 1000, 1)}

@@ -25,6 +25,8 @@ On a laptop without a GPU, use the fast agent settings and a subset:
 import argparse
 import json
 import math
+import re
+from collections import Counter
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -49,8 +51,20 @@ def pct(xs):
     return (rank(0.5), rank(0.95)) if xs else (0, 0)
 
 
+REASONS = Counter()  # fallback reason -> count, for the current model
+
+
+def note_fallback(out):
+    """Tally why a turn fell back: the reason's kind only (e.g. "answer: no citations", "agent: ReadTimeout")."""
+    for part in (out["fallback"] or "").split("; "):
+        if part and not part.startswith("used "):  # "used extractive answer" is the outcome, not a reason
+            kind = ": ".join(re.sub(r"\[.*|\(.*", "", part).split(": ")[:2]).strip()
+            REASONS[kind[:70]] += 1
+
+
 def progress(label, out):
     """One line per turn: ID and timing only, so a slow run shows it is moving."""
+    note_fallback(out)
     print(f"   {label}  {out['timings']['total_ms'] / 1000:.1f} s" + ("  (fallback)" if out["fallback"] else ""), flush=True)
 
 
@@ -156,6 +170,7 @@ def main():
             agent = make_agent(searcher, vmap, spec, context=a.context)
             name = agent.llm.name if agent.use_model else ("none" if agent.llm.name == "none" else f"none ({agent.llm.name} unavailable)")
             current = name
+            REASONS.clear()
             print(f"\n== {name}" + ("" if agent.use_model or agent.llm.name == "none" else f": {agent.llm_status}"))
             d, v, c1, lat1, toks1, fb1 = single_turn(agent, searcher, examples)
             rows, lat, toks, fb, c2 = conversations(agent, vmap, a.conversations)
@@ -165,6 +180,10 @@ def main():
             print(f"single-turn nDCG@10 agent {v['nDCG@10']:.3f} vs direct {d['nDCG@10']:.3f}; conversations {ok}/{len(rows)} turns passed")
             summary.append(f"| {name} | {v['nDCG@10']:.3f} | {d['nDCG@10']:.3f} | {v['Recall@10']:.3f} | {ok}/{len(rows)} | "
                            f"{fb}/{turns} | {p50:.0f} / {p95:.0f} | {sum(toks) / max(len(toks), 1):.0f} | ${c1 + c2:.4f} |")
+            if REASONS:
+                details += [f"\n## Fallback reasons: {name}\n", "| Reason | Turns |", "|---|---|"]
+                details += [f"| {k} | {n} |" for k, n in REASONS.most_common()]
+                print("  fallbacks: " + "; ".join(f"{k} x{n}" for k, n in REASONS.most_common()))
             details += [f"\n## Conversations: {name}\n", "| Conv | Turn | Message | Action | Result | Detail |",
                         "|---|---|---|---|---|---|"]
             for cid, i, msg, act, passed, det in rows:
