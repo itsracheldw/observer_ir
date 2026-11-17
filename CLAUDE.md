@@ -168,7 +168,7 @@ whole visit 0.640). Reranker pool: 10 gives 0.615; 20, 50 or all give 0.617.
 - Red team: 95/95, including family 10, planted identifiers (phone, email, SSN, MRN, name, DOB, address) shown present
   in the raw text and absent from every output.
 - Agent: rule agent 25/25 conversation turns, single-turn nDCG 0.617.
-- Unit tests: 69 pass with data. On GitHub CI (no data) 8 pass and 61 skip.
+- Unit tests: 74 pass with data. On GitHub CI (no data) 13 pass and 61 skip.
 - Latency: search p50 103 ms, chat turn without a model p50 124 ms.
 - Cost if Claude is approved: Haiku 4.5 at $1/$5 per million tokens is about $0.003 per chat turn; Sonnet 5 at
   $2/$10 is about $0.005. Keep these estimates in the docs (Kyle asked).
@@ -181,7 +181,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt            # + requirements-dense.txt for embeddings / cross-encoder
 python scripts\check_setup.py              # fingerprint bc3b04e89390, 94 visits; says whether the model has tool calling
-python -m pytest -q tests                  # 69 passed
+python -m pytest -q tests                  # 74 passed
 python eval\structured_labels.py --check   # 0 differ
 python eval\redteam.py                     # 95/95
 python eval\train_ranker.py --test
@@ -202,11 +202,19 @@ tool calling and falls back to the rule agent.
 settings did not finish overnight. Use `--context fast`, a small model and a subset (`--limit 10 --conversations 3`);
 reports are rewritten after each model and Ctrl+C keeps the finished ones.
 
+**First real-model run (2026-11-17, qwen2.5:3b, `--context fast --limit 10 --conversations 3`, CPU):**
+rule agent nDCG@10 0.846, 11/11 turns, 0.24 s p50; qwen2.5:3b nDCG@10 0.625, 4/11 turns, 9/21 fallbacks, 52 s p50,
+~2,300 tokens per turn. No citation or identifier failures (the guardrails held). Follow-ups ("only women", "only
+visits in 2024") reached the model without the earlier question (trimmed memory), so it searched nothing. Fixed after
+this run: each message now carries a note with the previous search, filters and next offset (`followup_note`), and
+the tool says age bounds are inclusive and must not be invented. Rerun to measure the fix. Part of the nDCG gap is by
+construction (fast shows 5 visits per search). qwen2.5:1.5b was not pulled.
+
 ## TA feedback (Kyle) and status
 
 | Request | Status |
 |---|---|
-| Agent end to end on a local open-source model via LangChain, model swappable | Done (`core/lc_agent.py`). **Needs a real run** with Qwen. |
+| Agent end to end on a local open-source model via LangChain, model swappable | Done (`core/lc_agent.py`). First run with qwen2.5:3b on CPU (fast preset, subset): see above. **To do:** rerun after the follow-up fix; compare 1.5b; full run needs a GPU or an approved endpoint. |
 | Agent does its own query expansion (multiple searches), can open full visits | Done in the agent. The search tool still applies the synonym rules underneath. `agent_sparse` (rules off) and `eval/expansion_eval.py` exist. **To do:** run with Qwen and switch the default to `agent_sparse` if it's as good or better. |
 | Silver labels beyond trivial code lookups; consistency; human sample | The team chose structured-field labels (above). LLM-judge script kept as optional. **To do:** hand-label the 13 note-only questions plus a sample of coded ones. |
 | Qwen embeddings instead of MiniLM, with experiments | Systems added. **To do:** run on the laptop (`pip install -r requirements-dense.txt`, harness and chunk sweep with `--dense qwen3` vs `minilm`). |

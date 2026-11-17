@@ -140,3 +140,32 @@ def test_ollama_model_gets_timeout_and_output_cap():
     assert local and model.num_ctx == 4096 and model.num_predict == 300 and model.client_kwargs == {"timeout": 90}
     q3, *_ = lc.make_chat_model("ollama:qwen3:1.7b")
     assert q3.reasoning is False  # qwen3's thinking step is off
+
+
+def test_followup_message_carries_previous_search():
+    pytest.importorskip("langchain")
+    from core import lc_agent as lc
+    from tests.test_lc_agent import FakeToolModel, call, cite_from_last_tool
+    model = FakeToolModel(script=[call("search_visits", query="insulin"), cite_from_last_tool(2),
+                                  call("search_visits", query="insulin", sex="F"), cite_from_last_tool(2)], seen=[])
+    agent = lc.ToolAgent(Searcher(TOY, SYSTEMS["observer_sparse"]), {v["doc_id"]: v for v in TOY}, "test",
+                         chat_model=model, context="fast")
+    session = agent.new_session()
+    agent.turn(session, "Which patients are on insulin?")
+    first_human = [m for m in model.seen[0] if m.type == "human"][-1].content
+    assert "Previous search" not in first_human  # nothing to refer to yet
+    out = agent.turn(session, "only women")
+    human = [m for m in model.seen[-1] if m.type == "human"][-1].content
+    assert human.startswith("only women") and 'Previous search: "insulin' in human and "next page offset" in human
+    assert out["filters"]["sex"] == "F" and session["next_offset"] >= 1
+
+
+def test_fallback_reasons_are_tallied_by_kind():
+    sys.path.insert(0, str(ROOT / "eval"))
+    import agent_eval
+    agent_eval.REASONS.clear()
+    agent_eval.note_fallback({"fallback": "answer: no citations; used extractive answer"})
+    agent_eval.note_fallback({"fallback": "agent: ReadTimeout: timed out after 180 s; used extractive answer"})
+    agent_eval.note_fallback({"fallback": "answer: cited visits no tool returned ['V9']; used extractive answer"})
+    agent_eval.note_fallback({"fallback": None})
+    assert agent_eval.REASONS == {"answer: no citations": 1, "agent: ReadTimeout": 1, "answer: cited visits no tool returned": 1}
