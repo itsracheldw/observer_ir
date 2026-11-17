@@ -201,6 +201,9 @@ def cross_encode(query, results, key, words=256):
 
 class Searcher:
     def __init__(self, corpus, config):
+        if not corpus:
+            raise ValueError("no visits to search: data/Tables is missing or empty. Copy the Observer export into "
+                             "data/Tables (it is never in git), then run python scripts/check_setup.py")
         self.cfg = {**BASE, **config}
         self.visits = {d["doc_id"]: d for d in corpus}
         size = lambda m: self.cfg["dense_chunk_words"] if m in DENSE_MODELS else self.cfg["chunk_words"]
