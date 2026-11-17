@@ -37,6 +37,11 @@ def test_depth_limits_candidates_per_retriever():
     assert s.depth("bm25", 20) == 1
 
 
+def test_empty_corpus_gives_a_clear_error():
+    with pytest.raises(ValueError, match="data/Tables"):
+        Searcher([], SYSTEMS["observer_sparse"])
+
+
 def test_depth_default_is_unchanged():
     s = Searcher(TOY, SYSTEMS["observer_sparse"])
     assert s.depth("bm25", 20) == max(20, s.cfg["pool"])
