@@ -57,8 +57,14 @@ Read this first. It records everything decided so far, so a new session can cont
   line; fields `has_transcript`, `affect`, `proficiency`. Transcripts whose number isn't in visit_occurrence are
   skipped; a visit with only a transcript is included. `OBSERVER_TRANSCRIPTS=off` = notes only (fingerprint back to
   `bc3b04e89390`). In transcripts, clauses ending in "?" are not counted as mentions (`core/clinical.py`).
-  `check_setup.py` reports matched / unmatched files. **Not yet run on the real files: check that the file numbers are
-  visit_occurrence ids.**
+  `check_setup.py` reports matched / unmatched files.
+  **First run on the real files (2026-11-17, dev, 30 q):** with transcripts 104 visits / 101 patients (10 visits have
+  only a transcript). observer_sparse nDCG@10 0.617 -> 0.636, recall 0.544 -> 0.583; observer_ltr 0.713 -> 0.717,
+  recall 0.615 -> 0.631, MRR 0.830 -> 0.805. LTR by category: preventive 0.085 -> 0.590, temporal 0.490 -> 0.535;
+  plan 0.456 -> 0.292, inferential 0.670 -> 0.602, long_nl 0.206 -> 0.145. Mostly within noise. Caveats: labels were
+  built on the 94-visit set, so the 10 new visits count as non-relevant (run `structured_labels.py --check` with
+  transcripts on); the ranker was trained without transcripts. **Still to do:** confirm all files matched
+  (`check_setup.py`), label check, test split both ways, then decide the default.
 - **Tables used:**
   - `visit_occurrence`, `person`
   - `note` (HTML-decoded; progress notes first)
