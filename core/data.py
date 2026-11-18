@@ -200,6 +200,23 @@ def load_jsonl(path=GOLDEN):
         return [json.loads(line) for line in f if line.strip()]
 
 
+CONTENT_FIELDS = ("doc_id", "visit_date", "sex", "age", "diagnosis", "icd_code", "medications", "text", "affect",
+                  "proficiency")
+
+
+def content_fingerprint(visits):
+    """Hash of what the system actually searches (the loaded visit records), with line endings normalized. Two
+    machines with the same records get the same value even if the files differ byte for byte (Windows vs Mac line
+    endings, column order, extra columns or tables the system doesn't read)."""
+    import hashlib
+    h = hashlib.sha256()
+    for v in sorted(visits, key=lambda v: v["doc_id"]):
+        rec = {k: v.get(k) for k in CONTENT_FIELDS}
+        rec = {k: x.replace("\r\n", "\n").replace("\r", "\n") if isinstance(x, str) else x for k, x in rec.items()}
+        h.update(json.dumps(rec, sort_keys=True, ensure_ascii=False).encode("utf-8"))
+    return h.hexdigest()[:12]
+
+
 def transcripts_fingerprint(tables=TABLES):
     """Hash of the transcript files alone, so two machines can see whether their transcripts are identical."""
     import hashlib

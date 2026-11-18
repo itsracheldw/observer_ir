@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "eval"))
 
 from core import ltr  # noqa: E402
-from core.data import fingerprint, load_jsonl, load_visits  # noqa: E402
+from core.data import content_fingerprint, fingerprint, load_jsonl, load_visits  # noqa: E402
 from core.retrieval import SYSTEMS, Searcher  # noqa: E402
 from metrics import aggregate, score_example  # noqa: E402
 
@@ -80,7 +80,7 @@ def main():
     pipe = {e["id"]: score_example([r["doc_id"] for r in base.search(e["input"], k=20)], labels[e["id"]]) for e in dev}
 
     spec = ltr.fit({q: rows[q] for q in qids}, {q: labels[q] for q in qids}, C=best_C)
-    spec.update({"data": fingerprint(), "label_sources": {"hand": hand, "structured": len(dev) - hand},
+    spec.update({"data": fingerprint(), "content": content_fingerprint(visits), "label_sources": {"hand": hand, "structured": len(dev) - hand},
                  "cv_ndcg10": round(aggregate(list(cv.values()))["nDCG@10"], 4)})
     ltr.MODEL_PATH.parent.mkdir(exist_ok=True)
     ltr.MODEL_PATH.write_text(json.dumps(spec, indent=1), encoding="utf-8")

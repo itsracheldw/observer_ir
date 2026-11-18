@@ -170,3 +170,24 @@ def test_macos_hidden_files_do_not_change_the_fingerprint(tables):
     (tables / "._note.csv").write_bytes(b"\x00\x05\x16\x07 macOS metadata")
     (tables / "transcripts" / "._1.xlsx").write_bytes(b"\x00\x05\x16\x07 macOS metadata")
     assert data.fingerprint(tables) == before and data.transcripts_fingerprint(tables) == before_t
+
+
+def test_same_records_match_even_when_files_differ(tables, tmp_path, monkeypatch):
+    """Windows (CRLF) and Mac (LF) copies of the same export: file fingerprints differ, the records fingerprint
+    doesn't, so a re-ranker trained on one is accepted on the other."""
+    import shutil
+    from core import retrieval
+    add_transcripts(tables)
+    other = tmp_path / "Other"
+    shutil.copytree(tables, other)
+    for p in other.glob("*.csv"):
+        p.write_bytes(p.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    (other / "observation.csv").write_text("id\n1\n", encoding="utf-8")  # a table the system doesn't read
+    a, b = data.load_visits(tables), data.load_visits(other)
+    assert data.fingerprint(tables) != data.fingerprint(other)
+    assert data.content_fingerprint(a) == data.content_fingerprint(b)
+    spec = {"data": data.fingerprint(tables), "content": data.content_fingerprint(a)}
+    monkeypatch.setattr(data, "TABLES", other)
+    retrieval.check_ranker_data(spec, "ltr.json", b)  # same records: accepted
+    with pytest.raises(retrieval.RankerMismatch):
+        retrieval.check_ranker_data({"data": "bc3b04e89390", "content": "000000000000"}, "ltr.json", b)

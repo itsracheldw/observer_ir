@@ -43,7 +43,7 @@ def main():
     if missing:
         line("MISSING", "Observer tables in data/Tables", f"missing {', '.join(missing)} (copy the Box export here)")
     else:
-        from core.data import (DataError, fingerprint, load_visits, read_table, transcript_files,
+        from core.data import (DataError, content_fingerprint, fingerprint, load_visits, read_table, transcript_files,
                                transcripts_fingerprint, transcripts_on)
         notes_fp = fingerprint(transcripts=False)
         line("OK" if notes_fp == EXPECTED_FINGERPRINT else "DIFFERS", "notes tables fingerprint",
@@ -64,8 +64,10 @@ def main():
                      ", ".join(files[v].name for v in unmatched[:15]) + (" ..." if len(unmatched) > 15 else ""))
         if odd:
             line("DIFFERS", "transcript files not named <visit number>.xlsx (skipped)", ", ".join(odd[:10]))
+        visits = []
         try:
-            n = len(load_visits())
+            visits = load_visits()
+            n = len(visits)
             line("OK" if n == EXPECTED_VISITS else "DIFFERS", "visits loaded", f"{n} (reported results: {EXPECTED_VISITS})")
         except DataError as e:
             line("MISSING", "visits", str(e))
@@ -79,16 +81,20 @@ def main():
         if extra:
             line("DIFFERS", "extra CSV files in data/Tables (they change the fingerprint; move them out)",
                  ", ".join(extra[:10]))
+        content_fp = content_fingerprint(visits) if visits else "-"
+        line("OK", "records fingerprint", f"{content_fp} (what the system searches; ignores line endings and unused "
+             "files, so it can match another machine even when the file fingerprints differ)")
         model = ROOT / "models" / "ltr.json"
         if not model.exists():
             line("MISSING", "learned re-ranker models/ltr.json", "python eval/train_ranker.py --test")
         else:
             import json
-            trained_on = json.loads(model.read_text(encoding="utf-8")).get("data")
-            line("OK" if trained_on == full_fp or not transcripts_on() else "MISSING", "learned re-ranker matches the data",
-                 f"trained on {trained_on}" + ("" if trained_on == full_fp else
-                                               f", data here is {full_fp}: pull the retrained model or run "
-                                               "python eval/train_ranker.py --test"))
+            spec = json.loads(model.read_text(encoding="utf-8"))
+            ok = spec.get("data") == full_fp or (spec.get("content") and spec["content"] == content_fp)
+            line("OK" if ok or not transcripts_on() else "MISSING", "learned re-ranker matches the data",
+                 f"trained on data {spec.get('data')}, records {spec.get('content', 'not recorded')}" +
+                 ("" if ok else f"; here: data {full_fp}, records {content_fp}. Pull the retrained model, or "
+                                "python eval/train_ranker.py --test"))
     line("OK" if (ROOT / "data" / "golden_set.jsonl").exists() else "MISSING", "golden set data/golden_set.jsonl")
     try:
         importlib.import_module("sentence_transformers")
