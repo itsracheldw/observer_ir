@@ -162,3 +162,11 @@ def test_ranker_trained_on_other_data_is_refused(monkeypatch, tmp_path):
         retrieval.check_ranker_data({"data": "bc3b04e89390"}, "ltr.json")  # e.g. the old notes-only model
     monkeypatch.setenv("OBSERVER_TRANSCRIPTS", "off")
     retrieval.check_ranker_data({"data": "bc3b04e89390"}, "ltr.json")  # notes-only comparison runs
+
+
+def test_macos_hidden_files_do_not_change_the_fingerprint(tables):
+    add_transcripts(tables)
+    before, before_t = data.fingerprint(tables), data.transcripts_fingerprint(tables)
+    (tables / "._note.csv").write_bytes(b"\x00\x05\x16\x07 macOS metadata")
+    (tables / "transcripts" / "._1.xlsx").write_bytes(b"\x00\x05\x16\x07 macOS metadata")
+    assert data.fingerprint(tables) == before and data.transcripts_fingerprint(tables) == before_t
