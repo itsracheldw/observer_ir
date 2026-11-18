@@ -45,8 +45,13 @@ Read this first. It records everything decided so far, so a new session can cont
 
 ## Data facts
 
-- **Searchable visits:** 94 live visits from 93 patients. Data fingerprint `bc3b04e89390`
-  (`python scripts/check_setup.py`).
+- **Searchable visits:** 104 visits / 101 patients with transcripts (94 / 93 with notes; 10 have only a transcript).
+  Notes tables fingerprint `bc3b04e89390`; the full fingerprint (notes + transcripts) is what reports and
+  `models/ltr.json` record (`python scripts/check_setup.py`).
+- **The system runs only with transcripts and the re-ranker retrained on them (user decision 2026-11-18).** No
+  transcripts -> `core.data.DataError`; `models/ltr.json` trained on other data -> `core.retrieval.RankerMismatch`
+  (checked where the real data is present); the service answers 503 with the reason, never a quiet fallback.
+  `OBSERVER_TRANSCRIPTS=off` exists only to reproduce the notes-only comparison table.
 - **Box export:** about 98 of about 220 recorded visits.
 - **Transcripts (added by Rachel to Box, 2026-11-18):** one Excel workbook per visit, named `<visit number>.xlsx` (`.csv` also
   read; `.xlsx` wins if both; the first sheet with a Transcript column, header row found by it; `~$` lock files ignored;
@@ -132,8 +137,9 @@ Read this first. It records everything decided so far, so a new session can cont
 
 **Settings:**
 - `OBSERVER_LLM`: default `ollama:qwen2.5:7b`.
-- `OBSERVER_SYSTEM`: retrieval system; the default is `observer_ltr`, which falls back to `observer_sparse` if
-  `models/ltr.json` is missing.
+- `OBSERVER_SYSTEM`: retrieval system; the default is `observer_ltr`. Missing or mismatched `models/ltr.json` -> 503
+  with the reason (no fallback). `observer_sparse` is only a fallback for embedding models that can't download.
+- `OBSERVER_TRANSCRIPTS`: required; `off` only for the notes-only comparison.
 - `OBSERVER_AGENT`: `tools` (default) or `rules`.
 - `OBSERVER_AGENT_CONTEXT`: `default`, `short` or `fast` (presets in `core/lc_agent.py`; `fast` = 5 results of 250
   characters, no `get_visit`, 3 tool / 4 model calls, 300-token replies, 4,096-token window, 180 s timeout per call).
@@ -205,7 +211,7 @@ python -m venv .venv
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt            # + requirements-dense.txt for embeddings / cross-encoder
-python scripts\check_setup.py              # fingerprint bc3b04e89390, 94 visits; says whether the model has tool calling
+python scripts\check_setup.py              # notes bc3b04e89390, transcripts matched, 104 visits, re-ranker matches, tool calling
 python -m pytest -q tests                  # 74 passed
 python eval\structured_labels.py --check   # 0 differ
 python eval\redteam.py                     # 95/95

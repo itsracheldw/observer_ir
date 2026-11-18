@@ -13,11 +13,14 @@ are searchable). No synthetic data.
 
 ## What is in the release candidate
 
+Architecture layers, models and scripts: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Why each scoring technique
+was chosen: [docs/APPENDIX_SCORING.md](docs/APPENDIX_SCORING.md).
+
 | Part | What it does | Where |
 |---|---|---|
 | Tool agent (LangChain) | `create_agent` with two tools, `search_visits` and `get_visit` (full visit); the model does its own query expansion over several searches; sex, age and year filters and paging come from rules applied to the researcher's words (small local models invented filters); per-session memory, trimmed to ~6,000 tokens; tool and model call limits | `core/lc_agent.py` |
 | Model backends | `ollama:qwen2.5:7b` (default, local), `claude:haiku`, `databricks:<endpoint>`, `openai:<model>`; remote ones only with `OBSERVER_ALLOW_REMOTE_LLM=1`; spending cap | `core/lc_agent.py`, `core/llm.py` |
-| Visit transcripts | `data/Tables/transcripts/<visit number>.xlsx` (or `.csv`; first sheet; columns Timestamp, Speaker, Transcript, Affect, Proficiency) are added to their visit as "Speaker: words" after the notes, with the Affect and Proficiency labels; questions in a transcript don't count as mentions; `OBSERVER_TRANSCRIPTS=off` leaves them out | `core/data.py`, `core/clinical.py` |
+| Visit transcripts | `data/Tables/transcripts/<visit number>.xlsx` (or `.csv`; first sheet; columns Timestamp, Speaker, Transcript, Affect, Proficiency) are **required** and added to their visit as "Speaker: words" after the notes, with the Affect and Proficiency labels; questions in a transcript don't count as mentions; `OBSERVER_TRANSCRIPTS=off` only reproduces the notes-only comparison | `core/data.py`, `core/clinical.py` |
 | Rule agent (fallback) | Used when no model is available or the model has no tool calling (e.g. gemma2): rule planning, extractive answers | `core/agent.py` |
 | Retrieval | BM25 + TF-IDF (+ MiniLM / bge / e5 / Qwen3 embeddings), chunk-score aggregation, rank fusion, context reranking, learned re-ranker, cross-encoder, score cutoff | `core/retrieval.py`, `core/ltr.py`, `core/clinical.py` |
 | Guardrails | identity requests refused before the model; citations must be visits a tool returned; identifiers redacted in every answer, snippet and tool result; scope warnings | `core/generate.py`, `core/clinical.py` |
@@ -36,7 +39,7 @@ python -m venv .venv
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python scripts\check_setup.py                 # data fingerprint bc3b04e89390, 94 visits
+python scripts\check_setup.py                 # notes tables bc3b04e89390, transcripts matched, 104 visits, re-ranker matches
 ollama pull qwen2.5:7b                        # once, ~4.7 GB; qwen2.5:3b for 8 GB laptops
 uvicorn app.service:app --port 8000           # open http://127.0.0.1:8000
 ```
@@ -160,8 +163,9 @@ have only a transcript, and the answer key is unchanged on all 104):
 Recall@10 rises in all four comparisons. Preventive questions gain most (learned re-ranker: dev 0.085 → 0.590, test
 0.390 → 0.805). Plan and long questions dropped on dev with the notes-only re-ranker; retraining with transcripts brings
 them back (plan 0.29 → 0.49, inferential 0.60 → 0.79). The gains are small and test has 8 questions, but the direction
-is consistent, so transcripts stay on whenever `data/Tables/transcripts/` has files, and `models/ltr.json` is the
-re-ranker retrained with them. Its weights still push denials down (−0.21), so the denial / family / past-history guard
+is consistent, so **the system runs only with transcripts and with `models/ltr.json` retrained on them**: loading
+stops with a clear message if `data/Tables/transcripts/` is empty, and the re-ranker is refused if it was trained on
+other data (it records the data fingerprint it was trained on). Its weights still push denials down (−0.21), so the denial / family / past-history guard
 stays until those questions are hand-labeled.
 
 **Query expansion** (`eval/expansion_eval.py`): no expansion 0.519, hand-written rules 0.617; model-written searches
@@ -222,7 +226,8 @@ It runs these steps in order, in about 4 minutes without a model:
 Retrieval is deterministic (dev/test split by seed 5980); model calls use temperature 0. Exact versions: `requirements.lock`.
 
 **Checklist**
-- [ ] `python scripts/check_setup.py`: all required items OK, fingerprint `bc3b04e89390`, 94 visits
+- [ ] `python scripts/check_setup.py`: all required items OK; notes tables `bc3b04e89390`; transcripts all matched;
+      104 visits; learned re-ranker matches the data
 - [ ] `pytest -q tests`: 61 passed
 - [ ] `python eval/structured_labels.py --check`: 0 questions differ
 - [ ] `python eval/harness.py --split test`: notes only (`OBSERVER_TRANSCRIPTS=off`) observer_sparse 0.368, BM25 0.373;
@@ -240,8 +245,8 @@ Retrieval is deterministic (dev/test split by seed 5980); model calls use temper
 | `OBSERVER_LLM` | `ollama:qwen2.5:7b` | environment |
 | `OBSERVER_AGENT` | `tools` (`rules` forces the rule agent) | environment |
 | `OBSERVER_AGENT_CONTEXT` | `default` (`short`, or `fast` for CPU-only laptops) | environment |
-| `OBSERVER_SYSTEM` | `observer_ltr` (falls back to `observer_sparse` if `models/ltr.json` is missing) | environment |
-| `OBSERVER_TRANSCRIPTS` | `on` when `data/Tables/transcripts/` has files (`off` for notes only) | environment |
+| `OBSERVER_SYSTEM` | `observer_ltr`; if `models/ltr.json` is missing or was trained on other data, the service answers 503 with the reason (no quiet switch) | environment |
+| `OBSERVER_TRANSCRIPTS` | required (`off` only to reproduce the notes-only comparison) | environment |
 | Agent limits | 8 tool calls and 10 model calls per turn, ~6,000 tokens of history, 8 visits per search page | `core/lc_agent.py` |
 | Retrieval | 512-word chunks, best chunk, RRF k = 60, context rerank over the top 50, cutoff 85% of top score in the agent | `core/retrieval.py`, `core/agent.py` |
 
