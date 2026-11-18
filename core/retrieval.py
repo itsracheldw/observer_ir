@@ -208,18 +208,24 @@ class RankerMismatch(ValueError):
     """models/ltr.json was trained on different data than the data on this machine."""
 
 
-def check_ranker_data(spec, path):
+def check_ranker_data(spec, path, corpus=None):
     """Stop when the trained ranker came from other data (e.g. notes only, before the transcripts): its features and
-    weights would not fit. Checked only where the Observer data is present and transcripts are on, so the notes-only
-    comparison (OBSERVER_TRANSCRIPTS=off) and tests on small invented corpora still run."""
-    from core.data import TABLES, fingerprint, transcripts_on
+    weights would not fit. It matches when the data files are identical (spec["data"]) or when the loaded records are
+    (spec["content"], which ignores line endings and unused files). Checked only where the Observer data is present
+    and transcripts are on, so the notes-only comparison and tests on small invented corpora still run."""
+    from core.data import TABLES, content_fingerprint, fingerprint, transcripts_on
     if not transcripts_on() or not (TABLES / "note.csv").exists() or not spec.get("data"):
         return
     current = fingerprint(TABLES)
-    if spec["data"] != current:
-        raise RankerMismatch(f"{Path(path).name} was trained on data {spec['data']}, but the data here is {current} "
-                             "(notes + transcripts). Pull the retrained models/ltr.json, or retrain it: "
-                             "python eval/train_ranker.py --test")
+    if spec["data"] == current:
+        return
+    if spec.get("content") and corpus is not None and spec["content"] == content_fingerprint(corpus):
+        return
+    raise RankerMismatch(f"{Path(path).name} was trained on data {spec['data']}"
+                         + (f" (records {spec['content']})" if spec.get("content") else "")
+                         + f", but the data here is {current}"
+                         + (f" (records {content_fingerprint(corpus)})" if corpus is not None else "")
+                         + ". Pull the retrained models/ltr.json, or retrain it: python eval/train_ranker.py --test")
 
 
 class Searcher:
@@ -244,7 +250,7 @@ class Searcher:
             if not path.exists():
                 raise FileNotFoundError(f"no trained ranker at {path}; run python eval/train_ranker.py")
             self.ltr = Ranker.load(path)
-            check_ranker_data(self.ltr.spec, path)
+            check_ranker_data(self.ltr.spec, path, corpus)
 
     def depth(self, method, k):
         """Candidate visits ranker `method` passes into fusion (config "depth"; default max(k, pool))."""
