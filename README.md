@@ -145,6 +145,19 @@ the same grid for BM25 × Qwen3.
 
 It is trained on dev and scored by leaving each query out. This replaces the hand-set ×0.3 / ×1.5 weights.
 
+**Visit transcripts** (`OBSERVER_TRANSCRIPTS` on vs off; 104 visits with transcripts, 94 without; the 10 extra visits
+have only a transcript, and the answer key is unchanged on all 104):
+
+| System | Dev nDCG@10, notes only → with transcripts | Test nDCG@10, notes only → with transcripts |
+|---|---|---|
+| observer_sparse | 0.617 → 0.636 | 0.368 → 0.381 |
+| observer_ltr | 0.713 → 0.717 | 0.587 → 0.629 |
+
+Recall@10 rises in all four comparisons. Preventive questions gain most (learned re-ranker: dev 0.085 → 0.590, test
+0.390 → 0.805); plan and long questions drop on dev. The gains are small and test has 8 questions, but the direction is
+consistent, so transcripts stay on whenever `data/Tables/transcripts/` has files. The re-ranker was trained without
+transcripts; retraining with them is the next check.
+
 **Query expansion** (`eval/expansion_eval.py`): no expansion 0.519, hand-written rules 0.617; model-written searches
 (the agent's approach) are measured with `--llm ollama:qwen2.5:7b` or `claude:haiku`.
 

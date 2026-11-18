@@ -130,3 +130,16 @@ def test_xlsx_wins_over_csv_for_the_same_visit(tables):
     files, _ = data.transcript_files(tables)
     assert files["1"].name == "1.xlsx"
     assert "older CSV copy" not in {v["doc_id"]: v for v in data.load_visits(tables)}["V1"]["text"]
+
+
+def test_xlsx_transcript_sheet_need_not_be_first(tmp_path):
+    from openpyxl import Workbook
+    wb = Workbook()
+    wb.active.title = "Notes"
+    wb.active.append(["Some other sheet"])
+    ws = wb.create_sheet("Annotations")
+    ws.append(HEADER)
+    ws.append(["[00:01]", "Patient", "The new inhaler helps.", "Responsiveness/Engagement", None])
+    wb.save(tmp_path / "7.xlsx")
+    t = data.read_transcript(tmp_path / "7.xlsx")
+    assert t["text"] == "Patient: The new inhaler helps." and t["affect"] == ["Responsiveness/Engagement"]

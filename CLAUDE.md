@@ -49,7 +49,7 @@ Read this first. It records everything decided so far, so a new session can cont
   (`python scripts/check_setup.py`).
 - **Box export:** about 98 of about 220 recorded visits.
 - **Transcripts (added by Rachel to Box, 2026-11-18):** one Excel workbook per visit, named `<visit number>.xlsx` (`.csv` also
-  read; `.xlsx` wins if both; first sheet; header row found by its Transcript column; `~$` lock files ignored;
+  read; `.xlsx` wins if both; the first sheet with a Transcript column, header row found by it; `~$` lock files ignored;
   needs `openpyxl`, in requirements.txt), columns
   Timestamp, Speaker (Doctor / Patient), Transcript, Affect (e.g. Interest/Attentiveness; Responsiveness/Engagement),
   Proficiency (e.g. Computer use). They go in `data/Tables/transcripts/` (covered by the `data/Tables/` ignore rule).
@@ -58,13 +58,14 @@ Read this first. It records everything decided so far, so a new session can cont
   skipped; a visit with only a transcript is included. `OBSERVER_TRANSCRIPTS=off` = notes only (fingerprint back to
   `bc3b04e89390`). In transcripts, clauses ending in "?" are not counted as mentions (`core/clinical.py`).
   `check_setup.py` reports matched / unmatched files.
-  **First run on the real files (2026-11-17, dev, 30 q):** with transcripts 104 visits / 101 patients (10 visits have
-  only a transcript). observer_sparse nDCG@10 0.617 -> 0.636, recall 0.544 -> 0.583; observer_ltr 0.713 -> 0.717,
-  recall 0.615 -> 0.631, MRR 0.830 -> 0.805. LTR by category: preventive 0.085 -> 0.590, temporal 0.490 -> 0.535;
-  plan 0.456 -> 0.292, inferential 0.670 -> 0.602, long_nl 0.206 -> 0.145. Mostly within noise. Caveats: labels were
-  built on the 94-visit set, so the 10 new visits count as non-relevant (run `structured_labels.py --check` with
-  transcripts on); the ranker was trained without transcripts. **Still to do:** confirm all files matched
-  (`check_setup.py`), label check, test split both ways, then decide the default.
+  **Results on the real files (2026-11-17):** 104 visits / 101 patients with transcripts (10 have only a
+  transcript); `structured_labels.py --check` = 0 differ, so the labels hold on all 104 visits.
+  nDCG@10 notes only -> with transcripts: observer_sparse dev 0.617 -> 0.636, test 0.368 -> 0.381; observer_ltr dev
+  0.713 -> 0.717, test 0.587 -> 0.629 (recall up in all four). Preventive gains most (LTR dev 0.085 -> 0.590, test
+  0.390 -> 0.805); plan and long_nl drop on dev. **Decision: transcripts on** (default when the folder has files).
+  The Box workbooks have a sheet named "Annotations"; the loader uses the first sheet with a Transcript column and
+  silences openpyxl's harmless print-area warning. **Still to do:** confirm every file matched (`check_setup.py`),
+  retrain the re-ranker with transcripts (`train_ranker.py --test`) and compare.
 - **Tables used:**
   - `visit_occurrence`, `person`
   - `note` (HTML-decoded; progress notes first)
@@ -252,7 +253,7 @@ clones it, works on `claude-updates`, runs `python scripts/gpu_suite.py` (every 
 | Remove agentic SQL, BERT and authentication emphasis | Done in repo docs. The M4 write-up (a Claude Doc) still mentions agentic SQL and needs editing separately. |
 | Experiment with how much visit text the agent sees (snippets vs full visits) | Script done (`eval/context_eval.py`: short / snippet / snippet_only / full). **To do:** run with Qwen (needs `ollama serve`). |
 | Full-visit view on the page | Done: "Full visit" button per result; `GET /visit/{id}?session_id=`, redacted, only visits shown in that conversation. |
-| Ingest Rachel's transcripts | Code done (see Data facts). **To do:** copy them to `data/Tables/transcripts/`, run `check_setup.py` (all files should match), then harness with and without (`OBSERVER_TRANSCRIPTS=off`). |
+| Ingest Rachel's transcripts | Done and measured (see Data facts): small, consistent gains; on by default. **To do:** confirm all files matched; retrain the re-ranker with transcripts. |
 
 ## What to do next (in priority order)
 
