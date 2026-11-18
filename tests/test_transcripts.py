@@ -156,7 +156,7 @@ def test_ranker_trained_on_other_data_is_refused(monkeypatch, tmp_path):
     from core import retrieval
     monkeypatch.setattr(data, "TABLES", tmp_path)
     (tmp_path / "note.csv").write_text("id\n", encoding="utf-8")
-    current = data.fingerprint()
+    current = data.fingerprint(tmp_path)
     retrieval.check_ranker_data({"data": current}, "ltr.json")  # trained on this data: fine
     with pytest.raises(retrieval.RankerMismatch, match="retrain"):
         retrieval.check_ranker_data({"data": "bc3b04e89390"}, "ltr.json")  # e.g. the old notes-only model
