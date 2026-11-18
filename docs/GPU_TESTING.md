@@ -5,7 +5,7 @@ This guide runs the full set on a machine with a GPU and sends the results back 
 (`trishar01/observer_ir`, branch `claude-updates`).
 
 **What you do:** set up once (about 30 minutes), start one command, let it run (a few hours), run a privacy check,
-then push and open a pull request.
+then push the reports straight to `claude-updates`. You're already a collaborator, so you have write access.
 
 ---
 
@@ -13,7 +13,7 @@ then push and open a pull request.
 
 | Need | Notes |
 |---|---|
-| Write access to `trishar01/observer_ir` | Trisha sends a GitHub invitation; accept it from your email or github.com/notifications |
+| Write access to `trishar01/observer_ir` | done: you're a collaborator |
 | The Observer export (`data/Tables`) | the same files from the Penn Box folder; they stay on your machine and are never committed |
 | A GPU Ollama can use | an NVIDIA card on Windows or Linux, or an Apple Silicon Mac (M1–M4) |
 | Python 3.11 or newer, Git | `python --version`, `git --version` |
@@ -35,8 +35,9 @@ Windows (PowerShell) or Mac (Terminal):
 git clone https://github.com/trishar01/observer_ir.git observer_ir_trisha
 cd observer_ir_trisha
 git checkout claude-updates
-git checkout -b rachel-gpu-results
 ```
+
+You work directly on `claude-updates`, Trisha's branch. Don't touch `main`, and never use `git push --force`.
 
 Now copy the export so that the CSVs sit directly in `observer_ir_trisha/data/Tables/`. The path should be
 `data/Tables/note.csv`, not `data/Tables/Tables/note.csv`. `git status` must not list `data/Tables`, because it's
@@ -152,39 +153,34 @@ It must end with **"OK, safe to commit."** It blocks:
 - logs
 - any report containing 10 or more words copied from a note
 
-Then commit and push:
+Then commit and push straight to Trisha's branch:
 
 ```bash
 git commit -m "GPU evaluation results (Qwen 2.5 7B/3B, Qwen3 embeddings)"
-git push -u origin rachel-gpu-results
+git pull origin claude-updates
+git push origin claude-updates
 ```
 
-The first push asks you to sign in to GitHub; a browser window opens on Windows and Mac.
+- `git pull` first picks up anything Trisha pushed while your tests ran. Your reports are new files, so there's
+  nothing to merge by hand.
+- The first push asks you to sign in to GitHub; a browser window opens on Windows and Mac.
 
-## 7. Send the results to Trisha's branch
+## 7. Tell Trisha
 
-1. Open https://github.com/trishar01/observer_ir. GitHub shows a banner for `rachel-gpu-results`: click
-   **Compare & pull request**.
-2. Set **base repository: `trishar01/observer_ir`** and **base: `claude-updates`**, not `main` and not your own
-   repository.
-3. Title: "GPU evaluation results". In the description, paste the table from `results/<date>_gpu_suite.md` and write
-   which GPU you used.
-4. Click **Create pull request**. Trisha reviews and merges it into `claude-updates`.
-
-A pull request keeps the results separate until Trisha has looked at them. Pushing straight to `claude-updates`
-(`git push origin rachel-gpu-results:claude-updates`) also works, but only do that if you and Trisha agree.
+Send her the summary table from `results/<date>_gpu_suite.md`, which GPU you used and, if it differed, your data
+fingerprint. The reports are already on her branch.
 
 ## 8. Later updates
 
 If Trisha changes code and asks for a rerun:
 
 ```bash
-git checkout rachel-gpu-results
+git checkout claude-updates
 git pull origin claude-updates
 python scripts/gpu_suite.py --only <steps she names>
 ```
 
-Then repeat steps 6–7. The pull request updates itself when you push to the same branch again.
+Then repeat steps 6–7.
 
 ---
 
@@ -195,9 +191,9 @@ Then repeat steps 6–7. The pull request updates itself when you push to the sa
 | `ollama` is not recognized | Install Ollama, then open a new terminal |
 | `ollama ps` shows `100% CPU` | See step 3; on NVIDIA, update the driver and restart. A 7B model needs about 6 GB of GPU memory; use `--model ollama:qwen2.5:3b` if yours has less |
 | "no visits to search: data/Tables is missing or empty" | The CSVs aren't directly in `data/Tables/` |
-| Fingerprint isn't `bc3b04e89390` | A different export; note it in the pull request and run anyway |
+| Fingerprint isn't `bc3b04e89390` | A different export; run anyway and tell Trisha the fingerprint and visit count |
 | The embeddings step fails with an import error | `pip install -r requirements-dense.txt` (needs `transformers` 4.51 or newer) |
 | The agent step shows many "(fallback)" lines | That's a measurement, not a crash: the model's answer failed a check and the quoted answer was used. The report counts the reasons |
 | `check_no_notes.py` says BLOCKED | Unstage that file (`git restore --staged <file>`) and rerun the check. Never commit it |
-| The push is rejected (permission) | Accept Trisha's collaborator invitation first |
-| The push is rejected (non-fast-forward) | `git pull origin rachel-gpu-results`, then push again |
+| The push is rejected (permission) | Sign in to GitHub as the account Trisha added as a collaborator |
+| The push is rejected ("fetch first" / non-fast-forward) | Trisha pushed meanwhile: `git pull origin claude-updates`, then push again. Never `--force` |

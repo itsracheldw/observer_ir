@@ -214,10 +214,10 @@ no longer sets filters at all; rules parse them from the message, as in the rule
 search terms, expands the query and writes the answer; a follow-up gets a one-line note naming the earlier concept.
 Rerun to measure. Part of the nDCG gap is by construction (fast shows 5 visits per search).
 
-**GPU testing handed to Rachel (2026-11-18):** `docs/GPU_TESTING.md` is her guide. She clones the fork, branches
-`rachel-gpu-results` off `claude-updates`, runs `python scripts/gpu_suite.py` (every step; summary in
-`results/<date>_gpu_suite.md`), runs `python scripts/check_no_notes.py`, pushes and opens a pull request into
-`claude-updates`. Trisha must first add Rachel (`itsracheldw`) as a collaborator with write access.
+**GPU testing handed to Rachel (2026-11-18):** `docs/GPU_TESTING.md` is her guide. Rachel is already a collaborator on the fork. She
+clones it, works on `claude-updates`, runs `python scripts/gpu_suite.py` (every step; summary in
+`results/<date>_gpu_suite.md`) and `python scripts/check_no_notes.py`, then pulls and pushes the reports straight to
+`claude-updates`, with no pull request. Pull before starting new work, as her reports may have landed.
 
 ## TA feedback (Kyle) and status
 
