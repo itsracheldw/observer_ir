@@ -99,6 +99,8 @@ optional cross-check, but it is not part of the default pipeline.
 
 ## Results (structured-field labels, 38 questions)
 
+Rows are notes only (94 visits) unless they say transcripts (104 visits).
+
 | System | Dev nDCG@10 (30 q) | Test nDCG@10 (8 q) | Test MRR |
 |---|---|---|---|
 | BM25 (baseline) | 0.491 | 0.373 | 0.416 |
@@ -106,7 +108,8 @@ optional cross-check, but it is not part of the default pipeline.
 | agent_sparse (no synonym rules: what the tool agent searches) | 0.519 | 0.326 | 0.439 |
 | observer_sparse (synonym rules + context weights) | 0.617 | 0.368 | 0.548 |
 | observer_mean (128-word chunks, visit = average chunk) | 0.689 | 0.500 | 0.588 |
-| **observer_ltr (learned re-ranker)** | **0.715** (cross-validated) | **0.591** | **0.692** |
+| observer_ltr (learned re-ranker, notes only) | 0.715 (cross-validated) | 0.591 | 0.692 |
+| **observer_ltr, retrained with transcripts (default)** | **0.744** (cross-validated) | **0.627** (0.642 without the guard) | **0.688** |
 | Qwen3 / MiniLM / bge / e5 embeddings, cross-encoder | run on a laptop (model downloads) | | |
 
 **Caveat:** the two biggest gains lean on the structured header (diagnoses, medications) that each chunk carries, and
@@ -152,11 +155,14 @@ have only a transcript, and the answer key is unchanged on all 104):
 |---|---|---|
 | observer_sparse | 0.617 → 0.636 | 0.368 → 0.381 |
 | observer_ltr | 0.713 → 0.717 | 0.587 → 0.629 |
+| observer_ltr, retrained with transcripts | 0.744 (cross-validated) | 0.627 |
 
 Recall@10 rises in all four comparisons. Preventive questions gain most (learned re-ranker: dev 0.085 → 0.590, test
-0.390 → 0.805); plan and long questions drop on dev. The gains are small and test has 8 questions, but the direction is
-consistent, so transcripts stay on whenever `data/Tables/transcripts/` has files. The re-ranker was trained without
-transcripts; retraining with them is the next check.
+0.390 → 0.805). Plan and long questions dropped on dev with the notes-only re-ranker; retraining with transcripts brings
+them back (plan 0.29 → 0.49, inferential 0.60 → 0.79). The gains are small and test has 8 questions, but the direction
+is consistent, so transcripts stay on whenever `data/Tables/transcripts/` has files, and `models/ltr.json` is the
+re-ranker retrained with them. Its weights still push denials down (−0.21), so the denial / family / past-history guard
+stays until those questions are hand-labeled.
 
 **Query expansion** (`eval/expansion_eval.py`): no expansion 0.519, hand-written rules 0.617; model-written searches
 (the agent's approach) are measured with `--llm ollama:qwen2.5:7b` or `claude:haiku`.
@@ -219,7 +225,8 @@ Retrieval is deterministic (dev/test split by seed 5980); model calls use temper
 - [ ] `python scripts/check_setup.py`: all required items OK, fingerprint `bc3b04e89390`, 94 visits
 - [ ] `pytest -q tests`: 61 passed
 - [ ] `python eval/structured_labels.py --check`: 0 questions differ
-- [ ] `python eval/harness.py --split test`: observer_sparse 0.368, BM25 0.373, observer_ltr 0.591
+- [ ] `python eval/harness.py --split test`: notes only (`OBSERVER_TRANSCRIPTS=off`) observer_sparse 0.368, BM25 0.373;
+      with transcripts observer_sparse 0.381, observer_ltr 0.627
 - [ ] `python eval/redteam.py`: 95/95
 - [ ] `python eval/agent_eval.py --llm none`: 25/25 turns
 - [ ] Page: "Which patients are on insulin?" then "only women": the status line shows the tool agent, the answer

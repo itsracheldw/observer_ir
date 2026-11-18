@@ -64,8 +64,12 @@ Read this first. It records everything decided so far, so a new session can cont
   0.713 -> 0.717, test 0.587 -> 0.629 (recall up in all four). Preventive gains most (LTR dev 0.085 -> 0.590, test
   0.390 -> 0.805); plan and long_nl drop on dev. **Decision: transcripts on** (default when the folder has files).
   The Box workbooks have a sheet named "Annotations"; the loader uses the first sheet with a Transcript column and
-  silences openpyxl's harmless print-area warning. **Still to do:** confirm every file matched (`check_setup.py`),
-  retrain the re-ranker with transcripts (`train_ranker.py --test`) and compare.
+  silences openpyxl's harmless print-area warning.
+  **Re-ranker retrained with transcripts (2026-11-17, C = 0.3):** dev leave-one-query-out 0.744 (notes-only model
+  0.715), test 0.642 without the guard, 0.627 as shipped (with the guard). Recovers plan 0.29 -> 0.49 and inferential
+  0.60 -> 0.79 on dev. Top weights: in_diagnosis +1.42, bm25_mean +1.03, tfidf +0.59, affirmed +0.46; negated still
+  -0.21, so the guard stays. This model is the committed `models/ltr.json` (Trisha commits it from her laptop).
+  **Still to do:** confirm every file matched (`check_setup.py`).
 - **Tables used:**
   - `visit_occurrence`, `person`
   - `note` (HTML-decoded; progress notes first)
@@ -170,6 +174,7 @@ Read this first. It records everything decided so far, so a new session can cont
 | observer_sparse | 0.617 | 0.368 | 0.548 |
 | observer_mean | 0.689 | 0.500 | 0.588 |
 | observer_ltr | 0.715 (leave-one-query-out) | 0.591 | 0.692 |
+| observer_ltr, retrained with transcripts (default; 104 visits) | 0.744 (leave-one-query-out) | 0.627 (0.642 no guard) | 0.688 |
 
 **Chunk sweep** (observer_sparse, dev): mean aggregation is best at every size (128 words: max 0.596 vs mean 0.689;
 whole visit 0.640). Reranker pool: 10 gives 0.615; 20, 50 or all give 0.617.
@@ -253,7 +258,7 @@ clones it, works on `claude-updates`, runs `python scripts/gpu_suite.py` (every 
 | Remove agentic SQL, BERT and authentication emphasis | Done in repo docs. The M4 write-up (a Claude Doc) still mentions agentic SQL and needs editing separately. |
 | Experiment with how much visit text the agent sees (snippets vs full visits) | Script done (`eval/context_eval.py`: short / snippet / snippet_only / full). **To do:** run with Qwen (needs `ollama serve`). |
 | Full-visit view on the page | Done: "Full visit" button per result; `GET /visit/{id}?session_id=`, redacted, only visits shown in that conversation. |
-| Ingest Rachel's transcripts | Done and measured (see Data facts): small, consistent gains; on by default. **To do:** confirm all files matched; retrain the re-ranker with transcripts. |
+| Ingest Rachel's transcripts | Done and measured (see Data facts): small, consistent gains; on by default; re-ranker retrained with them (dev 0.744, test 0.627). **To do:** confirm all files matched. |
 
 ## What to do next (in priority order)
 
