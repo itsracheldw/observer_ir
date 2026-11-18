@@ -127,7 +127,7 @@ don't need a GPU, on her laptop.
 | Step | What it measures | Rough time on a GPU |
 |---|---|---|
 | setup | data, transcripts, re-ranker, packages, model | 1 min |
-| embeddings | **Qwen3-Embedding vs MiniLM** (search quality, chunk sweep) | 10–40 min (first download) |
+| embeddings | **Qwen3-Embedding vs MiniLM** (search quality, dev and test) | 10–40 min (first download) |
 | agent | **full agent evaluation** (30 questions, 25 conversation turns): no model, Qwen 7B, Qwen 3B | 30–120 min |
 | context | snippets vs full visits for the agent (4 settings) | 30–120 min |
 | expansion | the model writes search variants vs synonym rules | 5–15 min |
