@@ -76,8 +76,9 @@
  "n_pairs": 1467,
  "n_positive": 247,
  "n_queries": 30,
- "trained": "2026-11-17 20:29",
+ "trained": "2026-11-17 21:53",
  "data": "dfcb6abf7fd1",
+ "content": "d1240636846d",
  "label_sources": {
   "hand": 0,
   "structured": 30
