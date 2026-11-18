@@ -157,11 +157,12 @@ Then commit and push straight to Trisha's branch:
 
 ```bash
 git commit -m "GPU evaluation results (Qwen 2.5 7B/3B, Qwen3 embeddings)"
-git pull origin claude-updates
+git pull --rebase origin claude-updates
 git push origin claude-updates
 ```
 
-- `git pull` first picks up anything Trisha pushed while your tests ran. Your reports are new files, so there's
+- `git pull --rebase` first picks up anything Trisha pushed while your tests ran and puts your commit on top (no
+  editor opens). Your reports are new files, so there's
   nothing to merge by hand.
 - The first push asks you to sign in to GitHub; a browser window opens on Windows and Mac.
 
@@ -196,4 +197,4 @@ Then repeat steps 6–7.
 | The agent step shows many "(fallback)" lines | That's a measurement, not a crash: the model's answer failed a check and the quoted answer was used. The report counts the reasons |
 | `check_no_notes.py` says BLOCKED | Unstage that file (`git restore --staged <file>`) and rerun the check. Never commit it |
 | The push is rejected (permission) | Sign in to GitHub as the account Trisha added as a collaborator |
-| The push is rejected ("fetch first" / non-fast-forward) | Trisha pushed meanwhile: `git pull origin claude-updates`, then push again. Never `--force` |
+| The push is rejected ("fetch first" / non-fast-forward) | Trisha pushed meanwhile: `git pull --rebase origin claude-updates`, then push again. Never `--force` |
