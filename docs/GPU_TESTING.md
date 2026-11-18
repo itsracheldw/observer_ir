@@ -43,6 +43,11 @@ Now copy the export so that the CSVs sit directly in `observer_ir_trisha/data/Ta
 `data/Tables/note.csv`, not `data/Tables/Tables/note.csv`. `git status` must not list `data/Tables`, because it's
 ignored.
 
+**Transcripts: leave them out for this run.** Copy only the export tables (`visit_occurrence`, `person`, `note`,
+`condition_occurrence`, `drug_exposure`, `procedure_occurrence`, `measurement`). Don't put the per-visit transcript
+files (`<visit number>.csv`) in `data/Tables`. That keeps your Qwen results comparable with Trisha's notes-only
+results; transcripts are measured separately. (When they are used, they go in `data/Tables/transcripts/`.)
+
 ## 2. Python environment
 
 **Windows (PowerShell):**
@@ -192,7 +197,7 @@ Then repeat steps 6–7.
 | `ollama` is not recognized | Install Ollama, then open a new terminal |
 | `ollama ps` shows `100% CPU` | See step 3; on NVIDIA, update the driver and restart. A 7B model needs about 6 GB of GPU memory; use `--model ollama:qwen2.5:3b` if yours has less |
 | "no visits to search: data/Tables is missing or empty" | The CSVs aren't directly in `data/Tables/` |
-| Fingerprint isn't `bc3b04e89390` | A different export; run anyway and tell Trisha the fingerprint and visit count |
+| Fingerprint isn't `bc3b04e89390` | Check that no transcript files (`<number>.csv`) are in `data/Tables` and that `data/Tables/transcripts/` doesn't exist. If it still differs, the export is different: run anyway and tell Trisha the fingerprint and visit count |
 | The embeddings step fails with an import error | `pip install -r requirements-dense.txt` (needs `transformers` 4.51 or newer) |
 | The agent step shows many "(fallback)" lines | That's a measurement, not a crash: the model's answer failed a check and the quoted answer was used. The report counts the reasons |
 | `check_no_notes.py` says BLOCKED | Unstage that file (`git restore --staged <file>`) and rerun the check. Never commit it |

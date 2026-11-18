@@ -43,10 +43,31 @@ def main():
     if missing:
         line("MISSING", "Observer tables in data/Tables", f"missing {', '.join(missing)} (copy the Box export here)")
     else:
-        from core.data import fingerprint, load_visits
-        fp, n = fingerprint(), len(load_visits())
-        line("OK" if fp == EXPECTED_FINGERPRINT else "DIFFERS", "data fingerprint", f"{fp} (reported results: {EXPECTED_FINGERPRINT})")
+        from core.data import fingerprint, load_visits, read_table, transcript_files, transcripts_on
+        visits = load_visits()
+        fp, n = fingerprint(), len(visits)
+        files, odd = transcript_files(tables)
+        used = transcripts_on() and bool(files)
+        note = " (includes the transcripts, so it differs from the notes-only results)" if used else ""
+        line("OK" if fp == EXPECTED_FINGERPRINT else "DIFFERS", "data fingerprint",
+             f"{fp} (reported notes-only results: {EXPECTED_FINGERPRINT}){note}")
         line("OK" if n == EXPECTED_VISITS else "DIFFERS", "visits loaded", f"{n} (reported results: {EXPECTED_VISITS})")
+        if not files and not odd:
+            line("OPTIONAL", "transcripts", "none in data/Tables/transcripts/ (add <visit number>.csv files to use them)")
+        elif not transcripts_on():
+            line("OK", "transcripts", f"{len(files)} files found but OBSERVER_TRANSCRIPTS=off, so they are not used")
+        else:
+            known = {r["id"] for r in read_table(tables, "visit_occurrence")}
+            matched = sorted((v for v in files if v in known), key=int)
+            unmatched = sorted((v for v in files if v not in known), key=int)
+            with_text = sum(1 for v in visits if v.get("has_transcript"))
+            line("OK" if not unmatched else "DIFFERS", "transcripts",
+                 f"{len(files)} files, {len(matched)} match a visit in visit_occurrence, {with_text} added to visits")
+            if unmatched:
+                line("DIFFERS", "transcript files with no matching visit (skipped)",
+                     ", ".join(f"{v}.csv" for v in unmatched[:15]) + (" ..." if len(unmatched) > 15 else ""))
+        if odd:
+            line("DIFFERS", "transcript files not named <visit number>.csv (skipped)", ", ".join(odd[:10]))
     line("OK" if (ROOT / "data" / "golden_set.jsonl").exists() else "MISSING", "golden set data/golden_set.jsonl")
     try:
         importlib.import_module("sentence_transformers")

@@ -89,6 +89,19 @@ def ollama_processor(model):
     return m.group(0) if m else "model not loaded (check `ollama ps`)"
 
 
+def data_line():
+    """Which data the run used: fingerprint, visits, and whether transcripts were included."""
+    sys.path.insert(0, str(ROOT))
+    try:
+        from core.data import fingerprint, load_visits, transcripts_on
+        visits = load_visits()
+        n_t = sum(1 for v in visits if v.get("has_transcript"))
+        state = f"transcripts used for {n_t} visits" if transcripts_on() and n_t else "no transcripts (notes only)"
+        return f"data {fingerprint()}, {len(visits)} visits, {state}"
+    except Exception as e:  # noqa: BLE001 - the setup step reports the details
+        return f"data could not be loaded ({type(e).__name__})"
+
+
 def results_now():
     return {p.name for p in (ROOT / "results").glob("*.md")}
 
@@ -107,7 +120,8 @@ def main():
     out = ROOT / "results" / f"{stamp}_gpu_suite.md"
     rows, start = [], time.time()
     proc = ollama_processor(a.model) if any(s[0] in ("setup", "agent", "context", "expansion", "latency") for s in plan) else "-"
-    print(f"Machine: {machine()}\nOllama {a.model}: {proc}")
+    data = data_line()
+    print(f"Machine: {machine()}\nOllama {a.model}: {proc}\nData: {data}")
     if "CPU" in proc and "GPU" not in proc:
         print("WARNING: Ollama is running on the CPU, not the GPU. The agent steps will be very slow. See docs/GPU_TESTING.md.")
 
@@ -115,6 +129,7 @@ def main():
         lines = [f"# GPU evaluation suite, {stamp.replace('_', ' ')}\n",
                  f"Machine: {machine()}.  ",
                  f"Ollama `{a.model}` runs on: {proc}.  ",
+                 f"Data: {data}.  ",
                  f"Models: main `{a.model}`, small `{a.small}`. Agent steps use the default agent settings.\n",
                  "| Step | What | Status | Minutes | Reports written |", "|---|---|---|---|---|"]
         lines += [f"| {n} | {d} | {st} | {m:.1f} | {', '.join(f'`{f}`' for f in fs) or '-'} |" for n, d, st, m, fs in rows]

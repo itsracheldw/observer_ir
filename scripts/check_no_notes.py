@@ -6,7 +6,8 @@
 Fails (exit code 1) when a file to commit
   - is a data or record file: anything under data/Tables, *_per_example.csv, *_failures.csv, label_pool*,
     label_disagreements*, results/silver/, logs/
-  - contains 10 or more words in a row copied from a clinic note (data/Tables/note.csv)
+  - contains 10 or more words in a row copied from a clinic note (data/Tables/note.csv) or a visit transcript
+    (data/Tables/transcripts/*.csv)
 Warns (does not fail) about files that are normally regenerated and not committed: models/ltr.json,
 results/history.csv.
 Prints file names and counts only, never the matching text.
@@ -32,15 +33,24 @@ def words(text):
 
 
 def note_shingles():
-    """Every run of N words from the notes, as a set of tuples. Empty if the notes are not on this machine."""
-    if not NOTES.exists():
-        return set()
+    """Every run of N words from the notes and transcripts, as a set of tuples. Empty if they are not on this machine."""
     csv.field_size_limit(10 ** 9)
     out = set()
-    with open(NOTES, newline="", encoding="utf-8", errors="replace") as f:
-        for row in csv.DictReader(f):
-            w = words(row.get("note_text") or "")
-            out.update(tuple(w[i:i + N]) for i in range(len(w) - N + 1))
+
+    def add(text):
+        w = words(text or "")
+        out.update(tuple(w[i:i + N]) for i in range(len(w) - N + 1))
+
+    if NOTES.exists():
+        with open(NOTES, newline="", encoding="utf-8", errors="replace") as f:
+            for row in csv.DictReader(f):
+                add(row.get("note_text"))
+    sys.path.insert(0, str(ROOT))
+    from core.data import read_transcript, transcript_files
+    for path in transcript_files(NOTES.parent)[0].values():
+        text = read_transcript(path)["text"]  # always checked, even when OBSERVER_TRANSCRIPTS=off
+        add(text)
+        add(re.sub(r"(?m)^[^:\n]{1,40}: ", "", text))  # the same dialogue quoted without "Doctor:" / "Patient:"
     return out
 
 
@@ -58,7 +68,8 @@ def main():
     problems = 0
     shingles = note_shingles()
     if not shingles:
-        print("note: data/Tables/note.csv not found, so the copied-text check is skipped; the file-name checks still run.")
+        print("note: no notes or transcripts found in data/Tables, so the copied-text check is skipped; the file-name "
+              "checks still run.")
     for f in files:
         if any(re.search(p, f) for p in BLOCKED):
             print(f"  BLOCKED  {f}: data or record file; it must never be committed")
@@ -75,7 +86,7 @@ def main():
             continue
         hits = sum(1 for i in range(len(w) - N + 1) if tuple(w[i:i + N]) in shingles)
         if hits:
-            print(f"  BLOCKED  {f}: {hits} run(s) of {N}+ words copied from clinic notes")
+            print(f"  BLOCKED  {f}: {hits} run(s) of {N}+ words copied from clinic notes or transcripts")
             problems += 1
     print(f"\n{len(files)} file(s) checked: " + ("OK, safe to commit." if not problems else
           f"{problems} problem(s). Unstage with: git restore --staged <file>"))

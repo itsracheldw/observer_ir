@@ -47,7 +47,16 @@ Read this first. It records everything decided so far, so a new session can cont
 
 - **Searchable visits:** 94 live visits from 93 patients. Data fingerprint `bc3b04e89390`
   (`python scripts/check_setup.py`).
-- **Box export:** about 98 of about 220 recorded visits. Transcripts are coming later from Rachel.
+- **Box export:** about 98 of about 220 recorded visits.
+- **Transcripts (added by Rachel to Box, 2026-11-18):** one CSV per visit, named `<visit number>.csv`, columns
+  Timestamp, Speaker (Doctor / Patient), Transcript, Affect (e.g. Interest/Attentiveness; Responsiveness/Engagement),
+  Proficiency (e.g. Computer use). They go in `data/Tables/transcripts/` (covered by the `data/Tables/` ignore rule).
+  `core/data.py` adds each to visit V<number> as "[Transcript]" + "Speaker: words" lines, plus a "[Transcript labels]"
+  line; fields `has_transcript`, `affect`, `proficiency`. Transcripts whose number isn't in visit_occurrence are
+  skipped; a visit with only a transcript is included. `OBSERVER_TRANSCRIPTS=off` = notes only (fingerprint back to
+  `bc3b04e89390`). In transcripts, clauses ending in "?" are not counted as mentions (`core/clinical.py`).
+  `check_setup.py` reports matched / unmatched files. **Not yet run on the real files: check that the file numbers are
+  visit_occurrence ids.**
 - **Tables used:**
   - `visit_occurrence`, `person`
   - `note` (HTML-decoded; progress notes first)
@@ -235,7 +244,7 @@ clones it, works on `claude-updates`, runs `python scripts/gpu_suite.py` (every 
 | Remove agentic SQL, BERT and authentication emphasis | Done in repo docs. The M4 write-up (a Claude Doc) still mentions agentic SQL and needs editing separately. |
 | Experiment with how much visit text the agent sees (snippets vs full visits) | Script done (`eval/context_eval.py`: short / snippet / snippet_only / full). **To do:** run with Qwen (needs `ollama serve`). |
 | Full-visit view on the page | Done: "Full visit" button per result; `GET /visit/{id}?session_id=`, redacted, only visits shown in that conversation. |
-| Ingest Rachel's transcripts | **Waiting** for the files. |
+| Ingest Rachel's transcripts | Code done (see Data facts). **To do:** copy them to `data/Tables/transcripts/`, run `check_setup.py` (all files should match), then harness with and without (`OBSERVER_TRANSCRIPTS=off`). |
 
 ## What to do next (in priority order)
 
