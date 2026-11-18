@@ -199,9 +199,10 @@ whole visit 0.640). Reranker pool: 10 gives 0.615; 20, 50 or all give 0.617.
 **Other checks:**
 - Red team: 95/95, including family 10, planted identifiers (phone, email, SSN, MRN, name, DOB, address) shown present
   in the raw text and absent from every output.
-- Agent: rule agent 25/25 conversation turns, single-turn nDCG 0.617.
+- Agent: rule agent 25/25 conversation turns. Qwen 2.5 7B (GPU): 23/25, 8/55 fallbacks, p50 16.8 s.
 - Unit tests: 74 pass with data. On GitHub CI (no data) 13 pass and 61 skip.
-- Latency: search p50 103 ms, chat turn without a model p50 124 ms.
+- Latency: search p50 103 ms (Trisha's laptop) / 340 ms (M4 run); chat turn without a model p50 0.3 s; with Qwen 7B on
+  an M4 p50 5.4 s, p95 38.7 s.
 - Cost if Claude is approved: Haiku 4.5 at $1/$5 per million tokens is about $0.003 per chat turn; Sonnet 5 at
   $2/$10 is about $0.005. Keep these estimates in the docs (Kyle asked).
 
@@ -253,33 +254,30 @@ clones it, works on `claude-updates`, runs `python scripts/gpu_suite.py` (every 
 
 | Request | Status |
 |---|---|
-| Agent end to end on a local open-source model via LangChain, model swappable | Done (`core/lc_agent.py`). First run with qwen2.5:3b on CPU (fast preset, subset): see above. **To do:** rerun after the follow-up fix; compare 1.5b; full run needs a GPU or an approved endpoint. |
-| Agent does its own query expansion (multiple searches), can open full visits | Done in the agent. The search tool still applies the synonym rules underneath. `agent_sparse` (rules off) and `eval/expansion_eval.py` exist. **To do:** run with Qwen and switch the default to `agent_sparse` if it's as good or better. |
+| Agent end to end on a local open-source model via LangChain, model swappable | **Done (GPU run 2026-11-18, Rachel, M4):** Qwen 2.5 7B 23/25 turns, 8/55 fallbacks (all "no citations"), nDCG 0.654 vs direct 0.746, p50 16.8 s; 3B 23/25, 27 fallbacks, p50 10.3 s. **7B is the default.** |
+| Agent does its own query expansion (multiple searches), can open full visits | **Done:** expansion_eval dev nDCG none 0.546, rules 0.636, Qwen 0.571, both 0.631 -> **synonym rules stay on**; `agent_sparse` not adopted. |
 | Silver labels beyond trivial code lookups; consistency; human sample | The team chose structured-field labels (above). LLM-judge script kept as optional. **To do:** hand-label the 13 note-only questions plus a sample of coded ones. |
-| Qwen embeddings instead of MiniLM, with experiments | Systems added. **To do:** run on the laptop (`pip install -r requirements-dense.txt`, harness and chunk sweep with `--dense qwen3` vs `minilm`). |
+| Qwen embeddings instead of MiniLM, with experiments | **Done:** dev qwen3 0.694 vs minilm 0.462; observer_qwen3 0.725 vs observer 0.646; test 0.444 vs 0.399 (qwen3 alone 0.360 vs 0.410). **Qwen3 replaces MiniLM**; embeddings stay optional (LTR default 0.744 / 0.627). Qwen3 chunk sweep: 128 words max_mean 0.778 dev (tuned on dev; needs a test check). Next: qwen3 score as an LTR feature. |
 | Trained re-ranker instead of hand weights (J&M 11.3) | Done (`observer_ltr`), now the default. Guard for denial / family / past-history questions until L32, L33, N11, N18 are hand-labeled and it is retrained. **To do:** rerun red team, harness, targeted tests and agent eval on the real data with it. Optional: add dense / cross-encoder scores as features; fine-tuning a cross-encoder is likely not worth it at about 100 visits. |
 | Chunk aggregation (max/mean/mixed/top-75%), chunk sizes with data, candidate counts, dynamic number returned | Done (`eval/chunk_sweep.py`, `eval/dynamic_k.py`). Candidates per retriever (`depth` config): 50 each (default) = 0.617; ≥20 or 10 each tie; 5 each 0.554. Default kept. Qwen3 grid still to run with `--dense qwen3`. |
 | Bias via false positives and false negatives by sex and age | Done (`eval/targeted_tests.py`). |
 | Prove the PII filter with planted identifiers | Done (red-team family 10). |
 | Keep Haiku cost estimates | Done (README, latency report). |
 | Remove agentic SQL, BERT and authentication emphasis | Done in repo docs. The M4 write-up (a Claude Doc) still mentions agentic SQL and needs editing separately. |
-| Experiment with how much visit text the agent sees (snippets vs full visits) | Script done (`eval/context_eval.py`: short / snippet / snippet_only / full). **To do:** run with Qwen (needs `ollama serve`). |
+| Experiment with how much visit text the agent sees (snippets vs full visits) | **Done** (Qwen 7B): citation precision / recall short 0.724/0.607, snippet 0.698/0.620, snippet_only 0.733/0.624, full 0.779/0.599 at 2x tokens (4,869) and time (46.6 s), 3/30 abstained. **Default kept (600-char snippets).** |
 | Full-visit view on the page | Done: "Full visit" button per result; `GET /visit/{id}?session_id=`, redacted, only visits shown in that conversation. |
 | Ingest Rachel's transcripts | Done and measured (see Data facts): small, consistent gains; on by default; re-ranker retrained with them (dev 0.744, test 0.627). **To do:** confirm all files matched. |
 
 ## What to do next (in priority order)
 
-1. **Real-model runs on the laptop:**
-   - `agent_eval` across qwen2.5:7b, llama3.1:8b and qwen2.5:3b; pick one with a rationale.
-   - `expansion_eval`; decide on `agent_sparse`.
-   - latency with the model.
-   - embeddings: Qwen3 vs MiniLM.
-2. Fix anything those runs expose. Commit to `claude-updates` with a clear message ending in the attribution lines the
-   user wants.
-3. Run `eval/context_eval.py --llm ollama:qwen2.5:7b` (snippet vs full-visit context) and pick the default.
-4. Hand labels: `make_label_pool.py`, label with Rachel, then `import_labels.py`. Retrain the re-ranker and rerun
-   `reproduce.ps1`.
-5. Update README / MODEL_CARD / SYSTEM_CARD numbers after any rerun. Keep them consistent with `results/*.md`.
+1. Hand labels: L32, L33, N11, N18 first (denials, family history), then the other note-only questions and a sample
+   of coded ones (`make_label_pool.py` -> label with Rachel -> `import_labels.py`). Retrain the re-ranker, remove the
+   intent guard if the weights allow, rerun.
+2. Add a Qwen3-Embedding score as a re-ranker feature; check the 128-word max_mean Qwen3 setting on test.
+3. Reduce uncited model answers (8/55 with Qwen 7B), the C1 "those over 60" no-results turn and the missing scope
+   note on "leprosy" (agent_eval details).
+4. On Trisha's laptop: rerun red team and bias check with the default (transcripts + retrained re-ranker).
+5. Edit the M4 write-up (remove agentic SQL); keep README / cards consistent with `results/*.md`.
 
 ## Working conventions
 
