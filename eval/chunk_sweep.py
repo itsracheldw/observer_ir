@@ -26,6 +26,8 @@ from core.retrieval import AGGREGATIONS, SYSTEMS, Searcher  # noqa: E402
 from metrics import aggregate, score_example  # noqa: E402
 
 SIZES = [128, 256, 384, 512, 768, 1024, 100_000]
+DENSE_SIZES = [128, 256, 384, 512]  # embedding models: longer chunks are cut at the model's input limit anyway, and
+                                    # whole visits made a laptop run take many hours
 DEPTHS = [5, 10, 20, 50, 1000]  # 1000 = every visit
 
 
@@ -68,14 +70,16 @@ def main():
     best = {}
     for name, (key, base) in systems.items():
         lines += [f"## {name}\n", "| Chunk size | " + " | ".join(AGGREGATIONS) + " |", "|---" * (len(AGGREGATIONS) + 1) + "|"]
-        for size in SIZES:
+        for size in (DENSE_SIZES if key == "dense_chunk_words" else SIZES):
             row = []
+            try:
+                s = Searcher(visits, {**base, key: size})  # one index per chunk size: aggregation is read at search time
+            except (ImportError, OSError) as e:
+                print(f"  {name}: model unavailable ({type(e).__name__}); skipped")
+                break
             for agg in AGGREGATIONS:
-                try:
-                    v = score({**base, key: size, "agg": agg}, visits, examples)
-                except (ImportError, OSError) as e:
-                    print(f"  {name}: model unavailable ({type(e).__name__}); skipped")
-                    break
+                s.cfg["agg"] = agg
+                v = aggregate([score_example(s(e["input"]), e["expected_output"]) for e in examples])["nDCG@10"]
                 row.append(v)
                 if name not in best or v > best[name][0]:
                     best[name] = (v, size, agg)
