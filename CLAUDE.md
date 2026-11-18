@@ -48,7 +48,9 @@ Read this first. It records everything decided so far, so a new session can cont
 - **Searchable visits:** 94 live visits from 93 patients. Data fingerprint `bc3b04e89390`
   (`python scripts/check_setup.py`).
 - **Box export:** about 98 of about 220 recorded visits.
-- **Transcripts (added by Rachel to Box, 2026-11-18):** one CSV per visit, named `<visit number>.csv`, columns
+- **Transcripts (added by Rachel to Box, 2026-11-18):** one Excel workbook per visit, named `<visit number>.xlsx` (`.csv` also
+  read; `.xlsx` wins if both; first sheet; header row found by its Transcript column; `~$` lock files ignored;
+  needs `openpyxl`, in requirements.txt), columns
   Timestamp, Speaker (Doctor / Patient), Transcript, Affect (e.g. Interest/Attentiveness; Responsiveness/Engagement),
   Proficiency (e.g. Computer use). They go in `data/Tables/transcripts/` (covered by the `data/Tables/` ignore rule).
   `core/data.py` adds each to visit V<number> as "[Transcript]" + "Speaker: words" lines, plus a "[Transcript labels]"
