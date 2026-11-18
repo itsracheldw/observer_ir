@@ -1,4 +1,4 @@
-"""Visit transcripts (data/Tables/transcripts/<visit number>.csv): loading, matching, search and context labels.
+"""Visit transcripts (data/Tables/transcripts/<visit number>.xlsx or .csv): loading, matching, search and context labels.
 
 Uses small tables and transcripts written for the tests in a temporary folder (no Observer records), so these run
 in CI without data/Tables.
@@ -16,6 +16,19 @@ from core import clinical, data  # noqa: E402
 from core.retrieval import SYSTEMS, Searcher  # noqa: E402
 
 HEADER = ["Timestamp", "Speaker", "Transcript", "Affect", "Proficiency"]
+
+
+def write_xlsx(path, header, rows, title=None):
+    """A transcript workbook like the ones in Box: optional title row, then the header, then one row per turn."""
+    from openpyxl import Workbook
+    wb = Workbook()
+    ws = wb.active
+    if title:
+        ws.append([title])
+    ws.append(header)
+    for r in rows:
+        ws.append(r)
+    wb.save(path)
 
 
 def write_csv(path, header, rows, encoding="utf-8"):
@@ -46,16 +59,19 @@ def tables(tmp_path, monkeypatch):
 def add_transcripts(t):
     tr = t / "transcripts"
     tr.mkdir()
-    write_csv(tr / "1.csv", HEADER, [["[00:01]", "Doctor", "Any chest pain lately?", "Interest/Attentiveness", ""],
-                                     ["[00:04]", "Patient", "Only my knee hurts when I climb stairs.", "Responsiveness/Engagement", ""],
-                                     ["[00:09]", "Doctor", "Let me look that up on the screen.", "Interest/Attentiveness",
-                                      "Computer use"]], encoding="utf-8-sig")
+    write_xlsx(tr / "1.xlsx", HEADER, [["[00:01]", "Doctor", "Any chest pain lately?", "Interest/Attentiveness", None],
+                                       ["[00:04]", "Patient", "Only my knee hurts when I climb stairs.", "Responsiveness/Engagement", None],
+                                       [None, None, None, None, None],
+                                       ["[00:09]", "Doctor", "Let me look that up on the screen.",
+                                        "Interest/Attentiveness;\nResponsiveness/Engagement", "Computer use"]],
+               title="Visit transcript")
+    (tr / "~$1.xlsx").write_bytes(b"lock file Excel leaves while a workbook is open")
     # Windows-1252 export with a curly apostrophe, and a visit that has a transcript but no note or diagnosis
     write_csv(tr / "3.csv", [h.upper() for h in HEADER],
               [["[00:02]", "Patient", "I’ve had chest pain since Sunday.", "Responsiveness/Engagement", ""]],
               encoding="cp1252")
-    write_csv(tr / "99.csv", HEADER, [["[00:01]", "Doctor", "Visit that is not in the export.", "", ""]])
-    write_csv(tr / "notes about files.csv", HEADER, [["[00:01]", "Doctor", "Not a visit number.", "", ""]])
+    write_xlsx(tr / "99.xlsx", HEADER, [["[00:01]", "Doctor", "Visit that is not in the export.", "", ""]])
+    write_xlsx(tr / "notes about files.xlsx", HEADER, [["[00:01]", "Doctor", "Not a visit number.", "", ""]])
     return tr
 
 
@@ -70,7 +86,8 @@ def test_without_transcripts_nothing_changes(tables):
 def test_transcripts_join_their_visits(tables):
     add_transcripts(tables)
     files, odd = data.transcript_files(tables)
-    assert sorted(files) == ["1", "3", "99"] and odd == ["notes about files.csv"]
+    assert sorted(files) == ["1", "3", "99"] and odd == ["notes about files.xlsx"]  # lock file ~$1.xlsx ignored
+    assert files["1"].suffix == ".xlsx" and files["3"].suffix == ".csv"
     visits = {v["doc_id"]: v for v in data.load_visits(tables)}
     assert sorted(visits) == ["V1", "V2", "V3"]  # V3 has only a transcript; 99 is not in visit_occurrence
     v1 = visits["V1"]
@@ -105,3 +122,11 @@ def test_transcript_text_and_labels_are_searchable(tables):
     assert s.search("chest pain", k=3)[0]["doc_id"] == "V3"  # said by the patient, not just asked
     assert s.search("computer use", k=3)[0]["doc_id"] == "V1"
     assert "V3" in [r["doc_id"] for r in Searcher(visits, SYSTEMS["observer_ltr"]).search("chest pain", k=3)]
+
+
+def test_xlsx_wins_over_csv_for_the_same_visit(tables):
+    tr = add_transcripts(tables)
+    write_csv(tr / "1.csv", HEADER, [["[00:01]", "Doctor", "An older CSV copy.", "", ""]])
+    files, _ = data.transcript_files(tables)
+    assert files["1"].name == "1.xlsx"
+    assert "older CSV copy" not in {v["doc_id"]: v for v in data.load_visits(tables)}["V1"]["text"]

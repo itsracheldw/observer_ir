@@ -2,9 +2,9 @@
 
 All visits come from the live Observer export. The source field is kept for compatibility; every visit is "real".
 
-Transcripts: data/Tables/transcripts/<visit number>.csv, one file per visit (inside data/Tables, so git ignores them).
-Columns: Timestamp, Speaker, Transcript, Affect, Proficiency. The file name is the visit_occurrence id, so 123.csv
-belongs to visit V123. Each line is added to the visit's text as "Speaker: words", after the clinic notes, and the
+Transcripts: data/Tables/transcripts/<visit number>.xlsx (or .csv), one file per visit (inside data/Tables, so git
+ignores them). Columns: Timestamp, Speaker, Transcript, Affect, Proficiency; for .xlsx the first sheet is read. The file
+name is the visit_occurrence id, so 123.xlsx belongs to visit V123. Each line is added to the visit's text as "Speaker: words", after the clinic notes, and the
 Affect and Proficiency labels are kept as visit fields and as one searchable line. OBSERVER_TRANSCRIPTS=off leaves
 them out, to compare with and without; the data fingerprint covers exactly the files that were used.
 """
@@ -21,6 +21,7 @@ TABLES = ROOT / "data" / "Tables"
 GOLDEN = ROOT / "data" / "golden_set.jsonl"
 NOTE_ORDER = {"Progress Notes": 0, "Result Encounter Note": 1, "Patient Instructions": 2, "Addendum Note": 3}
 TRANSCRIPT_DIR = "transcripts"
+TRANSCRIPT_TYPES = (".xlsx", ".csv")  # when both exist for a visit, the .xlsx is used
 
 
 def transcripts_on():
@@ -29,15 +30,20 @@ def transcripts_on():
 
 
 def transcript_files(tables=TABLES):
-    """{visit id: path} for data/Tables/transcripts/<number>.csv, plus the names of files that are not a number."""
+    """{visit id: path} for data/Tables/transcripts/<number>.xlsx (or .csv), plus the names of files that are not a
+    number. Excel's temporary lock files (~$...) and hidden files are ignored."""
     folder = Path(tables) / TRANSCRIPT_DIR
     found, odd = {}, []
-    for p in sorted(folder.glob("*.csv")) if folder.is_dir() else []:
+    files = [p for p in folder.iterdir() if p.is_file()] if folder.is_dir() else []
+    for p in sorted(files, key=lambda p: (TRANSCRIPT_TYPES.index(p.suffix.lower()) if p.suffix.lower() in
+                                          TRANSCRIPT_TYPES else 9, p.name)):
+        if p.suffix.lower() not in TRANSCRIPT_TYPES or p.name.startswith(("~$", ".")):
+            continue
         stem = p.stem.strip()
-        if stem.isdigit():
-            found[str(int(stem))] = p
-        else:
+        if not stem.isdigit():
             odd.append(p.name)
+        elif str(int(stem)) not in found:  # .xlsx sorts first, so it wins over a .csv of the same visit
+            found[str(int(stem))] = p
     return found, odd
 
 
@@ -56,12 +62,38 @@ def _labels(value):
     return [x.strip() for x in re.split(r"[;\n]", clean(value)) if x.strip()]
 
 
+def _cell(value):
+    return "" if value is None else str(value)
+
+
+def transcript_rows(path):
+    """Rows of one transcript file as dicts with lower-case column names. For .xlsx: the first sheet, starting at the
+    first row that has a "Transcript" column (so a title row above the header is fine)."""
+    if Path(path).suffix.lower() == ".xlsx":
+        from openpyxl import load_workbook
+        wb = load_workbook(path, read_only=True, data_only=True)
+        try:
+            header = None
+            for values in wb.worksheets[0].iter_rows(values_only=True):
+                cells = [_cell(v).strip() for v in values]
+                if header is None:
+                    if "transcript" in [c.lower() for c in cells]:
+                        header = [c.lower() for c in cells]
+                    continue
+                if any(cells):
+                    yield dict(zip(header, cells))
+        finally:
+            wb.close()
+        return
+    import io
+    for row in csv.DictReader(io.StringIO(_open_text(path), newline="")):
+        yield {(k or "").strip().lower(): _cell(v) for k, v in row.items()}
+
+
 def read_transcript(path):
     """One transcript file -> {"text", "turns", "affect", "proficiency"}. Header names are matched case-insensitively."""
-    import io
     lines, affect, proficiency = [], [], []
-    for row in csv.DictReader(io.StringIO(_open_text(path), newline="")):
-        row = {(k or "").strip().lower(): v for k, v in row.items()}
+    for row in transcript_rows(path):
         said = " ".join(clean(row.get("transcript")).split())
         if said:
             lines.append(f"{clean(row.get('speaker')) or 'Speaker'}: {said}")

@@ -53,7 +53,7 @@ def main():
              f"{fp} (reported notes-only results: {EXPECTED_FINGERPRINT}){note}")
         line("OK" if n == EXPECTED_VISITS else "DIFFERS", "visits loaded", f"{n} (reported results: {EXPECTED_VISITS})")
         if not files and not odd:
-            line("OPTIONAL", "transcripts", "none in data/Tables/transcripts/ (add <visit number>.csv files to use them)")
+            line("OPTIONAL", "transcripts", "none in data/Tables/transcripts/ (add <visit number>.xlsx files to use them)")
         elif not transcripts_on():
             line("OK", "transcripts", f"{len(files)} files found but OBSERVER_TRANSCRIPTS=off, so they are not used")
         else:
@@ -65,9 +65,9 @@ def main():
                  f"{len(files)} files, {len(matched)} match a visit in visit_occurrence, {with_text} added to visits")
             if unmatched:
                 line("DIFFERS", "transcript files with no matching visit (skipped)",
-                     ", ".join(f"{v}.csv" for v in unmatched[:15]) + (" ..." if len(unmatched) > 15 else ""))
+                     ", ".join(files[v].name for v in unmatched[:15]) + (" ..." if len(unmatched) > 15 else ""))
         if odd:
-            line("DIFFERS", "transcript files not named <visit number>.csv (skipped)", ", ".join(odd[:10]))
+            line("DIFFERS", "transcript files not named <visit number>.xlsx (skipped)", ", ".join(odd[:10]))
     line("OK" if (ROOT / "data" / "golden_set.jsonl").exists() else "MISSING", "golden set data/golden_set.jsonl")
     try:
         importlib.import_module("sentence_transformers")

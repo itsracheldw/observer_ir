@@ -4,10 +4,10 @@
     python scripts/check_no_notes.py FILE ...   # checks these files instead
 
 Fails (exit code 1) when a file to commit
-  - is a data or record file: anything under data/Tables, *_per_example.csv, *_failures.csv, label_pool*,
-    label_disagreements*, results/silver/, logs/
+  - is a data or record file: anything under data/Tables, any .xlsx / .xls spreadsheet, *_per_example.csv,
+    *_failures.csv, label_pool*, label_disagreements*, results/silver/, logs/
   - contains 10 or more words in a row copied from a clinic note (data/Tables/note.csv) or a visit transcript
-    (data/Tables/transcripts/*.csv)
+    (data/Tables/transcripts/*.xlsx or *.csv)
 Warns (does not fail) about files that are normally regenerated and not committed: models/ltr.json,
 results/history.csv.
 Prints file names and counts only, never the matching text.
@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 NOTES = ROOT / "data" / "Tables" / "note.csv"
 N = 10  # words in a row that count as copied note text
 BLOCKED = [r"^data/Tables/", r"_per_example\.csv$", r"_failures\.csv$", r"(^|/)label_pool", r"(^|/)label_disagreements",
-           r"^results/silver/", r"^logs/", r"\.parquet$"]
+           r"^results/silver/", r"^logs/", r"\.parquet$", r"\.xlsx?$"]  # spreadsheets: transcripts or exports
 WARN = {"models/ltr.json": "the trained re-ranker; commit only if it was retrained on purpose",
         "results/history.csv": "appended by every harness run; normally not committed"}
 
