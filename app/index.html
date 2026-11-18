@@ -60,10 +60,10 @@ const EXAMPLES = ["Which patients have HTN?", "only women", "those over 60", "sh
 $("examples").innerHTML = EXAMPLES.map(e => `<button class="ghost" type="button">${esc(e)}</button>`).join("");
 $("examples").addEventListener("click", e => { if (e.target.tagName === "BUTTON") { $("q").value = e.target.textContent; $("f").requestSubmit(); } });
 
-fetch("/health").then(r => r.json()).then(h => {
+fetch("/health").then(async r => { const h = await r.json(); if (!r.ok) throw new Error(h.detail || r.statusText); return h; }).then(h => {
   const model = h.llm_status === "ok" ? "model " + h.llm : "no model (" + h.llm + ": " + h.llm_status + "); using rules and extractive answers";
   $("status").textContent = h.visits.real + " visits · retrieval " + h.system + " · " + model + " · data " + h.data;
-}).catch(() => { $("status").textContent = "Service not reachable."; });
+}).catch(err => { $("status").textContent = "Service not ready: " + (err && err.message ? err.message : "not reachable"); });
 
 function add(html, cls) { const d = document.createElement("div"); d.className = "msg " + (cls || ""); d.innerHTML = html; $("log").appendChild(d); d.scrollIntoView({block: "end"}); return d; }
 

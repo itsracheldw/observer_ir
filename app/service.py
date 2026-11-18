@@ -16,7 +16,9 @@ Endpoints
 
 Environment
     OBSERVER_SYSTEM          retrieval config from core.retrieval.SYSTEMS (default "observer_ltr", the learned
-                             re-ranker in models/ltr.json; falls back to "observer_sparse" if that file is missing)
+                             re-ranker in models/ltr.json, trained on this data with transcripts; if it is missing or
+                             was trained on other data, the service answers 503 with the reason instead of switching)
+    OBSERVER_TRANSCRIPTS     transcripts are required (data/Tables/transcripts/); "off" only for the notes-only comparison
     OBSERVER_LLM             agent model: "ollama:qwen2.5:7b" (default), "claude:haiku", "databricks:<endpoint>", or "none".
                              Models with tool calling drive the LangChain tool agent (core/lc_agent.py); others, or
                              OBSERVER_AGENT=rules, use the rule/JSON-plan agent (core/agent.py)
@@ -84,7 +86,11 @@ class ChatIn(BaseModel):
 
 def visits():
     if STATE["visits"] is None:
-        STATE["visits"] = {v["doc_id"]: v for v in load_visits()}
+        try:
+            STATE["visits"] = {v["doc_id"]: v for v in load_visits()}
+        except ValueError as e:  # e.g. the transcripts are missing: say so instead of running without them
+            log("startup_error", error=str(e)[:300])
+            raise HTTPException(503, str(e))
     return STATE["visits"]
 
 
@@ -95,9 +101,13 @@ def searcher(source="real"):
             raise HTTPException(404, f"no {source} visits in data/Tables")
         try:
             STATE["searchers"][source] = Searcher(corpus, SYSTEMS[STATE["system"]])
-        except (ImportError, OSError, ValueError) as e:  # trained ranker missing or stale, or a model can't load
+        except (ImportError, OSError, ValueError) as e:
+            if SYSTEMS[STATE["system"]].get("ltr") or isinstance(e, ValueError):
+                # the learned re-ranker is missing or was trained on other data: report it, never quietly swap systems
+                log("startup_error", system=STATE["system"], error=str(e)[:300])
+                raise HTTPException(503, f"{type(e).__name__}: {e}")
             log("fallback", what="retrieval", wanted=STATE["system"], used="observer_sparse", error=type(e).__name__)
-            STATE["system"] = "observer_sparse"
+            STATE["system"] = "observer_sparse"  # an embedding model that can't download: keyword search instead
             STATE["searchers"][source] = Searcher(corpus, SYSTEMS["observer_sparse"])
         log("startup", system=STATE["system"], visits=len(corpus), data=fingerprint())
     return STATE["searchers"][source]

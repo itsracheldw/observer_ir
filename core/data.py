@@ -6,8 +6,9 @@ Transcripts: data/Tables/transcripts/<visit number>.xlsx (or .csv), one file per
 ignores them). Columns: Timestamp, Speaker, Transcript, Affect, Proficiency; for .xlsx the first sheet with a
 Transcript column is read (in the Box files it is called "Annotations"). The file
 name is the visit_occurrence id, so 123.xlsx belongs to visit V123. Each line is added to the visit's text as "Speaker: words", after the clinic notes, and the
-Affect and Proficiency labels are kept as visit fields and as one searchable line. OBSERVER_TRANSCRIPTS=off leaves
-them out, to compare with and without; the data fingerprint covers exactly the files that were used.
+Affect and Proficiency labels are kept as visit fields and as one searchable line. The system runs with transcripts:
+loading stops with a clear message when data/Tables/transcripts/ has none. OBSERVER_TRANSCRIPTS=off leaves them out,
+only to reproduce the notes-only comparison; the data fingerprint covers exactly the files that were used.
 """
 import csv
 import html
@@ -22,6 +23,10 @@ TABLES = ROOT / "data" / "Tables"
 GOLDEN = ROOT / "data" / "golden_set.jsonl"
 NOTE_ORDER = {"Progress Notes": 0, "Result Encounter Note": 1, "Patient Instructions": 2, "Addendum Note": 3}
 TRANSCRIPT_DIR = "transcripts"
+
+
+class DataError(ValueError):
+    """The data on this machine is not what the system needs (for example, the transcripts are missing)."""
 TRANSCRIPT_TYPES = (".xlsx", ".csv")  # when both exist for a visit, the .xlsx is used
 
 
@@ -147,6 +152,9 @@ def load_visits(tables=TABLES):
         conds[r["visit_occurrence_id"]].append(r)
     for r in read_table(tables, "drug_exposure"):
         drugs[r["visit_occurrence_id"]].append(r)
+    if visits and transcripts_on() and not transcript_files(tables)[0]:
+        raise DataError("no visit transcripts in data/Tables/transcripts/: copy the <visit number>.xlsx files from the "
+                        "Box folder there (OBSERVER_TRANSCRIPTS=off only to reproduce the notes-only comparison)")
     talks = {vid: t for vid, t in load_transcripts(tables).items() if vid in visits}
 
     records = []
@@ -192,13 +200,14 @@ def load_jsonl(path=GOLDEN):
         return [json.loads(line) for line in f if line.strip()]
 
 
-def fingerprint(tables=TABLES):
+def fingerprint(tables=TABLES, transcripts=None):
     """Short hash of the data files (names, sizes, contents) so every run records exactly which data it used. Covers
-    the transcripts when they are used; without them it equals the earlier fingerprint (bc3b04e89390)."""
+    the transcripts when they are used (transcripts=None: as OBSERVER_TRANSCRIPTS says); fingerprint(transcripts=False)
+    is the notes tables alone, bc3b04e89390 for the export the reported results came from."""
     import hashlib
     h = hashlib.sha256()
     files = [(p.name, p) for p in sorted(Path(tables).glob("*.csv"))]
-    if transcripts_on():
+    if transcripts_on() if transcripts is None else transcripts:
         files += [(f"{TRANSCRIPT_DIR}/{p.name}", p) for _, p in sorted(transcript_files(tables)[0].items(),
                                                                     key=lambda x: int(x[0]))]
     for name, p in files:

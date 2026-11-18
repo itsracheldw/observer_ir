@@ -15,8 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-EXPECTED_FINGERPRINT = "bc3b04e89390"   # data/Tables used for the Milestone 4 results
-EXPECTED_VISITS = 94
+EXPECTED_FINGERPRINT = "bc3b04e89390"   # the notes tables (data/Tables/*.csv) used for the reported results
+EXPECTED_VISITS = 104                   # 94 with notes + 10 with only a transcript
 TABLES = ["visit_occurrence", "note", "condition_occurrence", "drug_exposure", "person", "measurement"]
 required_ok = True
 
@@ -43,31 +43,43 @@ def main():
     if missing:
         line("MISSING", "Observer tables in data/Tables", f"missing {', '.join(missing)} (copy the Box export here)")
     else:
-        from core.data import fingerprint, load_visits, read_table, transcript_files, transcripts_on
-        visits = load_visits()
-        fp, n = fingerprint(), len(visits)
+        from core.data import DataError, fingerprint, load_visits, read_table, transcript_files, transcripts_on
+        notes_fp = fingerprint(transcripts=False)
+        line("OK" if notes_fp == EXPECTED_FINGERPRINT else "DIFFERS", "notes tables fingerprint",
+             f"{notes_fp} (reported results: {EXPECTED_FINGERPRINT})")
         files, odd = transcript_files(tables)
-        used = transcripts_on() and bool(files)
-        note = " (includes the transcripts, so it differs from the notes-only results)" if used else ""
-        line("OK" if fp == EXPECTED_FINGERPRINT else "DIFFERS", "data fingerprint",
-             f"{fp} (reported notes-only results: {EXPECTED_FINGERPRINT}){note}")
-        line("OK" if n == EXPECTED_VISITS else "DIFFERS", "visits loaded", f"{n} (reported results: {EXPECTED_VISITS})")
-        if not files and not odd:
-            line("OPTIONAL", "transcripts", "none in data/Tables/transcripts/ (add <visit number>.xlsx files to use them)")
-        elif not transcripts_on():
-            line("OK", "transcripts", f"{len(files)} files found but OBSERVER_TRANSCRIPTS=off, so they are not used")
+        if not transcripts_on():
+            line("DIFFERS", "transcripts", "OBSERVER_TRANSCRIPTS=off: notes only, for the comparison table; the system "
+                 "runs with transcripts (clear it: set OBSERVER_TRANSCRIPTS=)")
+        elif not files:
+            line("MISSING", "transcripts in data/Tables/transcripts/", "copy the <visit number>.xlsx files from Box there")
         else:
             known = {r["id"] for r in read_table(tables, "visit_occurrence")}
-            matched = sorted((v for v in files if v in known), key=int)
             unmatched = sorted((v for v in files if v not in known), key=int)
-            with_text = sum(1 for v in visits if v.get("has_transcript"))
             line("OK" if not unmatched else "DIFFERS", "transcripts",
-                 f"{len(files)} files, {len(matched)} match a visit in visit_occurrence, {with_text} added to visits")
+                 f"{len(files)} files, {len(files) - len(unmatched)} match a visit in visit_occurrence")
             if unmatched:
                 line("DIFFERS", "transcript files with no matching visit (skipped)",
                      ", ".join(files[v].name for v in unmatched[:15]) + (" ..." if len(unmatched) > 15 else ""))
         if odd:
             line("DIFFERS", "transcript files not named <visit number>.xlsx (skipped)", ", ".join(odd[:10]))
+        try:
+            n = len(load_visits())
+            line("OK" if n == EXPECTED_VISITS else "DIFFERS", "visits loaded", f"{n} (reported results: {EXPECTED_VISITS})")
+        except DataError as e:
+            line("MISSING", "visits", str(e))
+        full_fp = fingerprint()
+        line("OK", "data fingerprint used by every run", f"{full_fp} (notes + transcripts; reports record it)")
+        model = ROOT / "models" / "ltr.json"
+        if not model.exists():
+            line("MISSING", "learned re-ranker models/ltr.json", "python eval/train_ranker.py --test")
+        else:
+            import json
+            trained_on = json.loads(model.read_text(encoding="utf-8")).get("data")
+            line("OK" if trained_on == full_fp or not transcripts_on() else "MISSING", "learned re-ranker matches the data",
+                 f"trained on {trained_on}" + ("" if trained_on == full_fp else
+                                               f", data here is {full_fp}: pull the retrained model or run "
+                                               "python eval/train_ranker.py --test"))
     line("OK" if (ROOT / "data" / "golden_set.jsonl").exists() else "MISSING", "golden set data/golden_set.jsonl")
     try:
         importlib.import_module("sentence_transformers")

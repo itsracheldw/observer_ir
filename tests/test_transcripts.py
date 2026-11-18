@@ -75,12 +75,19 @@ def add_transcripts(t):
     return tr
 
 
-def test_without_transcripts_nothing_changes(tables):
+def test_transcripts_are_required(tables, monkeypatch):
+    with pytest.raises(data.DataError, match="transcripts"):
+        data.load_visits(tables)  # no transcripts: stop and say so, never run on notes only by accident
+    monkeypatch.setenv("OBSERVER_TRANSCRIPTS", "off")  # only to reproduce the notes-only comparison
     visits = data.load_visits(tables)
     assert [v["doc_id"] for v in visits] == ["V1", "V2"] and not any(v["has_transcript"] for v in visits)
-    before = data.fingerprint(tables)
+
+
+def test_fingerprint_with_and_without_transcripts(tables):
+    notes_only = data.fingerprint(tables)
     add_transcripts(tables)
-    assert data.fingerprint(tables) != before  # the transcripts are part of the data used
+    assert data.fingerprint(tables, transcripts=False) == notes_only  # the notes tables alone are unchanged
+    assert data.fingerprint(tables) != notes_only  # the transcripts are part of the data used
 
 
 def test_transcripts_join_their_visits(tables):
@@ -143,3 +150,15 @@ def test_xlsx_transcript_sheet_need_not_be_first(tmp_path):
     wb.save(tmp_path / "7.xlsx")
     t = data.read_transcript(tmp_path / "7.xlsx")
     assert t["text"] == "Patient: The new inhaler helps." and t["affect"] == ["Responsiveness/Engagement"]
+
+
+def test_ranker_trained_on_other_data_is_refused(monkeypatch, tmp_path):
+    from core import retrieval
+    monkeypatch.setattr(data, "TABLES", tmp_path)
+    (tmp_path / "note.csv").write_text("id\n", encoding="utf-8")
+    current = data.fingerprint()
+    retrieval.check_ranker_data({"data": current}, "ltr.json")  # trained on this data: fine
+    with pytest.raises(retrieval.RankerMismatch, match="retrain"):
+        retrieval.check_ranker_data({"data": "bc3b04e89390"}, "ltr.json")  # e.g. the old notes-only model
+    monkeypatch.setenv("OBSERVER_TRANSCRIPTS", "off")
+    retrieval.check_ranker_data({"data": "bc3b04e89390"}, "ltr.json")  # notes-only comparison runs
