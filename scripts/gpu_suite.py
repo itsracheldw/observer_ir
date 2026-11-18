@@ -13,7 +13,8 @@ Steps (in order)
     retrieval   harness, dev and test: hand-set weights vs learned re-ranker
     bias        miss rate and false positives by sex and age
     cutoff      how many results to show (dynamic_k) with the learned re-ranker
-    embeddings  Qwen3-Embedding vs MiniLM (harness + chunk sweep); needs requirements-dense.txt
+    embeddings  Qwen3-Embedding vs MiniLM (harness, dev and test); needs requirements-dense.txt
+    embed_sweep optional, slow: chunk sizes and candidate counts for Qwen3-Embedding; not run unless named
     agent       full agent evaluation (all dev questions, all 25 conversation turns), default settings,
                 no model vs the main model vs the small model
     context     snippets vs full visits for the agent (context_eval)
@@ -53,8 +54,8 @@ def steps(model, small):
         ("embeddings", "Qwen3-Embedding vs MiniLM",
          [["eval/harness.py", "--systems", "minilm", "qwen3", "hybrid", "hybrid_qwen3", "observer", "observer_qwen3"],
           ["eval/harness.py", "--split", "test", "--systems", "minilm", "qwen3", "hybrid", "hybrid_qwen3", "observer",
-           "observer_qwen3"],
-          ["eval/chunk_sweep.py", "--dense", "qwen3"]]),
+           "observer_qwen3"]]),
+        ("embed_sweep", "chunk sizes for Qwen3-Embedding (optional, slow)", [["eval/chunk_sweep.py", "--dense", "qwen3"]]),
         ("agent", "full agent evaluation", [["eval/agent_eval.py", "--llm", "none", model, small]]),
         ("context", "snippets vs full visits", [["eval/context_eval.py", "--llm", model]]),
         ("expansion", "query expansion by the model", [["eval/expansion_eval.py", "--llm", model]]),
@@ -113,7 +114,8 @@ def main():
     p.add_argument("--only", nargs="+", help="run only these steps")
     p.add_argument("--skip", nargs="+", default=[], help="skip these steps")
     a = p.parse_args()
-    plan = [s for s in steps(a.model, a.small) if (not a.only or s[0] in a.only) and s[0] not in a.skip]
+    plan = [s for s in steps(a.model, a.small) if (s[0] in a.only if a.only else s[0] != "embed_sweep")
+            and s[0] not in a.skip]
     logdir = ROOT / "logs" / "gpu_suite"
     logdir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
