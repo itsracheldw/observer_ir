@@ -46,8 +46,9 @@ Read this first. It records everything decided so far, so a new session can cont
 ## Data facts
 
 - **Searchable visits:** 104 visits / 101 patients with transcripts (94 / 93 with notes; 10 have only a transcript).
-  Notes tables fingerprint `bc3b04e89390`; the full fingerprint (notes + transcripts) is what reports and
-  `models/ltr.json` record (`python scripts/check_setup.py`).
+  Notes tables fingerprint `bc3b04e89390`; full fingerprint (notes + transcripts) **`dfcb6abf7fd1`**, which reports
+  and `models/ltr.json` record (`python scripts/check_setup.py`). The retrained re-ranker (C = 0.3, 1,467 pairs, 247
+  relevant) was pushed by Trisha in commit 4e986ae.
 - **The system runs only with transcripts and the re-ranker retrained on them (user decision 2026-11-18).** No
   transcripts -> `core.data.DataError`; `models/ltr.json` trained on other data -> `core.retrieval.RankerMismatch`
   (checked where the real data is present); the service answers 503 with the reason, never a quiet fallback.
