@@ -17,6 +17,7 @@ are searchable). No synthetic data.
 |---|---|---|
 | Tool agent (LangChain) | `create_agent` with two tools, `search_visits` and `get_visit` (full visit); the model does its own query expansion over several searches; sex, age and year filters and paging come from rules applied to the researcher's words (small local models invented filters); per-session memory, trimmed to ~6,000 tokens; tool and model call limits | `core/lc_agent.py` |
 | Model backends | `ollama:qwen2.5:7b` (default, local), `claude:haiku`, `databricks:<endpoint>`, `openai:<model>`; remote ones only with `OBSERVER_ALLOW_REMOTE_LLM=1`; spending cap | `core/lc_agent.py`, `core/llm.py` |
+| Visit transcripts | `data/Tables/transcripts/<visit number>.csv` (Timestamp, Speaker, Transcript, Affect, Proficiency) are added to their visit as "Speaker: words" after the notes, with the Affect and Proficiency labels; questions in a transcript don't count as mentions; `OBSERVER_TRANSCRIPTS=off` leaves them out | `core/data.py`, `core/clinical.py` |
 | Rule agent (fallback) | Used when no model is available or the model has no tool calling (e.g. gemma2): rule planning, extractive answers | `core/agent.py` |
 | Retrieval | BM25 + TF-IDF (+ MiniLM / bge / e5 / Qwen3 embeddings), chunk-score aggregation, rank fusion, context reranking, learned re-ranker, cross-encoder, score cutoff | `core/retrieval.py`, `core/ltr.py`, `core/clinical.py` |
 | Guardrails | identity requests refused before the model; citations must be visits a tool returned; identifiers redacted in every answer, snippet and tool result; scope warnings | `core/generate.py`, `core/clinical.py` |
@@ -220,6 +221,7 @@ Retrieval is deterministic (dev/test split by seed 5980); model calls use temper
 | `OBSERVER_AGENT` | `tools` (`rules` forces the rule agent) | environment |
 | `OBSERVER_AGENT_CONTEXT` | `default` (`short`, or `fast` for CPU-only laptops) | environment |
 | `OBSERVER_SYSTEM` | `observer_ltr` (falls back to `observer_sparse` if `models/ltr.json` is missing) | environment |
+| `OBSERVER_TRANSCRIPTS` | `on` when `data/Tables/transcripts/` has files (`off` for notes only) | environment |
 | Agent limits | 8 tool calls and 10 model calls per turn, ~6,000 tokens of history, 8 visits per search page | `core/lc_agent.py` |
 | Retrieval | 512-word chunks, best chunk, RRF k = 60, context rerank over the top 50, cutoff 85% of top score in the agent | `core/retrieval.py`, `core/agent.py` |
 
@@ -231,8 +233,11 @@ Retrieval is deterministic (dev/test split by seed 5980); model calls use temper
 - The tool agent's quality depends on the model; small models may skip searches or misread follow-ups (guardrails
   and fallbacks contain the damage, and the page shows which searches ran).
 - Single-user, local service without authentication; conversations live in memory.
+- Transcripts: the labels come from structured fields, so they can't show what transcripts add for concepts that are
+  only discussed aloud; questions are skipped, but a "no" answering a question isn't read as a denial.
 
 ## Data use
 
-`data/Tables`, logs, per-query outputs, failure sheets, labeling sheets and silver judgments are excluded from git. The
+`data/Tables` (including `data/Tables/transcripts/`), logs, per-query outputs, failure sheets, labeling sheets and silver
+judgments are excluded from git. The
 Docker image never contains the data. Records go to a remote model only with `OBSERVER_ALLOW_REMOTE_LLM=1`.

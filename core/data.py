@@ -1,10 +1,18 @@
-"""Load the Observer OMOP tables into one record per visit.
+"""Load the Observer OMOP tables, and the visit transcripts if present, into one record per visit.
 
 All visits come from the live Observer export. The source field is kept for compatibility; every visit is "real".
+
+Transcripts: data/Tables/transcripts/<visit number>.csv, one file per visit (inside data/Tables, so git ignores them).
+Columns: Timestamp, Speaker, Transcript, Affect, Proficiency. The file name is the visit_occurrence id, so 123.csv
+belongs to visit V123. Each line is added to the visit's text as "Speaker: words", after the clinic notes, and the
+Affect and Proficiency labels are kept as visit fields and as one searchable line. OBSERVER_TRANSCRIPTS=off leaves
+them out, to compare with and without; the data fingerprint covers exactly the files that were used.
 """
 import csv
 import html
 import json
+import os
+import re
 from collections import defaultdict
 from pathlib import Path
 
@@ -12,6 +20,63 @@ ROOT = Path(__file__).resolve().parent.parent
 TABLES = ROOT / "data" / "Tables"
 GOLDEN = ROOT / "data" / "golden_set.jsonl"
 NOTE_ORDER = {"Progress Notes": 0, "Result Encounter Note": 1, "Patient Instructions": 2, "Addendum Note": 3}
+TRANSCRIPT_DIR = "transcripts"
+
+
+def transcripts_on():
+    """Transcripts are used unless OBSERVER_TRANSCRIPTS is off (off / 0 / no / false)."""
+    return os.getenv("OBSERVER_TRANSCRIPTS", "on").strip().lower() not in ("off", "0", "no", "false")
+
+
+def transcript_files(tables=TABLES):
+    """{visit id: path} for data/Tables/transcripts/<number>.csv, plus the names of files that are not a number."""
+    folder = Path(tables) / TRANSCRIPT_DIR
+    found, odd = {}, []
+    for p in sorted(folder.glob("*.csv")) if folder.is_dir() else []:
+        stem = p.stem.strip()
+        if stem.isdigit():
+            found[str(int(stem))] = p
+        else:
+            odd.append(p.name)
+    return found, odd
+
+
+def _open_text(path):
+    """Spreadsheet exports come as UTF-8 (with or without a byte-order mark) or Windows-1252."""
+    raw = Path(path).read_bytes()
+    for enc in ("utf-8-sig", "cp1252"):
+        try:
+            return raw.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("utf-8", errors="replace")
+
+
+def _labels(value):
+    return [x.strip() for x in re.split(r"[;\n]", clean(value)) if x.strip()]
+
+
+def read_transcript(path):
+    """One transcript file -> {"text", "turns", "affect", "proficiency"}. Header names are matched case-insensitively."""
+    import io
+    lines, affect, proficiency = [], [], []
+    for row in csv.DictReader(io.StringIO(_open_text(path), newline="")):
+        row = {(k or "").strip().lower(): v for k, v in row.items()}
+        said = " ".join(clean(row.get("transcript")).split())
+        if said:
+            lines.append(f"{clean(row.get('speaker')) or 'Speaker'}: {said}")
+        affect += [x for x in _labels(row.get("affect")) if x not in affect]
+        proficiency += [x for x in _labels(row.get("proficiency")) if x not in proficiency]
+    return {"text": "\n".join(lines), "turns": len(lines), "affect": affect, "proficiency": proficiency}
+
+
+def load_transcripts(tables=TABLES):
+    """{visit id: transcript} for every numbered transcript file (empty when the folder is missing or turned off)."""
+    if not transcripts_on():
+        return {}
+    files, _ = transcript_files(tables)
+    out = {vid: read_transcript(p) for vid, p in files.items()}
+    return {vid: t for vid, t in out.items() if t["turns"]}
 
 
 def read_table(tables, name):
@@ -29,8 +94,9 @@ def clean(value):
 
 
 def load_visits(tables=TABLES):
-    """One record per visit: notes (progress notes first, HTML decoded), diagnoses (primary first), ICD codes,
-    medications, and patient demographics. Visits with neither a note nor a diagnosis are skipped."""
+    """One record per visit: notes (progress notes first, HTML decoded), the transcript if there is one, diagnoses
+    (primary first), ICD codes, medications, and patient demographics. Visits with no note, diagnosis or transcript are
+    skipped; a transcript whose visit is not in visit_occurrence is skipped too (it has no date or patient)."""
     visits = {r["id"]: r for r in read_table(tables, "visit_occurrence")}
     persons = {r["id"]: r for r in read_table(tables, "person")}
     notes, conds, drugs = defaultdict(list), defaultdict(list), defaultdict(list)
@@ -40,9 +106,10 @@ def load_visits(tables=TABLES):
         conds[r["visit_occurrence_id"]].append(r)
     for r in read_table(tables, "drug_exposure"):
         drugs[r["visit_occurrence_id"]].append(r)
+    talks = {vid: t for vid, t in load_transcripts(tables).items() if vid in visits}
 
     records = []
-    for vid in sorted(set(notes) | set(conds), key=int):
+    for vid in sorted(set(notes) | set(conds) | set(talks), key=int):
         visit = visits.get(vid, {})
         pid = clean(visit.get("person_id")) or next((n["person_id"] for n in notes[vid]), "")
         person = persons.get(pid, {})
@@ -58,12 +125,25 @@ def load_visits(tables=TABLES):
             "diagnosis": "; ".join(clean(c["condition_source_value"]) for c in vconds if clean(c["condition_source_value"])),
             "icd_code": "; ".join(clean(c["concept_code"]) for c in vconds if clean(c["concept_code"])),
             "medications": "; ".join(clean(d["description"]) for d in drugs[vid] if clean(d["description"])),
-            "text": "\n\n".join(f"[{n['note_type']}] {html.unescape(n['note_text']).strip()}" for n in vnotes if clean(n["note_text"])),
+            "text": "\n\n".join([f"[{n['note_type']}] {html.unescape(n['note_text']).strip()}" for n in vnotes
+                                  if clean(n["note_text"])] + transcript_block(talks.get(vid))),
+            "has_transcript": vid in talks,
+            "affect": "; ".join(talks[vid]["affect"]) if vid in talks else "",
+            "proficiency": "; ".join(talks[vid]["proficiency"]) if vid in talks else "",
             "sex": clean(person.get("gender_source_value")) or "unknown",
             "race": clean(person.get("race_source_value")) or "unknown",
             "age": int(date[:4]) - int(birth) if date[:4].isdigit() and birth.isdigit() else None,
         })
     return records
+
+
+def transcript_block(t):
+    """The transcript as text blocks to add after the notes: the conversation, then its labels (searchable)."""
+    if not t:
+        return []
+    labels = "; ".join(x for x in (f"affect: {', '.join(t['affect'])}" if t["affect"] else "",
+                                   f"proficiency: {', '.join(t['proficiency'])}" if t["proficiency"] else "") if x)
+    return [f"[Transcript]\n{t['text']}"] + ([f"[Transcript labels] {labels}"] if labels else [])
 
 
 def load_jsonl(path=GOLDEN):
@@ -72,11 +152,16 @@ def load_jsonl(path=GOLDEN):
 
 
 def fingerprint(tables=TABLES):
-    """Short hash of the data files (names, sizes, contents) so every run records exactly which data it used."""
+    """Short hash of the data files (names, sizes, contents) so every run records exactly which data it used. Covers
+    the transcripts when they are used; without them it equals the earlier fingerprint (bc3b04e89390)."""
     import hashlib
     h = hashlib.sha256()
-    for p in sorted(Path(tables).glob("*.csv")):
-        h.update(p.name.encode())
+    files = [(p.name, p) for p in sorted(Path(tables).glob("*.csv"))]
+    if transcripts_on():
+        files += [(f"{TRANSCRIPT_DIR}/{p.name}", p) for _, p in sorted(transcript_files(tables)[0].items(),
+                                                                    key=lambda x: int(x[0]))]
+    for name, p in files:
+        h.update(name.encode())
         with open(p, "rb") as f:
             for block in iter(lambda: f.read(1 << 20), b""):
                 h.update(block)

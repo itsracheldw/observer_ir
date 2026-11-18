@@ -154,11 +154,23 @@ def find_mention(seg, groups, words):
     return found[0] if all(found) else None
 
 
+TRANSCRIPT_MARK = "\n\n[Transcript]\n"
+
+
+def _transcript_segments(text):
+    """Clauses of a conversation. Questions ("any chest pain?") end their own clause so they can be skipped."""
+    return [s for s in re.split(r"(?<=\?)|[.;\n]", text.lower()) if s and s.strip()]
+
+
 def classify_mentions(visit, query):
-    """Count how the query's concepts are mentioned in a visit: affirmed, negated, family, historical."""
+    """Count how the query's concepts are mentioned in a visit: affirmed, negated, family, historical.
+    In a transcript, a question is neither: "do you have chest pain?" says nothing about the patient yet."""
     groups, words = query_concepts(query)
     counts = {"affirmed": 0, "negated": 0, "family": 0, "historical": 0}
-    for seg in _segments(visit["diagnosis"] + " ; " + visit["text"]):
+    notes, _, talk = ("\n\n" + visit["text"]).partition(TRANSCRIPT_MARK)  # also when there are no notes
+    segs = _segments(visit["diagnosis"] + " ; " + notes)
+    segs += [s for s in _transcript_segments(talk) if not s.rstrip().endswith("?")]
+    for seg in segs:
         m = find_mention(seg, groups, words)
         if not m:
             continue
