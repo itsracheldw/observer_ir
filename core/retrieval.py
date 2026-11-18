@@ -176,11 +176,22 @@ def _load(kind, name):
     return _LOADED[(kind, name)]
 
 
+_EMBEDDED = {}  # (model, hash of the chunk texts) -> embeddings, so systems sharing chunks embed them once per process
+EMBED_MAX_TOKENS = 1024  # longer inputs are cut: a 512-word chunk + header fits; whole visits would be very slow
+
+
 class _Dense:
     def __init__(self, chunks, key):
+        import hashlib
         self.name, self.q_prefix, p_prefix = DENSE_MODELS[key]
         self.model = _load("dense", self.name)
-        self.emb = self.model.encode([p_prefix + c["text"] for c in chunks], normalize_embeddings=True, batch_size=32)
+        if getattr(self.model, "max_seq_length", None) and self.model.max_seq_length > EMBED_MAX_TOKENS:
+            self.model.max_seq_length = EMBED_MAX_TOKENS
+        texts = [p_prefix + c["text"] for c in chunks]
+        cache_key = (id(self.model), hashlib.sha1("\x00".join(texts).encode("utf-8")).hexdigest())
+        if cache_key not in _EMBEDDED:
+            _EMBEDDED[cache_key] = self.model.encode(texts, normalize_embeddings=True, batch_size=16)
+        self.emb = _EMBEDDED[cache_key]
 
     def scores(self, query):
         return self.emb @ self.model.encode([self.q_prefix + query], normalize_embeddings=True)[0]
@@ -213,19 +224,30 @@ def check_ranker_data(spec, path, corpus=None):
     weights would not fit. It matches when the data files are identical (spec["data"]) or when the loaded records are
     (spec["content"], which ignores line endings and unused files). Checked only where the Observer data is present
     and transcripts are on, so the notes-only comparison and tests on small invented corpora still run."""
-    from core.data import TABLES, content_fingerprint, fingerprint, transcripts_on
+    from core.data import TABLES, fingerprint, transcripts_on
     if not transcripts_on() or not (TABLES / "note.csv").exists() or not spec.get("data"):
         return
     current = fingerprint(TABLES)
     if spec["data"] == current:
         return
-    if spec.get("content") and corpus is not None and spec["content"] == content_fingerprint(corpus):
+    here = _real_records_fingerprint(current, TABLES)  # the data on this machine, whatever corpus this Searcher was given
+    if spec.get("content") and spec["content"] == here:
         return
     raise RankerMismatch(f"{Path(path).name} was trained on data {spec['data']}"
                          + (f" (records {spec['content']})" if spec.get("content") else "")
-                         + f", but the data here is {current}"
-                         + (f" (records {content_fingerprint(corpus)})" if corpus is not None else "")
+                         + f", but the data here is {current} (records {here})"
                          + ". Pull the retrained models/ltr.json, or retrain it: python eval/train_ranker.py --test")
+
+
+_RECORDS = {}
+
+
+def _real_records_fingerprint(file_fp, tables):
+    """Records fingerprint of data/Tables, computed once per data version (loading all visits takes a few seconds)."""
+    if file_fp not in _RECORDS:
+        from core.data import content_fingerprint, load_visits
+        _RECORDS[file_fp] = content_fingerprint(load_visits(tables))
+    return _RECORDS[file_fp]
 
 
 class Searcher:
