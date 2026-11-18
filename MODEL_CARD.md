@@ -34,19 +34,25 @@ rest are off-the-shelf models or rules.
 | BM25 baseline | 0.491 | 0.373 |
 | observer_sparse (synonyms + hand-set context weights) | 0.617 | 0.368 |
 | observer_mean (128-word chunks, average chunk score) | 0.689 | 0.500 |
-| observer_ltr (learned re-ranker; dev is leave-one-query-out) | 0.715 | 0.591 |
+| observer_ltr (learned re-ranker; dev is leave-one-query-out), notes only | 0.715 | 0.591 |
+| **observer_ltr retrained with transcripts (default)** | **0.744** | **0.627** |
+| observer_qwen3 (BM25 + Qwen3-Embedding, synonyms, context weights) | 0.725 | 0.444 |
+| observer (BM25 + MiniLM, the same otherwise) | 0.646 | 0.399 |
 
 Labels: a visit is relevant when its diagnosis codes, medication orders, other orders or blood pressure show the
-concept (rules in `eval/structured_labels.py`, the same method as earlier versions). Agent: the rule agent passes 25/25
-scripted conversation turns; tool-agent quality with Qwen / Claude is measured with `eval/agent_eval.py` on a laptop.
+concept (rules in `eval/structured_labels.py`, the same method as earlier versions). Agent (GPU run, Qwen 2.5 7B): 23/25
+scripted conversation turns (rule agent 25/25), 8 of 55 turns fell back to quoted passages because the answer lacked
+citations, chat turn p50 16.8 s; Qwen 2.5 3B: 23/25 with 27 fallbacks. Hand-written synonyms beat Qwen-written searches
+(0.636 vs 0.571 dev nDCG@10). Qwen3-Embedding replaces MiniLM. Details: README, Milestone 4 results.
 
 ## Known limitations
 
 - Labels come from diagnosis codes and orders; the re-ranker's largest weight is "concept in the diagnosis list", so
   part of its gain is learning to imitate the labels. A hand-labeled sample is needed to measure the real gain.
 - 11 questions that only the note can answer are unlabeled and excluded until hand-labeled.
-- 94 searchable visits, 8 held-out test queries: small differences are noise.
-- The agent's behaviour depends on the model; small local models may skip searches or misread follow-ups.
+- 104 searchable visits (with transcripts), 8 held-out test queries: small differences are noise.
+- The agent's behaviour depends on the model: Qwen 7B answered without citations in 8 of 55 turns (the guardrail
+  used quoted passages instead); 3B did so in 27. Filters are set by rules because 3B invented them.
 - Rule-based mention context misses negation written after the term.
 - Relevant visits of women (miss rate 0.63 vs 0.58 for men) and of 50-69-year-olds (0.64) are missed slightly more
   often; false positives roughly track each group's share of visits.

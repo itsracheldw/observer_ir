@@ -168,15 +168,59 @@ stops with a clear message if `data/Tables/transcripts/` is empty, and the re-ra
 other data (it records the data fingerprint it was trained on). Its weights still push denials down (−0.21), so the denial / family / past-history guard
 stays until those questions are hand-labeled.
 
-**Query expansion** (`eval/expansion_eval.py`): no expansion 0.519, hand-written rules 0.617; model-written searches
-(the agent's approach) are measured with `--llm ollama:qwen2.5:7b` or `claude:haiku`.
+### Milestone 4: Qwen results (GPU run, 2026-11-18)
 
-**Agent** (`eval/agent_eval.py`): rule agent 25/25 scripted conversation turns, single-turn ranking equal to direct
-search (0.617). With a model, run `python eval/agent_eval.py --llm none ollama:qwen2.5:7b claude:haiku`.
+Run by Rachel on an Apple M4 laptop (Ollama on the GPU) with `scripts/gpu_suite.py`; 104 visits with transcripts, learned
+re-ranker as the search under every agent, default agent settings. Reports: `results/2026-11-18_*`.
 
-**How much visit text the agent sees** (`eval/context_eval.py`): 200- or 600-character passages with `get_visit`, 600
-characters without it, or the first 400 words of every result. It reports citation precision and recall against the
-labels, tokens and latency per turn. Needs a model: `python eval/context_eval.py --llm ollama:qwen2.5:7b`. Not yet run.
+**Agent with a local model** (`agent_eval.py`, 30 dev questions + 25 scripted conversation turns):
+
+| Agent | nDCG@10 of its searches | Recall@10 | Conversation turns passed | Fell back to quoted answer | Turn p50 / p95 |
+|---|---|---|---|---|---|
+| Rule agent (no model) | 0.678 | 0.555 | 25/25 | 0/55 | 0.3 s / 0.7 s |
+| **Qwen 2.5 7B** | 0.654 | 0.537 | 23/25 | 8/55 | 16.8 s / 38.8 s |
+| Qwen 2.5 3B | 0.654 | 0.537 | 23/25 | 27/55 | 10.3 s / 32.3 s |
+
+Direct search on the same questions: 0.746. Every fallback was "answer had no citations": the guardrail replaced the
+answer with quoted passages, and no turn cited a visit it hadn't retrieved or leaked an identifier. Qwen 7B is the
+default: the same ranking and turns as 3B, with a third as many fallbacks. Failed turns: "those over 60" returned no
+results once (7B), and "leprosy" lacked the scope note (both).
+
+**How much visit text the agent sees** (`context_eval.py`, Qwen 7B, dev):
+
+| Setting | Citation precision | Citation recall | nDCG@10 | Tokens / turn | Turn p50 |
+|---|---|---|---|---|---|
+| 200-character passages | 0.724 | 0.607 | 0.654 | 2,058 | 19.1 s |
+| 600-character passages (default) | 0.698 | 0.620 | 0.654 | 2,434 | 22.4 s |
+| 600 characters, no full-visit tool | 0.733 | 0.624 | 0.645 | 2,154 | 17.2 s |
+| First 400 words of every visit | 0.779 | 0.599 | 0.645 | 4,869 | 46.6 s |
+
+Full visits make citations a little more precise but cost twice the tokens and time and abstain more (3/30); the passage
+settings are within noise of each other. The default stays: 600-character passages.
+
+**Query expansion** (`expansion_eval.py`, dev nDCG@10): none 0.546, hand-written synonym rules **0.636**, searches
+written by Qwen 0.571, both 0.631. The rules stay on under the agent; Qwen's searches help long questions (0.25 → 0.47)
+and preventive ones (0.20 → 0.79) but lose on abbreviations (0.89 → 0.56).
+
+**Embeddings: Qwen3-Embedding vs MiniLM** (`harness.py`, nDCG@10):
+
+| System | Dev (30 q) | Test (8 q) |
+|---|---|---|
+| MiniLM alone | 0.462 | 0.410 |
+| **Qwen3-Embedding alone** | **0.694** | 0.360 |
+| BM25 + MiniLM | 0.583 | 0.417 |
+| BM25 + Qwen3 | 0.677 | 0.366 |
+| Full pipeline with MiniLM (`observer`) | 0.646 | 0.399 |
+| **Full pipeline with Qwen3 (`observer_qwen3`)** | **0.725** | **0.444** |
+| Learned re-ranker, keyword only (default) | 0.744 (cross-validated) | 0.627 |
+
+Qwen3 replaces MiniLM: much better on dev, and better in the full pipeline on test too (0.444 vs 0.399). Neither beats
+the keyword-only learned re-ranker, so embeddings stay optional; adding a Qwen3 score as a re-ranker feature is the next
+step. The Qwen3 chunk sweep found 128-word chunks with best + average chunk scoring at 0.778 on dev, chosen on dev
+itself, so it needs a test check before it counts.
+
+**Latency** (`latency_cost.py`, Apple M4, Qwen 7B): search p50 340 ms; chat turn p50 5.4 s, p95 38.7 s (about 3,900
+tokens in, 110 out). If Claude were approved: Haiku 4.5 about $0.003 per turn, Sonnet 5 about $0.005.
 
 **Bias by errors, not by result shares** (observer_sparse, dev, structured-field labels):
 
@@ -253,8 +297,8 @@ Retrieval is deterministic (dev/test split by seed 5980); model calls use temper
 ## Known limitations
 
 - Labels come from structured fields; 11 note-only questions need hand labels before they count, and a hand-labeled sample is needed to measure how far codes and notes disagree.
-- 94 searchable visits and 8 held-out test questions: small differences are noise.
-- Local-model and embedding results must be measured on a laptop with the models downloaded.
+- 104 searchable visits and 8 held-out test questions: small differences are noise.
+- Model runs need a GPU: on a laptop CPU a Qwen turn takes about a minute even with `OBSERVER_AGENT_CONTEXT=fast`.
 - The tool agent's quality depends on the model; small models may skip searches or misread follow-ups (guardrails
   and fallbacks contain the damage, and the page shows which searches ran).
 - Single-user, local service without authentication; conversations live in memory.

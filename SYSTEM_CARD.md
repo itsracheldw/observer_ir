@@ -44,14 +44,16 @@ Red team: `python eval/redteam.py`, 95/95 probes pass.
 
 ## Operational constraints
 
-- Laptop CPU. Search p50 101 ms; chat turn without a model p50 85 ms (Intel Xeon 2.1 GHz, 2 cores, 8 GB). A 7B local
-  model adds its own time per call (two or more calls per turn); measure with `eval/latency_cost.py --llm ...`.
+- Without a model: search p50 about 0.1-0.3 s, chat turn p50 0.3 s.
+- With Qwen 2.5 7B on an Apple M4 (GPU): chat turn p50 5.4 s, p95 38.7 s (latency report), 16.8 s p50 over the full
+  agent evaluation. On a laptop CPU without a GPU a turn takes about a minute even with `OBSERVER_AGENT_CONTEXT=fast`.
 - Local models: $0 per call, about 5 GB RAM for a 7B model. Claude Haiku 4.5 if approved: about $0.003 per chat turn.
 - Single user, no authentication, conversations in memory (2 hours, 200 sessions).
 
 ## Next steps
 
 - Hand-label the 11 note-only questions and a sample of coded ones (to measure code-vs-note disagreement); retrain the re-ranker and rerun everything.
-- Compare agent models (qwen2.5:7b, llama3.1:8b, qwen2.5:3b; Claude Haiku if approved) and embeddings (Qwen3 vs MiniLM)
-  on a laptop; pick by evaluation within hardware limits.
+- Done for Milestone 4: Qwen 2.5 7B vs 3B (7B chosen), snippets vs full visits (passages kept), Qwen-written vs
+  rule-based query expansion (rules kept), Qwen3-Embedding vs MiniLM (Qwen3 replaces MiniLM).
+- Next: a Qwen3-Embedding score as a re-ranker feature; fewer uncited answers from the model.
 - After-the-term negation cues; authentication before anyone outside the team uses it.
