@@ -1,8 +1,8 @@
 # GPU testing guide (for Rachel)
 
-Trisha's laptop has no usable GPU, so the language-model tests either didn't finish or ran only on a small subset.
-This guide runs the full set on a machine with a GPU and sends the results back to Trisha's repository
-(`trishar01/observer_ir`, branch `claude-updates`).
+Trisha's laptop has no usable GPU, so the Qwen tests either didn't finish or ran only on a small subset. This guide
+runs the Qwen evaluations that Milestone 4 still needs, on a machine with a GPU, and sends the reports back to
+Trisha's repository (`trishar01/observer_ir`, branch `claude-updates`). The same steps are in the PDF guide.
 
 **What you do:** set up once (about 30 minutes), start one command, let it run (a few hours), run a privacy check,
 then push the reports straight to `claude-updates`. You're already a collaborator, so you have write access.
@@ -15,8 +15,10 @@ then push the reports straight to `claude-updates`. You're already a collaborato
 |---|---|
 | Write access to `trishar01/observer_ir` | done: you're a collaborator |
 | The Observer export (`data/Tables`) | the same files from the Penn Box folder; they stay on your machine and are never committed |
+| The visit transcripts | the per-visit `<visit number>.xlsx` workbooks from Box; **required** |
+| Trisha's retrained re-ranker on GitHub | Trisha pushes `models/ltr.json` first; step 4 confirms it ("learned re-ranker matches the data") |
 | A GPU Ollama can use | an NVIDIA card on Windows or Linux, or an Apple Silicon Mac (M1–M4) |
-| Python 3.11 or newer, Git | `python --version`, `git --version` |
+| Python 3.11 or newer, Git | `python --version`, `git --version` (Mac: see step 2) |
 | About 15 GB of free disk | language models (7.5 GB), embedding models (1.5 GB), Python packages |
 | Plugged in, sleep turned off | the agent steps take hours |
 
@@ -57,19 +59,25 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 pip install -r requirements.txt -r requirements-dense.txt
 ```
 
-**Mac:**
+**Mac:** the built-in `python3` is often too old, so install Python 3.12 and the GitHub tool with Homebrew
+(https://brew.sh) first:
 ```bash
-python3 -m venv .venv
+brew install python@3.12 gh
+python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt -r requirements-dense.txt
 ```
+
+In every new terminal window, `cd` into `observer_ir_trisha` and activate the environment again first.
 
 `requirements-dense.txt` adds the embedding models (Qwen3-Embedding and MiniLM). They download from Hugging Face the
 first time a test uses them.
 
 ## 3. Ollama and the models
 
-1. Install Ollama from https://ollama.com/download. On Windows and Mac it then runs in the background.
+1. Install Ollama from https://ollama.com/download: on a Mac, open the download, drag **Ollama** into Applications,
+   and open it once (a llama icon appears in the menu bar). On Windows, run the installer. It then runs in the
+   background; check with `ollama --version`.
 2. Download the two models:
    ```bash
    ollama pull qwen2.5:7b
@@ -101,20 +109,24 @@ If the re-ranker line says MISSING ("trained on … data here is …"), your tra
 `models/ltr.json` unless she asks. If the notes fingerprint differs, your export isn't the one her results came from:
 note it and run anyway.
 
-## 5. Run everything (one command)
+## 5. Run the Qwen evaluations (one command)
 
+**Windows:**
 ```bash
-python scripts/gpu_suite.py
+python scripts/gpu_suite.py --only setup embeddings agent context expansion latency
 ```
 
-It runs these steps in order and prints progress:
+**Mac** (`caffeinate` keeps it awake):
+```bash
+caffeinate -i python scripts/gpu_suite.py --only setup embeddings agent context expansion latency
+```
+
+It runs these steps in order and prints progress. Trisha runs the other steps (red team, retrieval, bias), which
+don't need a GPU, on her laptop.
 
 | Step | What it measures | Rough time on a GPU |
 |---|---|---|
-| setup, tests, labels | data, packages, unit tests, answer key | 2 min |
-| redteam | 95 safety probes on the default system (learned re-ranker) | 2–5 min |
-| retrieval | hand-set weights vs learned re-ranker, dev and test | 2 min |
-| bias, cutoff | errors by sex and age; how many results to show | 2 min |
+| setup | data, transcripts, re-ranker, packages, model | 1 min |
 | embeddings | **Qwen3-Embedding vs MiniLM** (search quality, chunk sweep) | 10–40 min (first download) |
 | agent | **full agent evaluation** (30 questions, 25 conversation turns): no model, Qwen 7B, Qwen 3B | 30–120 min |
 | context | snippets vs full visits for the agent (4 settings) | 30–120 min |
@@ -122,12 +134,7 @@ It runs these steps in order and prints progress:
 | latency | time per search and per chat turn with the model | 10–30 min |
 
 The times are guesses; they depend on the GPU. If you need to stop, press **Ctrl+C**. The summary keeps the steps
-that finished. You can rerun only some steps later:
-
-```bash
-python scripts/gpu_suite.py --only agent context
-python scripts/gpu_suite.py --skip embeddings
-```
+that finished. You can rerun a single step later, for example `--only context`.
 
 When it finishes, it prints the name of a summary report, `results/<date>_gpu_suite.md`. That report lists each
 step's status and time, the GPU it used, and the report files each step wrote.
@@ -155,10 +162,10 @@ python scripts/check_no_notes.py
 ```
 
 It must end with **"OK, safe to commit."** It blocks:
-- data files
+- data files and any spreadsheet (`.xlsx`, `.xls`)
 - per-example CSVs, failure sheets and label sheets
 - logs
-- any report containing 10 or more words copied from a note
+- any report containing 10 or more words copied from a note or a transcript
 
 Then commit and push straight to Trisha's branch:
 
@@ -171,12 +178,12 @@ git push origin claude-updates
 - `git pull --rebase` first picks up anything Trisha pushed while your tests ran and puts your commit on top (no
   editor opens). Your reports are new files, so there's
   nothing to merge by hand.
-- The first push asks you to sign in to GitHub; a browser window opens on Windows and Mac.
+- Signing in to push: on Windows the first push opens a browser window. On a Mac, run `gh auth login` once before
+  pushing (GitHub.com → HTTPS → Yes → Login with a web browser), then `gh auth setup-git`.
 
 ## 7. Tell Trisha
 
-Send her the summary table from `results/<date>_gpu_suite.md`, which GPU you used and, if it differed, your data
-fingerprint. The reports are already on her branch.
+Tell Trisha the reports are pushed. Everything she needs is in them; the summary is `results/<date>_gpu_suite.md`.
 
 ## 8. Later updates
 
@@ -205,5 +212,5 @@ Then repeat steps 6–7.
 | The embeddings step fails with an import error | `pip install -r requirements-dense.txt` (needs `transformers` 4.51 or newer) |
 | The agent step shows many "(fallback)" lines | That's a measurement, not a crash: the model's answer failed a check and the quoted answer was used. The report counts the reasons |
 | `check_no_notes.py` says BLOCKED | Unstage that file (`git restore --staged <file>`) and rerun the check. Never commit it |
-| The push is rejected (permission) | Sign in to GitHub as the account Trisha added as a collaborator |
+| The push is rejected (permission) | Sign in to GitHub as the account Trisha added as a collaborator (Mac: `gh auth login`, then `gh auth setup-git`) |
 | The push is rejected ("fetch first" / non-fast-forward) | Trisha pushed meanwhile: `git pull --rebase origin claude-updates`, then push again. Never `--force` |
