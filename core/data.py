@@ -3,7 +3,8 @@
 All visits come from the live Observer export. The source field is kept for compatibility; every visit is "real".
 
 Transcripts: data/Tables/transcripts/<visit number>.xlsx (or .csv), one file per visit (inside data/Tables, so git
-ignores them). Columns: Timestamp, Speaker, Transcript, Affect, Proficiency; for .xlsx the first sheet is read. The file
+ignores them). Columns: Timestamp, Speaker, Transcript, Affect, Proficiency; for .xlsx the first sheet with a
+Transcript column is read (in the Box files it is called "Annotations"). The file
 name is the visit_occurrence id, so 123.xlsx belongs to visit V123. Each line is added to the visit's text as "Speaker: words", after the clinic notes, and the
 Affect and Proficiency labels are kept as visit fields and as one searchable line. OBSERVER_TRANSCRIPTS=off leaves
 them out, to compare with and without; the data fingerprint covers exactly the files that were used.
@@ -67,21 +68,29 @@ def _cell(value):
 
 
 def transcript_rows(path):
-    """Rows of one transcript file as dicts with lower-case column names. For .xlsx: the first sheet, starting at the
-    first row that has a "Transcript" column (so a title row above the header is fine)."""
+    """Rows of one transcript file as dicts with lower-case column names. For .xlsx: the first sheet that has a
+    "Transcript" column (whatever the sheet is called or where it sits), starting below that header row, so a title
+    row above the header is fine."""
     if Path(path).suffix.lower() == ".xlsx":
+        import warnings
         from openpyxl import load_workbook
-        wb = load_workbook(path, read_only=True, data_only=True)
+        with warnings.catch_warnings():  # e.g. "Print area cannot be set to Defined name": a print setting, harmless
+            warnings.simplefilter("ignore", UserWarning)
+            wb = load_workbook(path, read_only=True, data_only=True)
         try:
-            header = None
-            for values in wb.worksheets[0].iter_rows(values_only=True):
-                cells = [_cell(v).strip() for v in values]
-                if header is None:
-                    if "transcript" in [c.lower() for c in cells]:
-                        header = [c.lower() for c in cells]
-                    continue
-                if any(cells):
-                    yield dict(zip(header, cells))
+            for ws in wb.worksheets:
+                header, rows = None, []
+                for values in ws.iter_rows(values_only=True):
+                    cells = [_cell(v).strip() for v in values]
+                    if header is None:
+                        if "transcript" in [c.lower() for c in cells]:
+                            header = [c.lower() for c in cells]
+                        continue
+                    if any(cells):
+                        rows.append(dict(zip(header, cells)))
+                if header is not None:
+                    yield from rows
+                    return
         finally:
             wb.close()
         return
