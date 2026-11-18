@@ -43,7 +43,8 @@ def main():
     if missing:
         line("MISSING", "Observer tables in data/Tables", f"missing {', '.join(missing)} (copy the Box export here)")
     else:
-        from core.data import DataError, fingerprint, load_visits, read_table, transcript_files, transcripts_on
+        from core.data import (DataError, fingerprint, load_visits, read_table, transcript_files,
+                               transcripts_fingerprint, transcripts_on)
         notes_fp = fingerprint(transcripts=False)
         line("OK" if notes_fp == EXPECTED_FINGERPRINT else "DIFFERS", "notes tables fingerprint",
              f"{notes_fp} (reported results: {EXPECTED_FINGERPRINT})")
@@ -70,6 +71,14 @@ def main():
             line("MISSING", "visits", str(e))
         full_fp = fingerprint()
         line("OK", "data fingerprint used by every run", f"{full_fp} (notes + transcripts; reports record it)")
+        if files:
+            line("OK", "transcripts fingerprint", f"{transcripts_fingerprint(tables)} ({len(files)} files; compare with "
+                 f"another machine to see whether the transcripts are identical)")
+        known_tables = {f"{t}.csv" for t in TABLES} | {"procedure_occurrence.csv"}
+        extra = sorted(p.name for p in tables.glob("*.csv") if p.name not in known_tables and not p.name.startswith("."))
+        if extra:
+            line("DIFFERS", "extra CSV files in data/Tables (they change the fingerprint; move them out)",
+                 ", ".join(extra[:10]))
         model = ROOT / "models" / "ltr.json"
         if not model.exists():
             line("MISSING", "learned re-ranker models/ltr.json", "python eval/train_ranker.py --test")

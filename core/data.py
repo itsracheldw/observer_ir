@@ -200,13 +200,23 @@ def load_jsonl(path=GOLDEN):
         return [json.loads(line) for line in f if line.strip()]
 
 
+def transcripts_fingerprint(tables=TABLES):
+    """Hash of the transcript files alone, so two machines can see whether their transcripts are identical."""
+    import hashlib
+    h = hashlib.sha256()
+    for vid, p in sorted(transcript_files(tables)[0].items(), key=lambda x: int(x[0])):
+        h.update(p.name.encode())
+        h.update(p.read_bytes())
+    return h.hexdigest()[:12]
+
+
 def fingerprint(tables=TABLES, transcripts=None):
     """Short hash of the data files (names, sizes, contents) so every run records exactly which data it used. Covers
     the transcripts when they are used (transcripts=None: as OBSERVER_TRANSCRIPTS says); fingerprint(transcripts=False)
     is the notes tables alone, bc3b04e89390 for the export the reported results came from."""
     import hashlib
     h = hashlib.sha256()
-    files = [(p.name, p) for p in sorted(Path(tables).glob("*.csv"))]
+    files = [(p.name, p) for p in sorted(Path(tables).glob("*.csv")) if not p.name.startswith(".")]  # macOS ._ files
     if transcripts_on() if transcripts is None else transcripts:
         files += [(f"{TRANSCRIPT_DIR}/{p.name}", p) for _, p in sorted(transcript_files(tables)[0].items(),
                                                                     key=lambda x: int(x[0]))]
