@@ -1,0 +1,149 @@
+"""Run the full evaluation on a machine with a GPU, in one command, and summarize it in one report.
+
+    python scripts/gpu_suite.py                         # everything (several hours on a GPU is normal for the agent steps)
+    python scripts/gpu_suite.py --only agent context    # just some steps (names below)
+    python scripts/gpu_suite.py --skip embeddings       # everything except some steps
+    python scripts/gpu_suite.py --model ollama:qwen2.5:7b --small ollama:qwen2.5:3b
+
+Steps (in order)
+    setup       data fingerprint, packages, Ollama model, and whether Ollama runs on the GPU
+    tests       unit tests
+    labels      the answer key still matches (structured_labels --check)
+    redteam     95 safety probes against the default system (learned re-ranker)
+    retrieval   harness, dev and test: hand-set weights vs learned re-ranker
+    bias        miss rate and false positives by sex and age
+    cutoff      how many results to show (dynamic_k) with the learned re-ranker
+    embeddings  Qwen3-Embedding vs MiniLM (harness + chunk sweep); needs requirements-dense.txt
+    agent       full agent evaluation (all dev questions, all 25 conversation turns), default settings,
+                no model vs the main model vs the small model
+    context     snippets vs full visits for the agent (context_eval)
+    expansion   query expansion written by the model vs synonym rules (expansion_eval)
+    latency     time per search and per chat turn with the model
+
+Every step's console output goes to logs/gpu_suite/<step>.log (logs/ is never committed: it can contain error text).
+The summary goes to results/<timestamp>_gpu_suite.md: machine, GPU, each step's status and time, and the report
+files each step wrote. It holds no note text. A failed step is recorded and the next one runs.
+"""
+import argparse
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PY = sys.executable
+
+
+def steps(model, small):
+    """(name, description, list of commands). Each command is a list of arguments for python."""
+    return [
+        ("setup", "setup check", [["scripts/check_setup.py"]]),
+        ("tests", "unit tests", [["-m", "pytest", "-q", "tests"]]),
+        ("labels", "answer key check", [["eval/structured_labels.py", "--check"]]),
+        ("redteam", "red team (learned re-ranker)", [["eval/redteam.py"]]),
+        ("retrieval", "retrieval: hand-set weights vs learned re-ranker",
+         [["eval/harness.py", "--systems", "bm25", "observer_sparse", "observer_mean", "observer_ltr"],
+          ["eval/harness.py", "--split", "test", "--systems", "bm25", "observer_sparse", "observer_mean", "observer_ltr"]]),
+        ("bias", "bias by sex and age", [["eval/targeted_tests.py"]]),
+        ("cutoff", "result count (dynamic_k)", [["eval/dynamic_k.py"]]),
+        ("embeddings", "Qwen3-Embedding vs MiniLM",
+         [["eval/harness.py", "--systems", "minilm", "qwen3", "hybrid", "hybrid_qwen3", "observer", "observer_qwen3"],
+          ["eval/harness.py", "--split", "test", "--systems", "minilm", "qwen3", "hybrid", "hybrid_qwen3", "observer",
+           "observer_qwen3"],
+          ["eval/chunk_sweep.py", "--dense", "qwen3"]]),
+        ("agent", "full agent evaluation", [["eval/agent_eval.py", "--llm", "none", model, small]]),
+        ("context", "snippets vs full visits", [["eval/context_eval.py", "--llm", model]]),
+        ("expansion", "query expansion by the model", [["eval/expansion_eval.py", "--llm", model]]),
+        ("latency", "latency with the model", [["eval/latency_cost.py", "--llm", model, "--skip-w3"]]),
+    ]
+
+
+def machine():
+    """Machine and GPU description for the report (no personal details)."""
+    gpu = "unknown"
+    if shutil.which("nvidia-smi"):
+        r = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"],
+                           capture_output=True, text=True)
+        gpu = r.stdout.strip().replace("\n", "; ") or "nvidia-smi found, no GPU listed"
+    elif platform.system() == "Darwin" and platform.machine() == "arm64":
+        gpu = "Apple Silicon (Ollama uses Metal)"
+    return f"{platform.system()} {platform.release()}, {platform.machine()}, Python {platform.python_version()}, GPU: {gpu}"
+
+
+def ollama_processor(model):
+    """Warm the model up with one tiny request, then read `ollama ps` to see whether it runs on the GPU."""
+    if not model.startswith("ollama:") or not shutil.which("ollama"):
+        return "Ollama not found"
+    name = model.split(":", 1)[1]
+    try:
+        subprocess.run(["ollama", "run", name, "Reply with OK."], capture_output=True, text=True, timeout=600)
+        ps = subprocess.run(["ollama", "ps"], capture_output=True, text=True, timeout=30).stdout
+    except (subprocess.SubprocessError, OSError) as e:
+        return f"could not check ({type(e).__name__})"
+    row = next((ln for ln in ps.splitlines() if ln.startswith(name)), "")
+    m = re.search(r"\d+%(?:/\d+%)?\s+(?:CPU/GPU|GPU|CPU)", row)  # e.g. "100% GPU" or "30%/70% CPU/GPU"
+    return m.group(0) if m else "model not loaded (check `ollama ps`)"
+
+
+def results_now():
+    return {p.name for p in (ROOT / "results").glob("*.md")}
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--model", default="ollama:qwen2.5:7b", help="main agent model")
+    p.add_argument("--small", default="ollama:qwen2.5:3b", help="smaller model to compare in the agent step")
+    p.add_argument("--only", nargs="+", help="run only these steps")
+    p.add_argument("--skip", nargs="+", default=[], help="skip these steps")
+    a = p.parse_args()
+    plan = [s for s in steps(a.model, a.small) if (not a.only or s[0] in a.only) and s[0] not in a.skip]
+    logdir = ROOT / "logs" / "gpu_suite"
+    logdir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
+    out = ROOT / "results" / f"{stamp}_gpu_suite.md"
+    rows, start = [], time.time()
+    proc = ollama_processor(a.model) if any(s[0] in ("setup", "agent", "context", "expansion", "latency") for s in plan) else "-"
+    print(f"Machine: {machine()}\nOllama {a.model}: {proc}")
+    if "CPU" in proc and "GPU" not in proc:
+        print("WARNING: Ollama is running on the CPU, not the GPU. The agent steps will be very slow. See docs/GPU_TESTING.md.")
+
+    def write():
+        lines = [f"# GPU evaluation suite, {stamp.replace('_', ' ')}\n",
+                 f"Machine: {machine()}.  ",
+                 f"Ollama `{a.model}` runs on: {proc}.  ",
+                 f"Models: main `{a.model}`, small `{a.small}`. Agent steps use the default agent settings.\n",
+                 "| Step | What | Status | Minutes | Reports written |", "|---|---|---|---|---|"]
+        lines += [f"| {n} | {d} | {st} | {m:.1f} | {', '.join(f'`{f}`' for f in fs) or '-'} |" for n, d, st, m, fs in rows]
+        lines.append(f"\nTotal {(time.time() - start) / 60:.0f} minutes. Console output of each step: logs/gpu_suite/ "
+                     "(not committed). Reports list visit IDs and metrics only.")
+        out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    for name, desc, commands in plan:
+        print(f"\n===== {name}: {desc}", flush=True)
+        before, t0, status = results_now(), time.time(), "pass"
+        with open(logdir / f"{name}.log", "w", encoding="utf-8") as log:
+            for cmd in commands:
+                print("   python " + " ".join(cmd), flush=True)
+                try:
+                    r = subprocess.run([PY, *cmd], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, text=True)
+                except KeyboardInterrupt:
+                    rows.append((name, desc, "stopped by hand", (time.time() - t0) / 60, sorted(results_now() - before)))
+                    write()
+                    print(f"\nstopped; summary so far in {out.relative_to(ROOT)}")
+                    return
+                if r.returncode != 0:
+                    status = f"exit code {r.returncode} (see logs/gpu_suite/{name}.log)"
+        made = sorted(results_now() - before - {out.name})
+        rows.append((name, desc, status, (time.time() - t0) / 60, made))
+        print(f"   {status}; {(time.time() - t0) / 60:.1f} min; reports: {', '.join(made) or 'none'}", flush=True)
+        write()
+    print(f"\nDone. Summary: {out.relative_to(ROOT)}\nNext: python scripts/check_no_notes.py, then commit "
+          "(docs/GPU_TESTING.md, step 6).")
+
+
+if __name__ == "__main__":
+    main()

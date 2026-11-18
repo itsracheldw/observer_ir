@@ -55,6 +55,9 @@ Tool calling is needed for the tool agent: qwen2.5, qwen3, llama3.1 and mistral-
 (it falls back to the rule agent). Remote models see questions, passages and opened visits, so they are for approved use
 only; `OBSERVER_MAX_COST_USD` caps spending (default $5).
 
+**Testing on a machine with a GPU:** see `docs/GPU_TESTING.md` (one command, `python scripts/gpu_suite.py`, runs
+every evaluation; `python scripts/check_no_notes.py` checks what is about to be committed).
+
 **Laptops without a GPU** (e.g. Intel graphics): Ollama runs on the CPU and reads roughly 50-150 tokens a second, so a
 default agent turn (up to 10 model calls over ~6,000 tokens of results) can take several minutes. `OBSERVER_AGENT_CONTEXT=fast`
 shows the model 5 shorter results per search, drops `get_visit`, allows 4 model calls and caps the reply; every model call

@@ -214,6 +214,11 @@ no longer sets filters at all; rules parse them from the message, as in the rule
 search terms, expands the query and writes the answer; a follow-up gets a one-line note naming the earlier concept.
 Rerun to measure. Part of the nDCG gap is by construction (fast shows 5 visits per search).
 
+**GPU testing handed to Rachel (2026-11-18):** `docs/GPU_TESTING.md` is her guide. She clones the fork, branches
+`rachel-gpu-results` off `claude-updates`, runs `python scripts/gpu_suite.py` (every step; summary in
+`results/<date>_gpu_suite.md`), runs `python scripts/check_no_notes.py`, pushes and opens a pull request into
+`claude-updates`. Trisha must first add Rachel (`itsracheldw`) as a collaborator with write access.
+
 ## TA feedback (Kyle) and status
 
 | Request | Status |
@@ -250,6 +255,7 @@ Rerun to measure. Part of the nDCG gap is by construction (fast shows 5 visits p
 
 - **Before every commit:**
   - `git status`: nothing under `data/Tables`, no `*_per_example.csv`, `*_failures.csv` or `label_pool*`.
+  - `python scripts/check_no_notes.py` (blocks record files and any 10-word run copied from the notes).
   - `pytest -q tests`
   - `python eval/redteam.py`
 - **Don't commit regenerated outputs** (`models/ltr.json`, `results/history.csv`, new `results/*.md`) unless the
