@@ -1,0 +1,182 @@
+# Project notes
+
+Team notes for Observer IR: what the project is, the rules we follow, how the system works, what we've measured and
+what's left. For setup and full results see the README; for the design see `docs/ARCHITECTURE.md` and
+`docs/APPENDIX_SCORING.md`.
+
+## The project
+
+- **Observer IR** is our CIS 5980 AI Capstone project (AI Engineering track, University of Pennsylvania).
+- **Team:** Rachel Wu and Trisha Raju. **TA:** Kyle Sullivan. **Data owner:** Dr. Kevin Johnson's lab (Observer).
+- **What it does:** a researcher asks about clinic visits in plain language ("Which patients are on blood thinners?",
+  then "only women", "over 60", "show me more"). The system searches the visits and answers with citations such as
+  `[V123]`. It runs entirely on the researcher's own computer.
+
+## Data and privacy rules
+
+1. **The data stays on our own computers.** The Observer export and the transcripts live in `data/Tables/`, which git
+   ignores. Never commit records, CSVs of records or spreadsheets.
+2. **No note or transcript text in commits.** Per-example results, failure sheets, label sheets, LLM-judge outputs and
+   logs are ignored by git. Reports and docs use visit IDs only.
+3. **Check before every commit:** `python scripts/check_no_notes.py` blocks data files, spreadsheets, logs and any run
+   of 10 or more words copied from a note or transcript.
+4. **No records to remote models without lab / IRB approval.** Claude, Databricks and OpenAI only run with
+   `OBSERVER_ALLOW_REMOTE_LLM=1`, with a spending cap (`OBSERVER_MAX_COST_USD`, default $5).
+5. **Only the real export, no synthetic data** in the system. (`data/corpus.jsonl` and `eval/retrievers.py` are
+   unused leftovers.)
+6. **The Docker image never contains the data;** it is mounted read-only.
+7. **Docs are short and plain,** written from what the team knows, not web research.
+
+Note: an earlier commit on `main` (26 Oct) contains the data in its history. Removing it is a decision for the team
+and the lab.
+
+## The data
+
+- **104 visits from 101 patients:** 94 with clinic notes, 10 with only a transcript.
+- **Tables used:** `visit_occurrence`, `person`, `note`, `condition_occurrence` (ICD-10 codes), `drug_exposure`,
+  `procedure_occurrence` (referrals, immunizations, imaging), `measurement` (blood pressure).
+- **Transcripts:** one Excel workbook per visit, `data/Tables/transcripts/<visit number>.xlsx`, with columns
+  Timestamp, Speaker, Transcript, Affect and Proficiency. They are **required**: without them the system stops and says
+  so. Each is added to its visit as "Doctor: … / Patient: …" lines plus a line with its labels. In transcripts,
+  questions ("any chest pain?") don't count as mentions.
+- **Fingerprints** (`python scripts/check_setup.py`):
+  - notes tables `bc3b04e89390`
+  - full data with transcripts `dfcb6abf7fd1`
+  - loaded records `d1240636846d`: this one matches across machines even when files differ byte for byte, e.g.
+    Windows vs Mac line endings
+- Visits average about 1,370 words.
+
+## How it works
+
+| Part | File | What it does |
+|---|---|---|
+| Data | `core/data.py` | One record per visit; fingerprints; stops if the transcripts are missing |
+| Search | `core/retrieval.py` | BM25 + TF-IDF on 512-word chunks (each with a diagnosis / medication header), rank fusion, optional Qwen3 embeddings |
+| Clinical rules | `core/clinical.py` | Synonyms (26 groups), affirmed / denied / family / past-history labels, refusals, scope notes |
+| Learned re-ranker | `core/ltr.py`, `models/ltr.json` | Logistic regression on 16 measurements per question and visit; **the default ranking** |
+| Agent | `core/lc_agent.py` | LangChain agent on Qwen 2.5 7B (Ollama); the model picks search words and writes the cited answer |
+| Rule agent | `core/agent.py` | Used without a model; quotes matching passages |
+| Guardrails | `core/generate.py` | Redacts identifiers; answers must cite visits a search returned, otherwise quoted passages are used |
+| Service and page | `app/service.py`, `app/index.html`, `app/cli.py` | Local web service on 127.0.0.1, chat page with a Full visit view, command-line chat |
+
+**Key design decisions:**
+- **The learned re-ranker is the default,** retrained with transcripts. It is refused if it was trained on other data.
+  For questions about denials, family history or past history, a guard ranks matching mentions first, because those
+  questions aren't labeled yet and the re-ranker learned to push denials down.
+- **Filters and paging come from rules,** not the model: the small model invented age and year limits.
+- **Synonym rules stay on** under the agent; they beat searches written by Qwen.
+- **The agent sees 600-character passages per result** (full visits cost twice as much for little gain).
+- **No quiet fallbacks:** a missing re-ranker or missing transcripts give an error message, not a different system.
+
+## How we measure
+
+- **Labels:** a visit is relevant when its structured record shows the concept (an ICD-10 code, a medication order,
+  a referral / immunization / mammogram order, or blood pressure ≥ 140/90). Rules are in `eval/structured_labels.py`;
+  `--check` must report 0 differences.
+- **Questions:** 51 in `data/golden_set.jsonl`; 38 labeled (30 dev, 8 test). 13 that only the notes can answer wait
+  for hand labels: L32, L33, N01, N02, N04, N05, N06, N07, N10, N11, N13, N16, N18.
+- **Caveat:** labels and the chunk header both use diagnoses and medications, so part of any gain may be imitation.
+  The re-ranker's biggest weight is "concept in diagnosis list". A hand-labeled sample will measure it.
+- **Main score:** nDCG@10, plus Recall@10, MRR and P@10. Why each was chosen: `docs/APPENDIX_SCORING.md`.
+
+## Results
+
+**Search** (nDCG@10):
+
+| System | Dev (30 q) | Test (8 q) |
+|---|---|---|
+| BM25 | 0.491 | 0.373 |
+| Synonyms + hand-set weights (`observer_sparse`), notes only | 0.617 | 0.368 |
+| Learned re-ranker, notes only | 0.715 | 0.591 |
+| **Learned re-ranker with transcripts (default)** | **0.744** | **0.627** |
+| BM25 + Qwen3-Embedding pipeline | 0.725 | 0.444 |
+| BM25 + MiniLM pipeline | 0.646 | 0.399 |
+
+- **Transcripts help a little and consistently:** recall rose in every comparison; preventive questions gained most.
+- **Chunking:** averaging chunk scores beats the best chunk on dev (0.689 vs 0.596 at 128 words).
+- **Candidates per retriever:** 50 (the default) is as good as any.
+
+**Milestone 4, Qwen** (GPU run on an Apple M4, 18 Nov):
+- **Agent:** Qwen 2.5 7B passed 23/25 conversation turns; 8 of 55 turns fell back to quoted passages because the
+  answer had no citations; about 17 s per turn. Qwen 2.5 3B: 23/25 with 27 fallbacks. **7B is the default.**
+- **Snippets vs full visits:** citation precision 0.70 vs 0.78, but full visits double the tokens and time.
+- **Query expansion:** synonym rules 0.636 vs Qwen's own searches 0.571.
+- **Embeddings:** Qwen3-Embedding beats MiniLM (dev 0.694 vs 0.462) and replaces it; embeddings stay optional.
+- **Latency:** search about 0.3 s; chat turn 5.4 s typical, 38.7 s slow end (M4).
+- **Cost if Claude were approved:** about $0.003 per turn (Haiku 4.5), $0.005 (Sonnet 5).
+
+**Other checks:**
+- Red team 95/95, including planted identifiers that must never appear in any output.
+- Rule agent 25/25 conversation turns.
+- **Bias** (miss rate): women 0.63 vs men 0.58; ages 50–69 0.64.
+
+## TA feedback and status
+
+| Request | Status |
+|---|---|
+| Agent on a local open-source model via LangChain, swappable model | Done; Qwen 2.5 7B measured on a GPU |
+| Agent does its own query expansion and can open full visits | Done; synonym rules kept (they score higher) |
+| Labels beyond code lookups, consistency, a human sample | Structured-field labels chosen; LLM-judge script kept as optional; **hand labels to do** |
+| Qwen embeddings instead of MiniLM | Done; Qwen3 replaces MiniLM |
+| Trained re-ranker instead of hand weights | Done; the default |
+| Chunk aggregation, chunk sizes, candidate counts, result count | Done |
+| Bias through false positives and misses | Done |
+| Prove the identifier filter with planted identifiers | Done |
+| Keep Haiku cost estimates | Done |
+| Remove agentic SQL, BERT and authentication emphasis | Done in the repo; **the M4 write-up still mentions agentic SQL** |
+| How much visit text the agent sees | Done; passages kept |
+| Full-visit view on the page | Done |
+| Transcripts | Done; required |
+
+## What's next
+
+1. **Hand labels:** L32, L33, N11 and N18 first (denials and family history), then the other note-only questions and a
+   sample of coded ones (`eval/make_label_pool.py`, then `eval/import_labels.py`). Retrain the re-ranker and drop the
+   guard if the weights allow.
+2. Add a Qwen3-Embedding score as a re-ranker input; check the best Qwen3 chunk setting (0.778 on dev) on test.
+3. Reduce answers without citations, and fix the two failed agent turns ("those over 60" once returned nothing;
+   "leprosy" lacked its scope note).
+4. Rerun the red team and the bias check with the current default.
+5. Edit the M4 write-up; keep the README and cards in line with `results/*.md`.
+
+## Running it
+
+Windows (PowerShell):
+
+```powershell
+python -m venv .venv
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt            # add requirements-dense.txt for embeddings
+python scripts\check_setup.py              # every line should be OK
+python -m pytest -q tests
+python eval\redteam.py                     # 95/95
+$env:OBSERVER_LLM = "ollama:qwen2.5:7b"
+uvicorn app.service:app --port 8000        # open http://127.0.0.1:8000
+```
+
+- **Ollama** must be running with `qwen2.5:7b` pulled (`qwen2.5:3b` on 8 GB laptops).
+- **On a laptop without a GPU:** set `OBSERVER_AGENT_CONTEXT=fast`, and run evaluations on a subset
+  (`--limit 10 --conversations 3`).
+- **Full Qwen evaluation on a GPU machine:** `docs/GPU_TESTING.md`.
+
+## Settings
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `OBSERVER_LLM` | `ollama:qwen2.5:7b` | Agent model; `none` = rule agent |
+| `OBSERVER_SYSTEM` | `observer_ltr` | Search system |
+| `OBSERVER_TRANSCRIPTS` | required | `off` only to reproduce the notes-only comparison |
+| `OBSERVER_AGENT` | `tools` | `rules` forces the rule agent |
+| `OBSERVER_AGENT_CONTEXT` | `default` | `short`, or `fast` for laptops without a GPU |
+| `OBSERVER_ALLOW_REMOTE_LLM`, `OBSERVER_MAX_COST_USD` | off, $5 | Remote models, only after approval |
+
+## Working conventions
+
+- **Before committing:** `git status` (no data, logs or per-example files), `python scripts/check_no_notes.py`,
+  `python -m pytest -q tests`, `python eval/redteam.py`.
+- **Regenerated outputs** (`models/ltr.json`, `results/history.csv`, new reports): commit them only when the doc
+  numbers are updated to match.
+- **Code:** plain Python, small functions, docstrings that say what and why, `encoding="utf-8"` for every text file,
+  Python 3.11 and 3.13.
+- **CI** runs the tests without data, so tests that need data skip.
