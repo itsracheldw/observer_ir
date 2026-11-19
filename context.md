@@ -1,4 +1,4 @@
-# CLAUDE.md: project context for Claude Code
+# context.md: project context for Claude Code
 
 Read this first. It records everything decided so far, so a new session can continue the work without the earlier chat.
 
