@@ -149,8 +149,9 @@ labels. Everything uses local models, so no records leave our machines.
 | **Wed 25 Nov** | **AI: local LLM judge for answer faithfulness** (is each cited claim supported by its visit?) (code) | Trisha | Script and tests |
 | Wed 25 Nov | **UI: cohort polish** (combine cohorts, show the search and filters that built each one; optional) | Rachel | Red team 95/95 still |
 | **Thu 26 Nov** | GPU run: faithfulness check plus a final agent / context / latency run | Rachel (GPU) | `results/<date>_gpu_suite.md` pushed |
-| Thu 26 Nov | Start the final write-up, leading with the AI parts | Trisha | Draft ready |
+| Thu 26 Nov | Start the final write-up, leading with the AI parts | Trisha + Rachel | Draft ready |
 | **Fri 27 Nov** | Final numbers in the README, cards, architecture and scoring appendix; merge updates (including Rachel's UI work) into `main` | Trisha | Docs match `results/*.md`; privacy check passes; merged |
+| Fri 27 Nov | Finish the final write-up: results, AI components, cohort UI, limitations | Trisha + Rachel | Final draft reviewed by both |
 | Fri 27 Nov | Rehearse the demo, including cohorts (Qwen, plus the no-model backup) | Trisha + Rachel | Works end to end on Rachel's Mac |
 | **Sat 28 Nov** | Final checks (`check_setup`, tests, red team), final merge to `main`, submit | Trisha + Rachel | Submitted |
 
