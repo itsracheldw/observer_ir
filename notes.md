@@ -128,32 +128,29 @@ and the lab.
 | Full-visit view on the page | Done |
 | Transcripts | Done; required |
 
-## Final submission timeline
+## Final submission timeline (Fri 20 Nov – Sat 28 Nov)
 
-Dates assume a final deadline around mid-December; shift the weeks to the real date. Professor's feedback (before he
-knew Qwen writes the agent's searches): **silver labels are fine, but the project should be more AI-focused.** So model
-work comes first, and only the four denial / family-history questions still need hand labels (for the guard).
-Everything uses local models, so no records leave our machines.
+Professor's feedback (before he knew Qwen writes the agent's searches): **silver labels are fine, but the project
+should be more AI-focused.** So the model work comes first, and only the four denial / family-history questions get hand
+labels. Everything uses local models, so no records leave our machines.
 
-| When | Task | Who | Done when |
+| Day | Task | Who | Done when |
 |---|---|---|---|
-| **Week 1** (Nov 19–25) | Confirm the age-range fix in the page ("aged 50-60" shows only 50–60) | Trisha (no model), Rachel (Qwen) | Every result in range; chips show the range |
-| Week 1 | Merge `claude-updates` into Rachel's `main` | Rachel | Pull request merged; tests pass on `main` |
-| Week 1 | Rerun red team and bias check with the current default | Trisha | 95/95; bias table updated in the README |
-| Week 1 | Remove agentic SQL from the M4 write-up | Trisha | Write-up matches the repo |
-| **Week 2** (Nov 26 – Dec 2) | **AI: Qwen3-Embedding score as a re-ranker input** (semantic similarity alongside the keyword scores) | Claude Code + Rachel (GPU) | Dev and test nDCG with vs without; keep it if it helps |
-| Week 2 | **AI: better Qwen query expansion:** improve the prompt and combine Qwen's searches with the synonym rules inside the agent | Claude Code + Rachel (GPU) | `expansion_eval`: Qwen + rules beats rules alone (0.636) |
-| Week 2 | **AI: fewer uncited answers:** stricter answer prompt, one retry when citations are missing | Claude Code + Rachel (GPU) | Fallbacks below 8/55; turns 25/25 |
-| Week 2 | Hand-label L32, L33, N11, N18 (denials, family history) | Trisha + Rachel | Imported; re-ranker retrained; guard removed if the weights allow |
-| **Week 3** (Dec 3–9) | **AI: Qwen as a re-ranker** for the top 10–20 visits: it reads the question and passage and scores relevance | Claude Code + Rachel (GPU) | nDCG and latency vs the learned re-ranker; keep it only if better |
-| Week 3 | **AI: answer quality check with a local LLM judge:** is each cited claim supported by its visit? | Claude Code + Rachel (GPU) | Faithfulness score per model; added to the README |
-| Week 3 | Full GPU rerun of the agent, context, expansion and latency steps with the final settings | Rachel | `results/<date>_gpu_suite.md` pushed |
-| **Week 4** (Dec 10 – deadline) | Update the README, model card, system card, architecture and scoring appendix with the final numbers | Claude Code + Trisha | Docs match `results/*.md`; privacy check passes |
-| Week 4 | Final demo: rehearse the chat page (Qwen and no-model backup) | Trisha + Rachel | Demo script works end to end on Rachel's Mac |
-| Week 4 | Final write-up: emphasize the AI parts (Qwen agent, query expansion, re-ranking, embeddings, LLM judge) | Trisha + Rachel | Submitted |
+| **Fri 20 Nov** | Confirm the age-range fix in the page ("aged 50-60" shows only 50–60); rerun red team and bias check | Trisha | Results in range; 95/95; bias table updated |
+| Fri 20 Nov | Merge `claude-updates` into Rachel's `main` | Rachel | Pull request merged; tests pass |
+| **Sat 21 Nov** | **AI: Qwen3-Embedding score as a re-ranker input** (code) | Claude Code | Feature added; tests pass |
+| Sat 21 Nov | Hand-label L32, L33, N11, N18 (denials, family history) | Trisha + Rachel | Labels imported |
+| **Sun 22 Nov** | Retrain the re-ranker (with labels and the Qwen3 feature); compare with and without | Rachel (GPU) | Dev / test nDCG; keep the feature only if it helps; guard removed if the weights allow |
+| **Mon 23 Nov** | **AI: better Qwen query expansion** (prompt + combined with the synonym rules) and **fewer uncited answers** (stricter prompt, one retry) (code) | Claude Code | Tests pass |
+| **Tue 24 Nov** | GPU run: agent and expansion with the new settings | Rachel (GPU) | Qwen + rules beats rules alone (0.636); fallbacks below 8/55 |
+| **Wed 25 Nov** | **AI: local LLM judge for answer faithfulness** (is each cited claim supported by its visit?) (code) | Claude Code | Script and tests |
+| **Thu 26 Nov** | GPU run: faithfulness check plus a final agent / context / latency run | Rachel (GPU) | `results/<date>_gpu_suite.md` pushed |
+| Thu 26 Nov | Remove agentic SQL from the write-up; start the final write-up, leading with the AI parts | Trisha | Draft ready |
+| **Fri 27 Nov** | Final numbers in the README, cards, architecture and scoring appendix | Claude Code + Trisha | Docs match `results/*.md`; privacy check passes |
+| Fri 27 Nov | Rehearse the demo (Qwen, plus the no-model backup) | Trisha + Rachel | Works end to end on Rachel's Mac |
+| **Sat 28 Nov** | Final checks (`check_setup`, tests, red team), merge to `main`, submit | Trisha + Rachel | Submitted |
 
-Optional if time allows: label the other note-only questions and a sample of coded ones, to measure how far the
-silver labels differ from people's judgements.
+Dropped for time: Qwen as a re-ranker of the top results, and labeling the other note-only questions.
 
 ## Running it
 
