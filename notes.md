@@ -138,19 +138,41 @@ labels. Everything uses local models, so no records leave our machines.
 |---|---|---|---|
 | **Fri 20 Nov** | Confirm the age-range fix in the page ("aged 50-60" shows only 50–60); rerun red team and bias check | Trisha | Results in range; 95/95; bias table updated |
 | Fri 20 Nov | Merge `claude-updates` into `main` | Trisha | Pull request merged; tests pass |
+| Fri 20 Nov | **UI: plan cohort creation** (see "UI work" below): what a cohort holds, how it's saved, shown and exported | Rachel | Short plan agreed with Trisha |
 | **Sat 21 Nov** | **AI: Qwen3-Embedding score as a re-ranker input** (code) | Trisha | Feature added; tests pass |
-| Sat 21 Nov | Hand-label L32, L33, N11, N18 (denials, family history) | Trisha + Rachel | Labels imported |
+| Sat 21 Nov | Hand-label L32, L33, N11, N18 (denials, family history): `python eval/make_label_pool.py`, label, `python eval/import_labels.py` | Rachel | Labels imported and pushed |
 | **Sun 22 Nov** | Retrain the re-ranker (with labels and the Qwen3 feature); compare with and without | Rachel (GPU) | Dev / test nDCG; keep the feature only if it helps; guard removed if the weights allow |
+| Sun 22 Nov | **UI: cohort endpoints** in `app/service.py` (save, list, export, delete) | Rachel | Endpoints work; tests added |
 | **Mon 23 Nov** | **AI: better Qwen query expansion** (prompt + combined with the synonym rules) and **fewer uncited answers** (stricter prompt, one retry) (code) | Trisha | Tests pass |
+| Mon 23 Nov | **UI: cohort panel** in `app/index.html` ("Save as cohort" on a result set, cohort list, export IDs) | Rachel | Works in the page; every shown value through `esc()` |
 | **Tue 24 Nov** | GPU run: agent and expansion with the new settings | Rachel (GPU) | Qwen + rules beats rules alone (0.636); fallbacks below 8/55 |
 | **Wed 25 Nov** | **AI: local LLM judge for answer faithfulness** (is each cited claim supported by its visit?) (code) | Trisha | Script and tests |
+| Wed 25 Nov | **UI: cohort polish** (combine cohorts, show the search and filters that built each one; optional) | Rachel | Red team 95/95 still |
 | **Thu 26 Nov** | GPU run: faithfulness check plus a final agent / context / latency run | Rachel (GPU) | `results/<date>_gpu_suite.md` pushed |
 | Thu 26 Nov | Start the final write-up, leading with the AI parts | Trisha | Draft ready |
-| **Fri 27 Nov** | Final numbers in the README, cards, architecture and scoring appendix; merge updates into `main` | Trisha | Docs match `results/*.md`; privacy check passes; merged |
-| Fri 27 Nov | Rehearse the demo (Qwen, plus the no-model backup) | Trisha + Rachel | Works end to end on Rachel's Mac |
+| **Fri 27 Nov** | Final numbers in the README, cards, architecture and scoring appendix; merge updates (including Rachel's UI work) into `main` | Trisha | Docs match `results/*.md`; privacy check passes; merged |
+| Fri 27 Nov | Rehearse the demo, including cohorts (Qwen, plus the no-model backup) | Trisha + Rachel | Works end to end on Rachel's Mac |
 | **Sat 28 Nov** | Final checks (`check_setup`, tests, red team), final merge to `main`, submit | Trisha + Rachel | Submitted |
 
 Dropped for time: Qwen as a re-ranker of the top results, and labeling the other note-only questions.
+
+### UI work (Rachel): where to make changes
+
+| File | What's there | Change it for |
+|---|---|---|
+| `app/index.html` | The whole page: styles, status line, chat, results table, Full visit view (`submit` and Full visit click handlers, `esc()`, `filters()`) | The cohort panel, buttons, layout |
+| `app/service.py` | Endpoints: `/chat`, `/visit/{id}`, `/search`, `/health`; `visit_summary()` (what each results row holds); `reply()` remembers the visits a conversation showed | New `/cohorts` endpoints; extra fields per row |
+| `app/cli.py` | Command-line chat | Optional: cohort commands |
+| `core/agent.py` | `parse_filters()` (sex, age, year from the words), `passes()` (applies them) | New cohort filters, e.g. "only visits with a transcript" |
+| `core/data.py` | Visit fields: `sex`, `age`, `visit_date`, `diagnosis`, `medications`, `has_transcript`, `affect`, `proficiency` | Fields a cohort can show or filter by |
+| `tests/test_context.py` | Service tests on toy visits (`client` fixture, `/visit` tests) | Tests for the cohort endpoints |
+| `eval/redteam.py` | Page check that every server value goes through `esc()`; service input limits | Must still pass 95/95 |
+
+**Cohort ideas:** "Save as cohort" stores the visit IDs, the search and the filters that produced them; a cohort list
+with counts by sex and age group; export as a list of visit IDs; combine two cohorts (and / or). **Rules:** cohorts
+hold visit IDs and search settings only (never note text); save them under `logs/` or another git-ignored folder (or
+in memory); new endpoints keep the same input limits; run `python eval/redteam.py` and `python -m pytest -q tests`
+before pushing.
 
 ## Running it
 
