@@ -277,18 +277,18 @@ labels. Everything uses local models, so no records leave our machines.
 | Day | Task | Who | Done when |
 |---|---|---|---|
 | **Fri 20 Nov** | Confirm the age-range fix in the page ("aged 50-60" shows only 50–60); rerun red team and bias check | Trisha | Results in range; 95/95; bias table updated |
-| Fri 20 Nov | Merge `claude-updates` into Rachel's `main` | Rachel | Pull request merged; tests pass |
-| **Sat 21 Nov** | **AI: Qwen3-Embedding score as a re-ranker input** (code) | Claude Code | Feature added; tests pass |
+| Fri 20 Nov | Merge `claude-updates` into `main` | Trisha | Pull request merged; tests pass |
+| **Sat 21 Nov** | **AI: Qwen3-Embedding score as a re-ranker input** (code) | Trisha | Feature added; tests pass |
 | Sat 21 Nov | Hand-label L32, L33, N11, N18 (denials, family history) | Trisha + Rachel | Labels imported |
 | **Sun 22 Nov** | Retrain the re-ranker (with labels and the Qwen3 feature); compare with and without | Rachel (GPU) | Dev / test nDCG; keep the feature only if it helps; guard removed if the weights allow |
-| **Mon 23 Nov** | **AI: better Qwen query expansion** (prompt + combined with the synonym rules) and **fewer uncited answers** (stricter prompt, one retry) (code) | Claude Code | Tests pass |
+| **Mon 23 Nov** | **AI: better Qwen query expansion** (prompt + combined with the synonym rules) and **fewer uncited answers** (stricter prompt, one retry) (code) | Trisha | Tests pass |
 | **Tue 24 Nov** | GPU run: agent and expansion with the new settings | Rachel (GPU) | Qwen + rules beats rules alone (0.636); fallbacks below 8/55 |
-| **Wed 25 Nov** | **AI: local LLM judge for answer faithfulness** (is each cited claim supported by its visit?) (code) | Claude Code | Script and tests |
+| **Wed 25 Nov** | **AI: local LLM judge for answer faithfulness** (is each cited claim supported by its visit?) (code) | Trisha | Script and tests |
 | **Thu 26 Nov** | GPU run: faithfulness check plus a final agent / context / latency run | Rachel (GPU) | `results/<date>_gpu_suite.md` pushed |
-| Thu 26 Nov | Remove agentic SQL from the write-up; start the final write-up, leading with the AI parts | Trisha | Draft ready |
-| **Fri 27 Nov** | Final numbers in the README, cards, architecture and scoring appendix | Claude Code + Trisha | Docs match `results/*.md`; privacy check passes |
+| Thu 26 Nov | Start the final write-up, leading with the AI parts | Trisha | Draft ready |
+| **Fri 27 Nov** | Final numbers in the README, cards, architecture and scoring appendix; merge updates into `main` | Trisha | Docs match `results/*.md`; privacy check passes; merged |
 | Fri 27 Nov | Rehearse the demo (Qwen, plus the no-model backup) | Trisha + Rachel | Works end to end on Rachel's Mac |
-| **Sat 28 Nov** | Final checks (`check_setup`, tests, red team), merge to `main`, submit | Trisha + Rachel | Submitted |
+| **Sat 28 Nov** | Final checks (`check_setup`, tests, red team), final merge to `main`, submit | Trisha + Rachel | Submitted |
 
 Dropped for time: Qwen as a re-ranker of the top results, and labeling the other note-only questions.
 
