@@ -270,6 +270,11 @@ clones it, works on `claude-updates`, runs `python scripts/gpu_suite.py` (every 
 
 ## What to do next (in priority order)
 
+Age-range bug found in testing after the Milestone 4 submission: "visits aged 50-60" showed visits outside that
+range. The rule that reads filters misread dash and "to" ranges ("aged 50-60" became exactly 50; "ages 50-60",
+"50 to 60 year olds" and "in their 50s" set no age filter at all), and year ranges ("2020-2024" became 2020 only).
+**Fixed in `core/agent.py` `parse_filters`, with tests; still to confirm on the real data and in the page.**
+
 1. Hand labels: L32, L33, N11, N18 first (denials, family history), then the other note-only questions and a sample
    of coded ones (`make_label_pool.py` -> label with Rachel -> `import_labels.py`). Retrain the re-ranker, remove the
    intent guard if the weights allow, rerun.

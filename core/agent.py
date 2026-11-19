@@ -91,8 +91,15 @@ def parse_filters(text):
         found["sex"] = "F"
     elif males and not females:
         found["sex"] = "M"
-    if m := re.search(r"\bbetween (?:the ages of )?(\d{1,3}) and (\d{1,3})", t):
-        found["age_min"], found["age_max"] = int(m.group(1)), int(m.group(2))
+    age_word = r"(?:aged?|ages|age range|patients|visits|people|adults|women|men)"
+    rng = (re.search(r"\bbetween (?:the ages of |ages )?(\d{1,3}) and (\d{1,3})\b", t)
+           or re.search(rf"\b{age_word}\s+(?:of\s+|from\s+)?(\d{{1,3}})\s*(?:-|–|—|to|through)\s*(\d{{1,3}})\b", t)
+           or re.search(r"\b(\d{1,3})\s*(?:-|–|—|to|through)\s*(\d{1,3})\s*(?:-\s*)?(?:years?|yrs?|y/?o)\b", t))
+    decade = re.search(r"\b(?:in (?:their|his|her) |aged? )(\d)0'?s\b", t)
+    if rng and int(rng.group(1)) <= int(rng.group(2)) <= 120:
+        found["age_min"], found["age_max"] = int(rng.group(1)), int(rng.group(2))  # "aged 50-60": 50 to 60 inclusive
+    elif decade:
+        found["age_min"], found["age_max"] = int(decade.group(1)) * 10, int(decade.group(1)) * 10 + 9  # "in their 50s"
     else:
         if m := re.search(r"\b(?:over|older than|above|greater than|more than)\s+(?:age\s+)?(\d{1,3})", t):
             found["age_min"] = int(m.group(1)) + 1
@@ -104,7 +111,8 @@ def parse_filters(text):
             found["age_max"] = int(m.group(1)) - 1
         elif m := re.search(r"\b(\d{1,3})\s*(?:and under|and younger|or younger)", t):
             found["age_max"] = int(m.group(1))
-    if m := re.search(r"\bbetween (20\d\d) and (20\d\d)", t):
+    if m := (re.search(r"\bbetween (20\d\d) and (20\d\d)", t)
+             or re.search(r"\b(20\d\d)\s*(?:-|–|—|to|through)\s*(20\d\d)\b", t)):  # "2020-2024", "2020 to 2024"
         found["year_from"], found["year_to"] = int(m.group(1)), int(m.group(2))
     else:
         if m := re.search(r"\b(?:in|during) (20\d\d)\b", t):
@@ -116,10 +124,14 @@ def parse_filters(text):
     return found
 
 
+AGE_WORDS = {"aged", "age", "ages", "year", "years", "yrs", "old", "olds", "yo", "y/o", "their", "his", "her"}
+
+
 def concept_words(text):
     """Words left after removing filter phrases and chat filler: what the message is about."""
-    t = re.sub(r"\b(20\d\d|\d{1,3})\b", " ", text.lower())
-    return [w for w in re.findall(r"[a-z0-9'/-]+", t) if w not in FILLER and w not in clinical.STOP and len(w) > 1]
+    t = re.sub(r"\b(20\d\d|\d{1,3})\b|\b\d{1,3}'?s\b", " ", text.lower())  # years, ages, decades ("50s")
+    return [w for w in re.findall(r"[a-z0-9'/-]+", t)
+            if w not in FILLER and w not in clinical.STOP and w not in AGE_WORDS and len(w) > 1]
 
 
 def rule_plan(message, state):

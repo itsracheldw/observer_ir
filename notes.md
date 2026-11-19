@@ -130,6 +130,11 @@ and the lab.
 
 ## What's next
 
+Age-range bug found in testing after the Milestone 4 submission: "visits aged 50-60" showed visits outside that
+range. The rule that reads filters misread dash and "to" ranges ("aged 50-60" became exactly 50; "ages 50-60",
+"50 to 60 year olds" and "in their 50s" set no age filter at all), and year ranges ("2020-2024" became 2020 only).
+**Fixed in `core/agent.py` `parse_filters`, with tests; still to confirm on the real data and in the page.**
+
 1. **Hand labels:** L32, L33, N11 and N18 first (denials and family history), then the other note-only questions and a
    sample of coded ones (`eval/make_label_pool.py`, then `eval/import_labels.py`). Retrain the re-ranker and drop the
    guard if the weights allow.

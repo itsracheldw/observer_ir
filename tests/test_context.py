@@ -206,3 +206,37 @@ def test_learned_ranker_guard_puts_denials_first_for_denial_questions():
     assert guarded.search("patients who denied chest pain", k=3)[0]["doc_id"] == "V2"
     plain = guarded.search("patients with chest pain", k=3)  # no guard for an ordinary question
     assert plain[0]["doc_id"] in ("V1", "V3")
+
+
+AGE_CASES = {
+    "visits aged 50-60": (50, 60), "patients aged 50 to 60": (50, 60), "ages 50-60": (50, 60),
+    "50 to 60 year olds": (50, 60), "50-60 yo": (50, 60), "between the ages of 50 and 60": (50, 60),
+    "patients in their 50s": (50, 59), "over 50 and under 60": (51, 59), "aged 50": (50, 50),
+    "women aged 50-60 on insulin": (50, 60),
+}
+
+
+@pytest.mark.parametrize("message,bounds", AGE_CASES.items())
+def test_age_ranges_are_read(message, bounds):
+    from core.agent import parse_filters
+    f = parse_filters(message)
+    assert (f.get("age_min"), f.get("age_max")) == bounds
+
+
+def test_year_ranges_and_non_ages():
+    from core.agent import parse_filters
+    assert parse_filters("visits in 2020-2024") == {"year_from": 2020, "year_to": 2024}
+    assert parse_filters("from 2021 to 2023") == {"year_from": 2021, "year_to": 2023}
+    assert parse_filters("bp 120-140") == {}  # a reading, not an age range
+
+
+def test_age_range_follow_up_refines_and_filters_results():
+    from core.agent import Agent
+    agent = Agent(Searcher(TOY, SYSTEMS["observer_sparse"]), {v["doc_id"]: v for v in TOY}, llm="none")
+    session = agent.new_session()
+    agent.turn(session, "Which patients are on insulin?")
+    for msg in ("only those aged 50-60", "in their 50s"):
+        out = agent.turn(session, msg)
+        assert out["action"] == "refine" and out["results"]
+        ages = [next(v["age"] for v in TOY if v["doc_id"] == r["doc_id"]) for r in out["results"]]
+        assert all(50 <= a <= 60 for a in ages), (msg, ages)  # nothing outside the range asked for
