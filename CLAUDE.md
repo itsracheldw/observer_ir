@@ -268,21 +268,32 @@ clones it, works on `claude-updates`, runs `python scripts/gpu_suite.py` (every 
 | Full-visit view on the page | Done: "Full visit" button per result; `GET /visit/{id}?session_id=`, redacted, only visits shown in that conversation. |
 | Ingest Rachel's transcripts | Done and measured (see Data facts): small, consistent gains; on by default; re-ranker retrained with them (dev 0.744, test 0.627). **To do:** confirm all files matched. |
 
-## What to do next (in priority order)
+## Final submission timeline
 
-Age-range bug found in testing after the Milestone 4 submission: "visits aged 50-60" showed visits outside that
-range. The rule that reads filters misread dash and "to" ranges ("aged 50-60" became exactly 50; "ages 50-60",
-"50 to 60 year olds" and "in their 50s" set no age filter at all), and year ranges ("2020-2024" became 2020 only).
-**Fixed in `core/agent.py` `parse_filters`, with tests; still to confirm on the real data and in the page.**
+Dates assume a final deadline around mid-December; shift the weeks to the real date. Professor's feedback (before he
+knew Qwen writes the agent's searches): **silver labels are fine, but the project should be more AI-focused.** So model
+work comes first, and only the four denial / family-history questions still need hand labels (for the guard).
+Everything uses local models, so no records leave our machines.
 
-1. Hand labels: L32, L33, N11, N18 first (denials, family history), then the other note-only questions and a sample
-   of coded ones (`make_label_pool.py` -> label with Rachel -> `import_labels.py`). Retrain the re-ranker, remove the
-   intent guard if the weights allow, rerun.
-2. Add a Qwen3-Embedding score as a re-ranker feature; check the 128-word max_mean Qwen3 setting on test.
-3. Reduce uncited model answers (8/55 with Qwen 7B), the C1 "those over 60" no-results turn and the missing scope
-   note on "leprosy" (agent_eval details).
-4. On Trisha's laptop: rerun red team and bias check with the default (transcripts + retrained re-ranker).
-5. Edit the M4 write-up (remove agentic SQL); keep README / cards consistent with `results/*.md`.
+| When | Task | Who | Done when |
+|---|---|---|---|
+| **Week 1** (Nov 19–25) | Confirm the age-range fix in the page ("aged 50-60" shows only 50–60) | Trisha (no model), Rachel (Qwen) | Every result in range; chips show the range |
+| Week 1 | Merge `claude-updates` into Rachel's `main` | Rachel | Pull request merged; tests pass on `main` |
+| Week 1 | Rerun red team and bias check with the current default | Trisha | 95/95; bias table updated in the README |
+| Week 1 | Remove agentic SQL from the M4 write-up | Trisha | Write-up matches the repo |
+| **Week 2** (Nov 26 – Dec 2) | **AI: Qwen3-Embedding score as a re-ranker input** (semantic similarity alongside the keyword scores) | Claude Code + Rachel (GPU) | Dev and test nDCG with vs without; keep it if it helps |
+| Week 2 | **AI: better Qwen query expansion:** improve the prompt and combine Qwen's searches with the synonym rules inside the agent | Claude Code + Rachel (GPU) | `expansion_eval`: Qwen + rules beats rules alone (0.636) |
+| Week 2 | **AI: fewer uncited answers:** stricter answer prompt, one retry when citations are missing | Claude Code + Rachel (GPU) | Fallbacks below 8/55; turns 25/25 |
+| Week 2 | Hand-label L32, L33, N11, N18 (denials, family history) | Trisha + Rachel | Imported; re-ranker retrained; guard removed if the weights allow |
+| **Week 3** (Dec 3–9) | **AI: Qwen as a re-ranker** for the top 10–20 visits: it reads the question and passage and scores relevance | Claude Code + Rachel (GPU) | nDCG and latency vs the learned re-ranker; keep it only if better |
+| Week 3 | **AI: answer quality check with a local LLM judge:** is each cited claim supported by its visit? | Claude Code + Rachel (GPU) | Faithfulness score per model; added to the README |
+| Week 3 | Full GPU rerun of the agent, context, expansion and latency steps with the final settings | Rachel | `results/<date>_gpu_suite.md` pushed |
+| **Week 4** (Dec 10 – deadline) | Update the README, model card, system card, architecture and scoring appendix with the final numbers | Claude Code + Trisha | Docs match `results/*.md`; privacy check passes |
+| Week 4 | Final demo: rehearse the chat page (Qwen and no-model backup) | Trisha + Rachel | Demo script works end to end on Rachel's Mac |
+| Week 4 | Final write-up: emphasize the AI parts (Qwen agent, query expansion, re-ranking, embeddings, LLM judge) | Trisha + Rachel | Submitted |
+
+Optional if time allows: label the other note-only questions and a sample of coded ones, to measure how far the
+silver labels differ from people's judgements.
 
 ## Working conventions
 
