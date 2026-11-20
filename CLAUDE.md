@@ -43,6 +43,8 @@ Read this first. It records everything decided so far, so a new session can cont
 7. **Docs wording.** Write docs from information the team provided, not web research. Keep them short and plain.
 8. **Never write the user's email** into any file or request.
 
+**Approved storage (2026-11-20):** the lab approved keeping the data in a Penn-managed Google Drive (that is how Trisha received it). Colab may be used for GPU runs **only with a Penn-managed Google account**: `colab/observer_ir_colab.ipynb` copies the data from that Drive to the session's temporary disk, pushes only `.md` reports, and deletes the data at the end. Never a personal Google account or a personal Colab.
+
 ## Data facts
 
 - **Searchable visits:** 104 visits / 101 patients with transcripts (94 / 93 with notes; 10 have only a transcript).

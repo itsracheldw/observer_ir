@@ -27,6 +27,8 @@ what's left. For setup and full results see the README; for the design see `docs
 6. **The Docker image never contains the data;** it is mounted read-only.
 7. **Docs are short and plain,** written from what the team knows, not web research.
 
+**Approved storage (2026-11-20):** the lab approved keeping the data in a Penn-managed Google Drive (that is how Trisha received it). Colab may be used for GPU runs **only with a Penn-managed Google account**: `colab/observer_ir_colab.ipynb` copies the data from that Drive to the session's temporary disk, pushes only `.md` reports, and deletes the data at the end. Never a personal Google account or a personal Colab.
+
 Note: an earlier commit on `main` (26 Oct) contains the data in its history. Removing it is a decision for the team
 and the lab.
 
