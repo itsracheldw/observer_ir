@@ -240,3 +240,19 @@ def test_age_range_follow_up_refines_and_filters_results():
         assert out["action"] == "refine" and out["results"]
         ages = [next(v["age"] for v in TOY if v["doc_id"] == r["doc_id"]) for r in out["results"]]
         assert all(50 <= a <= 60 for a in ages), (msg, ages)  # nothing outside the range asked for
+
+
+def test_follow_up_without_a_model_search_is_searched_by_rules():
+    """Seen on a Colab GPU run: Qwen 7B answered "only women" without calling search_visits, so no results came back."""
+    pytest.importorskip("langchain")
+    from langchain_core.messages import AIMessage
+    from tests.test_lc_agent import call, cite_from_last_tool
+    agent, _ = _tool_agent([call("search_visits", query="insulin"), cite_from_last_tool(2),
+                            lambda m: AIMessage(content="Here are the women.")])  # no search on the follow-up
+    session = agent.new_session()
+    agent.turn(session, "Which patients are on insulin?")
+    out = agent.turn(session, "only women")
+    sex = {v["doc_id"]: v["sex"] for v in TOY}
+    assert out["results"] and all(sex[r["doc_id"]] == "F" for r in out["results"])
+    assert out["searches"][0]["filters"] == {"sex": "F"} and "searched by rules" in out["fallback"]
+    assert out["checks"]["citations"]  # the quoted answer cites the visits shown

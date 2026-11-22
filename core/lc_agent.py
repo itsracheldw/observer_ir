@@ -228,7 +228,8 @@ class ToolAgent:
         prompt = SYSTEM_PROMPT if self.context["open"] else SYSTEM_PROMPT.replace(
             "3. Use get_visit when a passage is unclear or the question needs details (doses, dates, why something changed).",
             "3. Answer from the search results; there is no tool to open a whole visit.")
-        self.graph = create_agent(self.model, tools=build_tools(searcher, visits, self.context), system_prompt=prompt,
+        self.tools = build_tools(searcher, visits, self.context)
+        self.graph = create_agent(self.model, tools=self.tools, system_prompt=prompt,
                                   middleware=[ToolCallLimitMiddleware(run_limit=self.context["tool_calls"]),
                                               ModelCallLimitMiddleware(run_limit=self.context["model_calls"]),
                                               _Trim(self.context["tokens"])],
@@ -285,6 +286,15 @@ class ToolAgent:
         except Exception as e:  # noqa: BLE001 - model down, tool-calling unsupported, limits: fall back
             fallbacks.append(f"agent: {type(e).__name__}: {str(e)[:120]}; used extractive answer")
         finally:
+            if plan["action"] in ("refine", "more") and not trace["searches"] and plan["query"]:
+                # The model answered a follow-up ("only women", "show me more") without searching. The rules know the
+                # concept, filters and page, so search for it: a follow-up must never come back empty by accident.
+                try:
+                    self.tools[0].invoke({"query": plan["query"]})
+                    fallbacks.append("agent: model did not search on a follow-up; searched by rules")
+                    text = ""
+                except Exception as e:  # noqa: BLE001
+                    fallbacks.append(f"agent: follow-up search failed: {type(e).__name__}")
             _TRACE.reset(token)
         self.seen.setdefault(session["id"], set()).update(trace["seen"])
         allowed = self.seen[session["id"]]

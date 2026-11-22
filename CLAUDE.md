@@ -252,6 +252,14 @@ clones it, works on `claude-updates`, runs `python scripts/gpu_suite.py` (every 
 `results/<date>_gpu_suite.md`) and `python scripts/check_no_notes.py`, then pulls and pushes the reports straight to
 `claude-updates`, with no pull request. Pull before starting new work, as her reports may have landed.
 
+**Colab rerun (2026-11-22, Tesla T4, Trisha; `results/2026-11-22_*`):** reproduces the M4 numbers. Embeddings dev
+qwen3 0.689 vs minilm 0.462, observer_qwen3 0.727 (test 0.433 vs observer 0.399). Agent Qwen 7B 21/25 turns, 7/55
+fallbacks, nDCG 0.625, p50 5.9 s; 3B 24/25, 28 fallbacks. The 7B misses were C1 follow-ups ("only women", "those over
+60", "what about men?") where the model made no search (it passed them on the M4 run), so since 2026-11-22 the agent
+searches by rules when the model skips the search on a follow-up. Expansion: Qwen + rules 0.646 now edges rules 0.636
+(within noise). Context: full visits nDCG 0.674, citation precision 0.779 at 2x tokens. Chat turn p50 2.5 s, p95 8.2 s on
+the T4.
+
 ## TA feedback (Kyle) and status
 
 | Request | Status |
