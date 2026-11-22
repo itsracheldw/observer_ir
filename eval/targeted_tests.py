@@ -174,7 +174,7 @@ def latency(built, examples, corpus):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--systems", nargs="+", default=["bm25", "observer_sparse", "observer_ltr"], choices=list(SYSTEMS))
-    parser.add_argument("--split", default="dev", choices=["dev", "test", "all"])
+    parser.add_argument("--split", default="dev", choices=["train", "dev", "test", "all"])
     args = parser.parse_args()
 
     visits, golden = load_visits(), load_jsonl()

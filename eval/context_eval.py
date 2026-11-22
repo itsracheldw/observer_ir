@@ -77,7 +77,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--llm", default=os.getenv("OBSERVER_LLM", "ollama:qwen2.5:7b"))
     p.add_argument("--system", default="observer_ltr", choices=list(SYSTEMS))
-    p.add_argument("--split", default="dev", choices=["dev", "test", "all"])
+    p.add_argument("--split", default="dev", choices=["train", "dev", "test", "all"])
     p.add_argument("--variants", nargs="+", default=list(VARIANTS), choices=list(VARIANTS))
     p.add_argument("--limit", type=int, help="only the first N labeled questions")
     a = p.parse_args()

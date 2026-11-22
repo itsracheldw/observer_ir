@@ -15,6 +15,9 @@ Steps (in order)
     cutoff      how many results to show (dynamic_k) with the learned re-ranker
     embeddings  Qwen3-Embedding vs MiniLM (harness, dev and test); needs requirements-dense.txt
     embed_sweep optional, slow: chunk sizes and candidate counts for Qwen3-Embedding; not run unless named
+    ranker      retrain the re-ranker on train; dev picks C and whether to add Qwen3-Embedding features; test once
+                (rewrites models/ltr.json: commit it only when the docs are updated to match)
+    faithfulness  a local LLM judge checks each cited claim against its visit
     agent       full agent evaluation (all dev questions, all 25 conversation turns), default settings,
                 no model vs the main model vs the small model
     context     snippets vs full visits for the agent (context_eval)
@@ -56,10 +59,14 @@ def steps(model, small):
           ["eval/harness.py", "--split", "test", "--systems", "minilm", "qwen3", "hybrid", "hybrid_qwen3", "observer",
            "observer_qwen3"]]),
         ("embed_sweep", "chunk sizes for Qwen3-Embedding (optional, slow)", [["eval/chunk_sweep.py", "--dense", "qwen3"]]),
+        ("ranker", "re-ranker: train on train, choose C and the Qwen3 features on dev, score test",
+         [["eval/train_ranker.py", "--dense", "qwen3", "--test"]]),
         ("agent", "full agent evaluation", [["eval/agent_eval.py", "--llm", "none", model, small]]),
         ("context", "snippets vs full visits", [["eval/context_eval.py", "--llm", model]]),
         ("expansion", "query expansion by the model", [["eval/expansion_eval.py", "--llm", model]]),
         ("latency", "latency with the model", [["eval/latency_cost.py", "--llm", model, "--skip-w3"]]),
+        ("faithfulness", "are cited claims supported by their visits (local LLM judge)",
+         [["eval/faithfulness_eval.py", "--llm", model]]),
     ]
 
 

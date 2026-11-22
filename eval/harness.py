@@ -124,7 +124,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--systems", nargs="+", default=DEFAULT_SYSTEMS, choices=list(SYSTEMS))
     parser.add_argument("--source", nargs="+", default=["real"], choices=["real"])
-    parser.add_argument("--split", default="dev", choices=["dev", "test", "all"])
+    parser.add_argument("--split", default="dev", choices=["train", "dev", "test", "all"])
     parser.add_argument("--tables", default=TABLES)
     parser.add_argument("--golden", default=GOLDEN)
     args = parser.parse_args()

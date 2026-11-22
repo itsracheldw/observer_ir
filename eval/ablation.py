@@ -46,7 +46,7 @@ METRICS = ["nDCG@10", "Recall@10", "MRR"]
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--only", nargs="+", choices=list(ABLATIONS))
-    parser.add_argument("--split", default="dev", choices=["dev", "test", "all"])
+    parser.add_argument("--split", default="dev", choices=["train", "dev", "test", "all"])
     args = parser.parse_args()
 
     visits, golden = load_visits(), load_jsonl()

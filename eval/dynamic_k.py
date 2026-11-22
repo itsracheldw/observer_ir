@@ -25,7 +25,7 @@ THRESHOLDS = [None, 0.5, 0.65, 0.8, 0.85, 0.9, 0.95]
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--system", default="observer_ltr", choices=list(SYSTEMS))
-    p.add_argument("--split", default="dev", choices=["dev", "test", "all"])
+    p.add_argument("--split", default="dev", choices=["train", "dev", "test", "all"])
     p.add_argument("--max", type=int, default=10)
     a = p.parse_args()
     visits = load_visits()

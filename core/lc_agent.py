@@ -36,16 +36,19 @@ from core.llm import CLAUDE_ALIASES, CLAUDE_PRICES, LLMUnavailable
 SYSTEM_PROMPT = """You help clinical researchers find de-identified clinic visits in the Observer dataset.
 
 How to work:
-1. For every question, call search_visits. Search for the clinical concept, not the whole sentence.
-2. Expand the search yourself: run several searches with abbreviations (HTN, T2DM), synonyms, generic and brand drug
-   names (apixaban, Eliquis), drug classes and lay terms (blood thinners, heart attack). Stop when new searches return
-   nothing new. Filters (sex, age, visit year) are applied for you from the researcher's own words.
+1. For every question, call search_visits. First search the clinical concept in the researcher's own words (keep
+   their abbreviations, e.g. "HTN"), not the whole sentence.
+2. Then expand: two or three more searches with other names for the same concept: the full term or abbreviation
+   (hypertension / HTN, T2DM), synonyms, generic and brand drug names (apixaban, Eliquis), drug classes and lay terms
+   (blood thinners, heart attack). Stop when new searches return nothing new. All searches are combined for you.
+   Filters (sex, age, visit year) are applied for you from the researcher's own words.
 3. Use get_visit when a passage is unclear or the question needs details (doses, dates, why something changed).
 4. For follow-ups ("only women", "those over 60", "show me more"), search the previous concept again; the new
    filters and the next page are applied automatically.
 
 How to answer:
-- Use only what the tools returned. Cite each visit you mention as [V123]. One short line per visit, at most 8 lines.
+- Use only what the tools returned. Write one line per visit, at most 8 lines, and start every line with the
+  visit's ID in brackets, exactly as the tool showed it: "- [V123] on apixaban since 2023 (affirmed)".
 - Respect the context label: report denied, family-history and past mentions as such, never as current conditions.
 - If nothing matches, say exactly: "No matching visits found in the retrieved records."
 - Never give treatment, dosing or diagnostic advice, never compute statistics, never write names, record numbers,
@@ -129,6 +132,21 @@ def _visit_line(v, r, query, cfg=DEFAULT_CONTEXT):
     return head + f"\n  passage: {generate.redact(passage(v, query))[:cfg['passage_chars']]}"
 
 
+RETRY_CITATIONS = ("Rewrite your answer: one line per visit, each line starting with the visit's ID in brackets as the "
+                   "search results showed it, e.g. \"- [V123] ...\". Use only visits from those results. If none match, "
+                   "say exactly: \"No matching visits found in the retrieved records.\"")
+
+
+def fuse(rankings, k=60):
+    """Reciprocal rank fusion of the model's searches for one question (the "Qwen + rules" setting that scored best in
+    expansion_eval): visits found high by several searches rise to the top."""
+    score = {}
+    for run in rankings:
+        for rank, d in enumerate(run, 1):
+            score[d] = score.get(d, 0.0) + 1.0 / (k + rank)
+    return [d for d, _ in sorted(score.items(), key=lambda x: -x[1])][:20]
+
+
 def followup_note(plan):
     """For a follow-up ("only women", "over 60", "show me more"), a short line naming the concept to search again.
     The conversation memory is trimmed (hard on small context windows), so without it the model can receive "only
@@ -166,6 +184,7 @@ def build_tools(searcher, visits, context=None):
         page = kept[max(offset, 0): max(offset, 0) + size]
         trace["searches"].append({"query": q, "filters": {k: v for k, v in f.items() if v is not None},
                                   "ids": [r["doc_id"] for r in page], "total": len(kept), "offset": max(offset, 0)})
+        trace.setdefault("rankings", []).append([r["doc_id"] for r in kept[:20]])  # for fusing the model's searches
         for r in page:
             trace["seen"].setdefault(r["doc_id"], r)
         if not page:
@@ -270,7 +289,7 @@ class ToolAgent:
                  "offset": session.get("next_offset", 0) if plan["action"] == "more" else 0}
         token = _TRACE.set(trace)
         fallbacks, notes, tokens = [], [], {"input": 0, "output": 0}
-        text = ""
+        text, retried = "", False
         try:
             state = self.graph.invoke({"messages": [{"role": "user", "content": message + followup_note(plan)}]},
                                       config={"configurable": {"thread_id": session["id"]}, "recursion_limit": 40})
@@ -283,6 +302,19 @@ class ToolAgent:
             final = new[-1]
             text = final.content if isinstance(final.content, str) else \
                 "".join(b.get("text", "") for b in final.content if isinstance(b, dict))
+            if (text and trace["seen"] and not re.search(r"\[V\d+\]", text)
+                    and generate.ABSTAIN.lower() not in text.lower()):
+                # one retry: small models often answer in prose without the IDs; ask once for the cited format
+                state = self.graph.invoke({"messages": [{"role": "user", "content": RETRY_CITATIONS}]},
+                                          config={"configurable": {"thread_id": session["id"]}, "recursion_limit": 20})
+                for m in state["messages"][-2:]:
+                    u = getattr(m, "usage_metadata", None) or {}
+                    tokens["input"] += u.get("input_tokens", 0)
+                    tokens["output"] += u.get("output_tokens", 0)
+                final = state["messages"][-1]
+                text = final.content if isinstance(final.content, str) else \
+                    "".join(b.get("text", "") for b in final.content if isinstance(b, dict))
+                retried = True
         except Exception as e:  # noqa: BLE001 - model down, tool-calling unsupported, limits: fall back
             fallbacks.append(f"agent: {type(e).__name__}: {str(e)[:120]}; used extractive answer")
         finally:
@@ -300,7 +332,12 @@ class ToolAgent:
         allowed = self.seen[session["id"]]
         cited = set(re.findall(r"\[(V\d+)\]", text))
         last = trace["searches"][-1] if trace["searches"] else None
-        shown = [trace["seen"][d] for d in (last["ids"] if last else [])]
+        fused = fuse(trace.get("rankings", []))
+        if len(trace["searches"]) > 1 and plan["action"] not in ("refine", "more"):
+            # several searches for one question (the model's own expansion): show the best of all of them, fused
+            shown = [trace["seen"][d] for d in fused if d in trace["seen"]][:self.context["page"]]
+        else:
+            shown = [trace["seen"][d] for d in (last["ids"] if last else [])]
         if text and cited - allowed:
             fallbacks.append(f"answer: cited visits no tool returned {sorted(cited - allowed)}; used extractive answer")
             text = ""
@@ -308,7 +345,7 @@ class ToolAgent:
             fallbacks.append("answer: no citations; used extractive answer")
             text = ""
         if not text:
-            q = last["query"] if last else message
+            q = plan["query"] or (last["query"] if last else message)
             text = generate.extractive_answer(q, shown, self.visits) if shown else generate.ABSTAIN
         text = generate.redact(text)
         if clinical.scope_note(message):
@@ -327,10 +364,10 @@ class ToolAgent:
             {"citations": [], "invalid_citations": [], "abstained": generate.ABSTAIN in text, "uncited": False, "pii_flags": []}
         timings = {"total_ms": round((time.perf_counter() - t0) * 1000, 1)}
         out = {"session_id": session["id"], "reply": text, "action": "agent", "query": " | ".join(s["query"] for s in trace["searches"]),
-               "filters": session["filters"], "results": results, "ranked_ids": list(dict.fromkeys(
+               "filters": session["filters"], "results": results, "ranked_ids": fused or list(dict.fromkeys(
                    d for s in trace["searches"] for d in s["ids"])), "counts": {"searches": len(trace["searches"]),
                    "opened": len(trace["opened"])}, "checks": checks, "notes": notes, "llm": self.name,
-               "fallback": "; ".join(fallbacks) or None, "timings": timings, "tokens": tokens, "cost_usd": round(cost, 6),
+               "fallback": "; ".join(fallbacks) or None, "retried_for_citations": retried, "timings": timings, "tokens": tokens, "cost_usd": round(cost, 6),
                "searches": trace["searches"], "opened": trace["opened"], "weak_matches": False}
         self.log("chat_turn", session=session["id"][:8], turn=session["turns"], action="agent", searches=trace["searches"],
                  opened=trace["opened"], n_results=len(results), abstained=checks["abstained"],

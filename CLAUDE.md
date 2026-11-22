@@ -151,7 +151,8 @@ Read this first. It records everything decided so far, so a new session can cont
 
 ## Labels (decided: structured-field silver labels, the same method as earlier versions)
 
-- **Golden set:** `data/golden_set.jsonl` has 51 questions (L01–L33, N01–N18). Each has `split` (dev/test, seed 5980)
+- **Golden set:** `data/golden_set.jsonl` has 51 questions (L01–L33, N01–N18). Each has `split` (train / dev / test,
+  `eval/make_split.py`, seed 5980; since 2026-11-22)
   and binary labels (1 = relevant, 0 = not).
 - **How labels are made:** `eval/structured_labels.py` encodes the rules. A visit is relevant when its structured
   record shows the concept:
@@ -161,7 +162,10 @@ Read this first. It records everything decided so far, so a new session can cont
   - blood pressure of 140/90 or higher
 - **Checking:** `python eval/structured_labels.py --check` must print "0 previously labeled questions differ". It
   reproduces all 31 original questions exactly. `--write` writes the labels and never overwrites hand labels.
-- **Coverage:** 38 questions are labeled (30 dev, 8 test).
+- **Coverage:** 38 questions are labeled: train 20, dev 10, test 8 (test unchanged since M4). L32, L33, N11 (to be
+  hand-labeled) are in train. **Protocol:** train fits the re-ranker; dev picks every setting (chunk size, aggregation,
+  depth, cutoff, transcripts, embeddings, C, Qwen3 features); test once. The committed `models/ltr.json` predates the
+  split (trained on train + dev), so dev scores of `observer_ltr` are in-sample until it is retrained.
   - Labeled by the same method among the newer questions: N03 referrals, N08 vaccines, N09 insomnia, N12 shortness of
     breath, N14 mammogram, N15 headache, N17 opioids.
   - 13 questions have no structured field and are skipped until hand-labeled: L32, L33, N01, N02, N04, N05, N06, N07,
@@ -289,15 +293,15 @@ labels. Everything uses local models, so no records leave our machines.
 | **Fri 20 Nov** | Confirm the age-range fix in the page ("aged 50-60" shows only 50–60); rerun red team and bias check | Trisha | Results in range; 95/95; bias table updated |
 | Fri 20 Nov | Merge `claude-updates` into `main` | Trisha | Pull request merged; tests pass |
 | Fri 20 Nov | **UI: plan cohort creation** (see "UI work" below): what a cohort holds, how it's saved, shown and exported | Rachel | Short plan agreed with Trisha |
-| **Sat 21 Nov** | **Train / dev / test split:** split the 30 dev questions into train (~20) and dev (~10), stratified by category, seed 5980; test (8) unchanged. Re-ranker trains on train; every setting (chunk size, aggregation, candidates, cutoff, transcripts, embeddings, re-ranker C) is chosen on dev; test scored once | Trisha | Split in `data/golden_set.jsonl`; scripts take `--split train/dev/test`; tests pass |
-| Sat 21 Nov | **AI: Qwen3-Embedding score as a re-ranker input** (code) | Trisha | Feature added; tests pass |
+| **Sat 21 Nov** | **Train / dev / test split:** split the 30 dev questions into train (~20) and dev (~10), stratified by category, seed 5980; test (8) unchanged. Re-ranker trains on train; every setting (chunk size, aggregation, candidates, cutoff, transcripts, embeddings, re-ranker C) is chosen on dev; test scored once | Trisha · **done 22 Nov** (`eval/make_split.py`) | Split in `data/golden_set.jsonl`; scripts take `--split train/dev/test`; tests pass |
+| Sat 21 Nov | **AI: Qwen3-Embedding score as a re-ranker input** (code) | Trisha · **done 22 Nov** (`train_ranker.py --dense qwen3`; kept only if dev improves) | Feature added; tests pass |
 | Sat 21 Nov | Hand-label L32, L33, N11, N18 (denials, family history): `python eval/make_label_pool.py`, label, `python eval/import_labels.py` | Rachel | Labels imported and pushed |
 | **Sun 22 Nov** | Retrain the re-ranker on train (with labels and the Qwen3 feature); rerun the chunk sweep and settings on dev; compare with and without | Rachel (GPU) | Dev / test nDCG; keep the feature only if it helps; guard removed if the weights allow |
 | Sun 22 Nov | **UI: cohort endpoints** in `app/service.py` (save, list, export, delete) | Rachel | Endpoints work; tests added |
-| **Mon 23 Nov** | **AI: better Qwen query expansion** (prompt + combined with the synonym rules) and **fewer uncited answers** (stricter prompt, one retry) (code) | Trisha | Tests pass |
+| **Mon 23 Nov** | **AI: better Qwen query expansion** (prompt + combined with the synonym rules) and **fewer uncited answers** (stricter prompt, one retry) (code) | Trisha · **done 22 Nov** (agent fuses its searches; original wording searched first; one citation retry) | Tests pass |
 | Mon 23 Nov | **UI: cohort panel** in `app/index.html` ("Save as cohort" on a result set, cohort list, export IDs) | Rachel | Works in the page; every shown value through `esc()` |
 | **Tue 24 Nov** | GPU run: agent and expansion with the new settings | Rachel (GPU) | Qwen + rules beats rules alone (0.636); fallbacks below 8/55 |
-| **Wed 25 Nov** | **AI: local LLM judge for answer faithfulness** (is each cited claim supported by its visit?) (code) | Trisha | Script and tests |
+| **Wed 25 Nov** | **AI: local LLM judge for answer faithfulness** (is each cited claim supported by its visit?) (code) | Trisha · **done 22 Nov** (`eval/faithfulness_eval.py`) | Script and tests |
 | Wed 25 Nov | **UI: cohort polish** (combine cohorts, show the search and filters that built each one; optional) | Rachel | Red team 95/95 still |
 | **Thu 26 Nov** | GPU run: faithfulness check plus a final agent / context / latency run | Rachel (GPU) | `results/<date>_gpu_suite.md` pushed |
 | Thu 26 Nov | Start the final write-up, leading with the AI parts | Trisha + Rachel | Draft ready |

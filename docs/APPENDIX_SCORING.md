@@ -26,13 +26,22 @@ prefix, a medication order, a referral / immunization / mammogram order, or bloo
   the labels. A hand-labeled sample will measure how much.
 - Relevance is binary (relevant or not), because the rules can say yes or no, not "somewhat".
 
-### A2. Development and test questions
+### A2. Train, dev and test questions
 
-**What:** 38 labeled questions, split once (seed 5980) into 30 for development and 8 held out for testing.
+**What:** the 38 labeled questions are split three ways (`eval/make_split.py`, seed 5980, each category spread across
+train and dev): **train 20**, **dev 10**, **test 8**. Milestone 4 used two splits (30 dev, 8 test); the TA asked for
+three.
 
-**Why:** every setting (chunk size, cutoff, re-ranker strength) is chosen on dev only. Test is scored at milestones to
-show how the choices hold up on questions they weren't tuned on. With 8 test questions, differences under about 0.02
-(dev) and 0.05 (test) are within noise, so consistent direction across dev and test matters more than one number.
+**Why three:**
+- **Train** fits the learned re-ranker's weights.
+- **Dev** chooses every setting of the whole retrieval pipeline: chunk size, aggregation, candidates per retriever,
+  the result cutoff, transcripts, embeddings, the re-ranker's strength C and whether to add Qwen3-Embedding features.
+  None of these is tuned on questions the weights were fitted on.
+- **Test** is scored once at the end, to show how the choices hold up on questions nothing was tuned on.
+
+10 dev questions are few, so `train_ranker.py` also reports a 5-fold cross-validated score over train + dev with the
+chosen settings, to show the choice is stable. Differences under about 0.05 are within noise; consistent direction
+across dev, cross-validation and test matters more than one number.
 
 ### A3. Ranking metrics
 
@@ -173,9 +182,9 @@ a probability that the visit is relevant (`core/ltr.py`, `models/ltr.json`).
 - **Standardized features:** each weight is comparable to the others, and regularization treats them evenly.
 - **Balanced class weights:** only about 17% of the pairs are relevant; without balancing the model would learn to
   say "not relevant".
-- **Strength C chosen by leaving one question out:** each dev question is ranked by a model trained on the other 29.
-  With 30 questions this is the most honest dev estimate available (0.744 with transcripts), and C = 0.3 was picked
-  from five values.
+- **Fitted on train, settings chosen on dev:** the weights see only the 20 train questions; C (five values) and
+  whether to add the Qwen3-Embedding features are picked by dev nDCG@10, preferring the simpler model on ties. Milestone 4
+  picked C by leaving one question out across all 30 development questions (0.744 with transcripts).
 - **Retrained with transcripts:** the transcripts change the text and so the measurements. The notes-only model lost
   ground on plan and inferential questions when transcripts were added; retraining recovered them (plan 0.29 → 0.49,
   inferential 0.60 → 0.79).
@@ -192,6 +201,15 @@ with the guard it passed. The guard costs about 0.015 on test, within noise. It 
 once L32, L33, N11 and N18 are hand-labeled and the re-ranker is retrained.
 
 ---
+
+### A9. Answer faithfulness (local LLM judge)
+
+**What:** `eval/faithfulness_eval.py` runs the Qwen agent on the dev questions, splits each answer into its cited claims
+("- [V123] ..."), and a local judge model reads the visit each claim cites and answers supported / partly / unsupported.
+
+**Why:** the labels say whether the right visits were found; this says whether what the answer claims about them is
+true, which is the main risk of a language-model answer. Quoted fallback answers copy the visit's own words, so their
+supported share shows how strict the judge is. The judge runs locally and the report holds counts and IDs only.
 
 ## C. Optional cross-check: language-model judges
 

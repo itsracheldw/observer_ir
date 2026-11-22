@@ -47,7 +47,7 @@ def llm_queries(model, question):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--llm", default=os.getenv("OBSERVER_LLM", "ollama:qwen2.5:7b"))
-    p.add_argument("--split", default="dev", choices=["dev", "test", "all"])
+    p.add_argument("--split", default="dev", choices=["train", "dev", "test", "all"])
     a = p.parse_args()
     visits = load_visits()
     examples = [e for e in load_jsonl() if e["expected_output"] and (a.split == "all" or e["split"] == a.split)]

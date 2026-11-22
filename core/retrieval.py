@@ -273,6 +273,10 @@ class Searcher:
                 raise FileNotFoundError(f"no trained ranker at {path}; run python eval/train_ranker.py")
             self.ltr = Ranker.load(path)
             check_ranker_data(self.ltr.spec, path, corpus)
+            dense = self.ltr.spec.get("dense")
+            if dense and dense not in self.rankers:  # a re-ranker trained with semantic features needs its embeddings
+                self.chunks[dense] = make_chunks(corpus, self.cfg["dense_chunk_words"])
+                self.rankers[dense] = _ranker(dense, self.chunks[dense])
 
     def depth(self, method, k):
         """Candidate visits ranker `method` passes into fusion (config "depth"; default max(k, pool))."""
@@ -292,7 +296,7 @@ class Searcher:
             return []
         if self.ltr is not None:
             from core.ltr import candidates
-            results = self.ltr.rank(candidates(self, query, max(k, self.cfg["pool"])))
+            results = self.ltr.rank(candidates(self, query, max(k, self.cfg["pool"]), self.ltr.spec.get("dense")))
             intent = clinical.query_intent(query) & {"negated", "family", "historical"}
             if self.cfg["intent_guard"] and intent:
                 # visits that mention the concept the way the question asks come first; the learned probability p

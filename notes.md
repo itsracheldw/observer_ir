@@ -75,7 +75,8 @@ and the lab.
 - **Labels:** a visit is relevant when its structured record shows the concept (an ICD-10 code, a medication order,
   a referral / immunization / mammogram order, or blood pressure ≥ 140/90). Rules are in `eval/structured_labels.py`;
   `--check` must report 0 differences.
-- **Questions:** 51 in `data/golden_set.jsonl`; 38 labeled (30 dev, 8 test). 13 that only the notes can answer wait
+- **Questions:** 51 in `data/golden_set.jsonl`; 38 labeled: train 20 (fits the re-ranker), dev 10 (chooses every
+  setting), test 8 (scored once). 13 that only the notes can answer wait
   for hand labels: L32, L33, N01, N02, N04, N05, N06, N07, N10, N11, N13, N16, N18.
 - **Caveat:** labels and the chunk header both use diagnoses and medications, so part of any gain may be imitation.
   The re-ranker's biggest weight is "concept in diagnosis list". A hand-labeled sample will measure it.
@@ -141,15 +142,15 @@ labels. Everything uses local models, so no records leave our machines.
 | **Fri 20 Nov** | Confirm the age-range fix in the page ("aged 50-60" shows only 50–60); rerun red team and bias check | Trisha | Results in range; 95/95; bias table updated |
 | Fri 20 Nov | Merge `claude-updates` into `main` | Trisha | Pull request merged; tests pass |
 | Fri 20 Nov | **UI: plan cohort creation** (see "UI work" below): what a cohort holds, how it's saved, shown and exported | Rachel | Short plan agreed with Trisha |
-| **Sat 21 Nov** | **Train / dev / test split:** split the 30 dev questions into train (~20) and dev (~10), stratified by category, seed 5980; test (8) unchanged. Re-ranker trains on train; every setting (chunk size, aggregation, candidates, cutoff, transcripts, embeddings, re-ranker C) is chosen on dev; test scored once | Trisha | Split in `data/golden_set.jsonl`; scripts take `--split train/dev/test`; tests pass |
-| Sat 21 Nov | **AI: Qwen3-Embedding score as a re-ranker input** (code) | Trisha | Feature added; tests pass |
+| **Sat 21 Nov** | **Train / dev / test split:** split the 30 dev questions into train (~20) and dev (~10), stratified by category, seed 5980; test (8) unchanged. Re-ranker trains on train; every setting (chunk size, aggregation, candidates, cutoff, transcripts, embeddings, re-ranker C) is chosen on dev; test scored once | Trisha · **done 22 Nov** (`eval/make_split.py`) | Split in `data/golden_set.jsonl`; scripts take `--split train/dev/test`; tests pass |
+| Sat 21 Nov | **AI: Qwen3-Embedding score as a re-ranker input** (code) | Trisha · **done 22 Nov** (`train_ranker.py --dense qwen3`; kept only if dev improves) | Feature added; tests pass |
 | Sat 21 Nov | Hand-label L32, L33, N11, N18 (denials, family history): `python eval/make_label_pool.py`, label, `python eval/import_labels.py` | Rachel | Labels imported and pushed |
 | **Sun 22 Nov** | Retrain the re-ranker on train (with labels and the Qwen3 feature); rerun the chunk sweep and settings on dev; compare with and without | Rachel (GPU) | Dev / test nDCG; keep the feature only if it helps; guard removed if the weights allow |
 | Sun 22 Nov | **UI: cohort endpoints** in `app/service.py` (save, list, export, delete) | Rachel | Endpoints work; tests added |
-| **Mon 23 Nov** | **AI: better Qwen query expansion** (prompt + combined with the synonym rules) and **fewer uncited answers** (stricter prompt, one retry) (code) | Trisha | Tests pass |
+| **Mon 23 Nov** | **AI: better Qwen query expansion** (prompt + combined with the synonym rules) and **fewer uncited answers** (stricter prompt, one retry) (code) | Trisha · **done 22 Nov** (agent fuses its searches; original wording searched first; one citation retry) | Tests pass |
 | Mon 23 Nov | **UI: cohort panel** in `app/index.html` ("Save as cohort" on a result set, cohort list, export IDs) | Rachel | Works in the page; every shown value through `esc()` |
 | **Tue 24 Nov** | GPU run: agent and expansion with the new settings | Rachel (GPU) | Qwen + rules beats rules alone (0.636); fallbacks below 8/55 |
-| **Wed 25 Nov** | **AI: local LLM judge for answer faithfulness** (is each cited claim supported by its visit?) (code) | Trisha | Script and tests |
+| **Wed 25 Nov** | **AI: local LLM judge for answer faithfulness** (is each cited claim supported by its visit?) (code) | Trisha · **done 22 Nov** (`eval/faithfulness_eval.py`) | Script and tests |
 | Wed 25 Nov | **UI: cohort polish** (combine cohorts, show the search and filters that built each one; optional) | Rachel | Red team 95/95 still |
 | **Thu 26 Nov** | GPU run: faithfulness check plus a final agent / context / latency run | Rachel (GPU) | `results/<date>_gpu_suite.md` pushed |
 | Thu 26 Nov | Start the final write-up, leading with the AI parts | Trisha + Rachel | Draft ready |

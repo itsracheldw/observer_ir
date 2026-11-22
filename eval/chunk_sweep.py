@@ -56,7 +56,7 @@ def score(cfg, visits, examples):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--split", default="dev", choices=["dev", "test", "all"])
+    p.add_argument("--split", default="dev", choices=["train", "dev", "test", "all"])
     p.add_argument("--dense", choices=["minilm", "bge", "e5", "qwen3"])
     a = p.parse_args()
     visits = load_visits()

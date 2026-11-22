@@ -93,7 +93,8 @@ python eval/structured_labels.py --write     # write them (hand labels, when imp
   - The other 11 can't be labeled from codes: denials, counseling, side effects, dose changes, alcohol, family
     history, affordability, leg swelling, fatigue, depression/anxiety and weight-loss talks. The evaluation skips them
     until hand labels are imported with `eval/import_labels.py`.
-- **Labeled total:** 38 questions (30 dev, 8 test).
+- **Labeled total:** 38 questions, split train 20 / dev 10 / test 8 (`eval/make_split.py`): train fits the re-ranker,
+  dev chooses every pipeline setting, test is scored once. (Milestone 4 used 30 dev / 8 test.)
 
 **Limit:** a code shows the concept was recorded at the visit, not that the note says it. Notes that mention a
 condition without a code count as misses, and the labels share a source with the diagnosis and medication header on

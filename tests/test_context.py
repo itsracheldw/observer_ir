@@ -256,3 +256,31 @@ def test_follow_up_without_a_model_search_is_searched_by_rules():
     assert out["results"] and all(sex[r["doc_id"]] == "F" for r in out["results"])
     assert out["searches"][0]["filters"] == {"sex": "F"} and "searched by rules" in out["fallback"]
     assert out["checks"]["citations"]  # the quoted answer cites the visits shown
+
+
+def test_fuse_puts_visits_found_by_several_searches_first():
+    lc = pytest.importorskip("core.lc_agent")
+    assert lc.fuse([["V1", "V2", "V3"], ["V3", "V2"], ["V2"]])[:2] == ["V2", "V3"]
+    assert lc.fuse([]) == []
+
+
+def test_answer_without_citations_is_retried_once():
+    pytest.importorskip("langchain")
+    from langchain_core.messages import AIMessage
+    from tests.test_lc_agent import call, cite_from_last_tool
+    agent, model = _tool_agent([call("search_visits", query="insulin"),
+                                lambda m: AIMessage(content="Several patients take insulin."),  # prose, no IDs
+                                cite_from_last_tool(2)])  # the retry answers in the cited format
+    out = agent.turn(agent.new_session(), "Which patients are on insulin?")
+    assert out["retried_for_citations"] and out["fallback"] is None and out["checks"]["citations"]
+    assert "Rewrite your answer" in [m for m in model.seen[-1] if m.type == "human"][-1].content
+
+
+def test_several_searches_are_fused_for_the_results():
+    pytest.importorskip("langchain")
+    from tests.test_lc_agent import call, cite_from_last_tool
+    agent, _ = _tool_agent([call("search_visits", query="insulin"), call("search_visits", query="glargine"),
+                            cite_from_last_tool(2)])
+    out = agent.turn(agent.new_session(), "Which patients are on insulin?")
+    assert len(out["searches"]) == 2 and out["ranked_ids"] and out["results"]
+    assert out["ranked_ids"][0] == "V1"  # found by both searches (insulin glargine) ranks first
