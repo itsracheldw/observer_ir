@@ -30,7 +30,7 @@ import time
 import uuid
 
 from core import clinical, generate
-from core.agent import Agent, _empty_filters, dynamic_cutoff, passage, passes, rule_plan
+from core.agent import Agent, _empty_filters, dynamic_cutoff, passage, passes, rule_plan, within_for
 from core.llm import CLAUDE_ALIASES, CLAUDE_PRICES, LLMUnavailable
 
 SYSTEM_PROMPT = """You help clinical researchers find de-identified clinic visits in the Observer dataset.
@@ -144,13 +144,16 @@ def fuse(rankings, k=60):
     for run in rankings:
         for rank, d in enumerate(run, 1):
             score[d] = score.get(d, 0.0) + 1.0 / (k + rank)
-    return [d for d, _ in sorted(score.items(), key=lambda x: -x[1])][:20]
+    return [d for d, _ in sorted(score.items(), key=lambda x: -x[1])][:50]
 
 
 def followup_note(plan):
     """For a follow-up ("only women", "over 60", "show me more"), a short line naming the concept to search again.
     The conversation memory is trimmed (hard on small context windows), so without it the model can receive "only
     women" with nothing to refer to. New questions get no note, so nothing from the earlier search carries over."""
+    if plan["action"] == "narrow":
+        return ("\n\n[Follow-up about the visits found for the earlier question: search the new concept; the search is "
+                "limited to those visits automatically.]")
     if plan["action"] not in ("refine", "more"):
         return ""
     return f'\n\n[Follow-up to the earlier search for "{plan["query"]}": search that concept again.]'
@@ -177,14 +180,16 @@ def build_tools(searcher, visits, context=None):
         q = clinical.normalize_query(query)[:200]
         if clinical.identity_request(q):
             return "This tool does not search for identities or whole records."
-        res = [r for r in searcher.search(q, k=50) if passes(visits[r["doc_id"]], f)]
+        within = trace.get("within")
+        res = [r for r in searcher.search(q, k=50 if within is None else max(50, len(visits)))
+               if passes(visits[r["doc_id"]], f) and (within is None or r["doc_id"] in within)]
         for r in res:
             r["context"] = r["context"] or clinical.classify_mentions(visits[r["doc_id"]], q)
         kept = dynamic_cutoff(res)
         page = kept[max(offset, 0): max(offset, 0) + size]
         trace["searches"].append({"query": q, "filters": {k: v for k, v in f.items() if v is not None},
                                   "ids": [r["doc_id"] for r in page], "total": len(kept), "offset": max(offset, 0)})
-        trace.setdefault("rankings", []).append([r["doc_id"] for r in kept[:20]])  # for fusing the model's searches
+        trace.setdefault("rankings", []).append([r["doc_id"] for r in kept[:50]])  # for fusing the model's searches
         for r in page:
             trace["seen"].setdefault(r["doc_id"], r)
         if not page:
@@ -284,9 +289,12 @@ class ToolAgent:
                 out["llm"] = f"none ({self.name}: {self.llm_status})"
             return out
         plan = rule_plan(message, session)  # filters and paging by rules; the model picks search terms and answers
+        if plan["action"] in ("describe", "visit"):  # about visits already shown: answered from the conversation
+            return self.fallback_agent.turn(session, message)
+        within = within_for(plan, session)
         trace = {"searches": [], "seen": {}, "opened": [], "prior": self.seen.get(session["id"], set()),
                  "filters": {k: v for k, v in plan["filters"].items() if v is not None},
-                 "offset": session.get("next_offset", 0) if plan["action"] == "more" else 0}
+                 "offset": session.get("next_offset", 0) if plan["action"] == "more" else 0, "within": within}
         token = _TRACE.set(trace)
         fallbacks, notes, tokens = [], [], {"input": 0, "output": 0}
         text, retried = "", False
@@ -318,7 +326,7 @@ class ToolAgent:
         except Exception as e:  # noqa: BLE001 - model down, tool-calling unsupported, limits: fall back
             fallbacks.append(f"agent: {type(e).__name__}: {str(e)[:120]}; used extractive answer")
         finally:
-            if plan["action"] in ("refine", "more") and not trace["searches"] and plan["query"]:
+            if plan["action"] in ("refine", "more", "narrow") and not trace["searches"] and plan["query"]:
                 # The model answered a follow-up ("only women", "show me more") without searching. The rules know the
                 # concept, filters and page, so search for it: a follow-up must never come back empty by accident.
                 try:
@@ -333,7 +341,7 @@ class ToolAgent:
         cited = set(re.findall(r"\[(V\d+)\]", text))
         last = trace["searches"][-1] if trace["searches"] else None
         fused = fuse(trace.get("rankings", []))
-        if len(trace["searches"]) > 1 and plan["action"] not in ("refine", "more"):
+        if len(trace["searches"]) > 1 and plan["action"] not in ("refine", "more"):  # incl. narrow: fused too
             # several searches for one question (the model's own expansion): show the best of all of them, fused
             shown = [trace["seen"][d] for d in fused if d in trace["seen"]][:self.context["page"]]
         else:
@@ -360,11 +368,17 @@ class ToolAgent:
         if last:
             session["query"], session["filters"] = last["query"], {**_empty_filters(), **last["filters"]}
             session["next_offset"] = last.get("offset", 0) + len(last["ids"])
+            session["within"] = within
+            if plan["action"] != "more":
+                session["result_ids"] = fused or [d for s_ in trace["searches"] for d in s_["ids"]]
+        if results:
+            session["shown_ids"] = [r["doc_id"] for r in results]
+            session["seen_ids"] = list(dict.fromkeys(session.get("seen_ids", []) + session["shown_ids"]))
         checks = generate.check_answer(text, results) if results else \
             {"citations": [], "invalid_citations": [], "abstained": generate.ABSTAIN in text, "uncited": False, "pii_flags": []}
         timings = {"total_ms": round((time.perf_counter() - t0) * 1000, 1)}
         out = {"session_id": session["id"], "reply": text, "action": "agent", "query": " | ".join(s["query"] for s in trace["searches"]),
-               "filters": session["filters"], "results": results, "ranked_ids": fused or list(dict.fromkeys(
+               "filters": session["filters"], "results": results, "ranked_ids": fused[:20] or list(dict.fromkeys(
                    d for s in trace["searches"] for d in s["ids"])), "counts": {"searches": len(trace["searches"]),
                    "opened": len(trace["opened"])}, "checks": checks, "notes": notes, "llm": self.name,
                "fallback": "; ".join(fallbacks) or None, "retried_for_citations": retried, "timings": timings, "tokens": tokens, "cost_usd": round(cost, 6),

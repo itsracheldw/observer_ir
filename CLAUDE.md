@@ -125,6 +125,7 @@ Read this first. It records everything decided so far, so a new session can cont
     the model: qwen2.5:3b invented age and year bounds that emptied every result.
   - `get_visit(id)`: only for visits a search already returned; up to 1,500 words; redacted.
 - The model writes its own query variants.
+- **Conversation memory (2026-11-22):** follow-ups use the earlier results. "which of them / do they also / and X?" search the new concept only among the previous results (`narrow`, filters kept; later refinements and paging stay inside that set until a new question); "what about X?" keeps the group; "what medications are they on?" / "their diagnoses" list them for the visits shown (`describe`); "tell me more about V12" summarizes a visit shown in the conversation (`visit`). A new age or year limit replaces the earlier one ("between 60 to 65" after "over 60" = 60-65). Same for the rule agent and the Qwen agent.
 - Memory: InMemorySaver per session, trimmed to about 6,000 tokens.
 - Limits: 8 tool calls and 10 model calls per turn (default preset); every model call has a timeout (300 s default).
 - Answers must cite visits that a tool returned; otherwise the extractive fallback is used.

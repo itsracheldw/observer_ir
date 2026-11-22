@@ -284,3 +284,76 @@ def test_several_searches_are_fused_for_the_results():
     out = agent.turn(agent.new_session(), "Which patients are on insulin?")
     assert len(out["searches"]) == 2 and out["ranked_ids"] and out["results"]
     assert out["ranked_ids"][0] == "V1"  # found by both searches (insulin glargine) ranks first
+
+
+MEMORY_TOY = TOY + [toy_visit(4, "Hypertension", "Blood pressure high. On lisinopril. No insulin.", "F", 70),
+                    toy_visit(5, "Type 2 diabetes; hypertension", "Insulin glargine continued. Hypertension controlled on lisinopril.", "M", 58)]
+
+
+def _rule_agent(visits=MEMORY_TOY):
+    from core.agent import Agent
+    return Agent(Searcher(visits, SYSTEMS["observer_sparse"]), {v["doc_id"]: v for v in visits}, llm="none")
+
+
+def test_which_of_them_searches_only_the_previous_results():
+    agent = _rule_agent()
+    s = agent.new_session()
+    first = agent.turn(s, "Which patients are on insulin?")
+    earlier = set(s["result_ids"])
+    assert first["results"] and "V4" not in earlier  # V4 has no insulin
+    out = agent.turn(s, "which of them have hypertension?")
+    assert out["action"] == "narrow" and out["results"]
+    assert {r["doc_id"] for r in out["results"]} <= earlier  # never V4, although V4 has hypertension
+    assert "among the" in out["reply"]
+    women = agent.turn(s, "only women")  # a later refinement stays inside the narrowed set
+    assert women["action"] == "refine" and all(r["doc_id"] in earlier for r in women["results"])
+    fresh = agent.turn(s, "Which patients have hypertension?")  # a new question starts over
+    assert fresh["action"] == "search" and "V4" in {r["doc_id"] for r in fresh["results"]}
+
+
+def test_describe_and_visit_answer_from_the_conversation():
+    agent = _rule_agent()
+    s = agent.new_session()
+    agent.turn(s, "Which patients are on insulin?")
+    meds = agent.turn(s, "what medications are they on?")
+    assert meds["action"] == "describe" and meds["reply"].startswith("Medications for the")
+    assert {r["doc_id"] for r in meds["results"]} == set(s["shown_ids"])
+    shown = s["shown_ids"][0]
+    one = agent.turn(s, f"tell me more about {shown}")
+    assert one["action"] == "visit" and f"[{shown}]" in one["reply"] and one["checks"]["citations"] == [shown]
+    assert "hasn't been shown" in agent.turn(s, "tell me more about V4")["reply"]  # not shown in this conversation
+
+
+def test_tool_agent_keeps_the_conversation_too():
+    pytest.importorskip("langchain")
+    from tests.test_lc_agent import call, cite_from_last_tool
+    agent, model = _tool_agent([call("search_visits", query="insulin"), cite_from_last_tool(3),
+                                call("search_visits", query="hypertension"), cite_from_last_tool(3)], MEMORY_TOY)
+    s = agent.new_session()
+    agent.turn(s, "Which patients are on insulin?")
+    earlier = set(s["result_ids"])
+    out = agent.turn(s, "which of them have hypertension?")
+    assert out["results"] and {r["doc_id"] for r in out["results"]} <= earlier and "V4" not in earlier
+    assert "limited to those visits" in [m for m in model.seen[-1] if m.type == "human"][-1].content
+    meds = agent.turn(s, "what medications are they on?")  # answered from the conversation, no model call
+    assert meds["action"] == "describe" and meds["results"]
+
+
+def test_between_x_to_y_and_new_ages_replace_old_ones():
+    """Seen in the page: "between 60 to 65 and are female" after "those over 60" kept age >= 61 and showed ages 67-74."""
+    from core.agent import _empty_filters, parse_filters, rule_plan
+    assert parse_filters("show patients that are between 60 to 65 and are female") == {"sex": "F", "age_min": 60, "age_max": 65}
+    assert parse_filters("from 60 to 65") == {"age_min": 60, "age_max": 65}
+    assert parse_filters("from 2 to 3 visits") == {}
+    state = {"query": "HTN", "filters": {**_empty_filters(), "sex": "F", "age_min": 61}}
+    plan = rule_plan("show patients that are between 60 to 65 and are female", state)
+    assert plan["action"] == "refine" and (plan["filters"]["age_min"], plan["filters"]["age_max"]) == (60, 65)
+    later = rule_plan("over 60", {"query": "HTN", "filters": {**_empty_filters(), "age_max": 49}})
+    assert (later["filters"]["age_min"], later["filters"]["age_max"]) == (61, None)  # replaces "under 50"
+    agent = _rule_agent()
+    s = agent.new_session()
+    agent.turn(s, "Which patients are on insulin?")
+    agent.turn(s, "those over 60")
+    out = agent.turn(s, "show patients that are between 55 to 65")
+    ages = {v["doc_id"]: v["age"] for v in MEMORY_TOY}
+    assert out["results"] and all(55 <= ages[r["doc_id"]] <= 65 for r in out["results"])

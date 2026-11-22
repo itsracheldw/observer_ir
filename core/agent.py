@@ -69,6 +69,16 @@ Rules:
 
 SEX_WORDS = {"F": r"\b(women|woman|female|females|ladies|girls)\b", "M": r"\b(men|man|male|males|gentlemen|boys)\b"}
 FOLLOW_CUES = r"\b(only|just|what about|how about|and|those|them|these|of these|among|filter|limit|restrict|now)\b"
+# A follow-up that refers back to the previous results ("which of them ...", "do they also ...", "and asthma?"): the new
+# concept is searched only among the visits the previous search found.
+NARROW_CUES = (r"\b(them|those|these|they|their|theirs|of these|of those|among them|same patients|these patients|"
+               r"those patients)\b|\b(too|also|as well)\b|^\s*and\b")
+SWITCH_CUES = r"^\s*(what|how)\s+about\b"  # "what about asthma?": a new concept, the same group (filters kept)
+DESCRIBE_FIELDS = {"medications": "medications", "medication": "medications", "meds": "medications",
+                   "drugs": "medications", "prescriptions": "medications", "diagnoses": "diagnosis",
+                   "diagnosis": "diagnosis", "conditions": "diagnosis", "problems": "diagnosis",
+                   "ages": "age", "age": "age", "dates": "visit_date", "visit dates": "visit_date"}
+VISIT_ID = r"\b(V\d{1,6})\b"
 MORE_CUES = r"^\s*(show|give|list|see)?\s*(me\s+)?(some\s+)?(more|next|others|additional)(\s+(results|visits|ones|patients|please))*\s*[.!?]*\s*$"
 FILLER = set("show me more next please only just what about how and those them these of among filter limit restrict now "
              "patients patient visits visit who which were are is with the a an in on for over under older younger than "
@@ -92,7 +102,8 @@ def parse_filters(text):
     elif males and not females:
         found["sex"] = "M"
     age_word = r"(?:aged?|ages|age range|patients|visits|people|adults|women|men)"
-    rng = (re.search(r"\bbetween (?:the ages of |ages )?(\d{1,3}) and (\d{1,3})\b", t)
+    rng = (re.search(r"\bbetween (?:the ages of |ages? )?(\d{1,3})\s*(?:and|to|-|–|—)\s*(\d{1,3})\b", t)
+           or re.search(r"\bfrom (?:age |ages )?(\d{1,3})\s*(?:to|through|-|–|—)\s*(\d{1,3})\b(?!\s*(?:visits?|times|mg))", t)
            or re.search(rf"\b{age_word}\s+(?:of\s+|from\s+)?(\d{{1,3}})\s*(?:-|–|—|to|through)\s*(\d{{1,3}})\b", t)
            or re.search(r"\b(\d{1,3})\s*(?:-|–|—|to|through)\s*(\d{1,3})\s*(?:-\s*)?(?:years?|yrs?|y/?o)\b", t))
     decade = re.search(r"\b(?:in (?:their|his|her) |aged? )(\d)0'?s\b", t)
@@ -127,6 +138,18 @@ def parse_filters(text):
 AGE_WORDS = {"aged", "age", "ages", "year", "years", "yrs", "old", "olds", "yo", "y/o", "their", "his", "her"}
 
 
+def merge_filters(old, stated):
+    """Earlier filters updated by the new message. A new age (or year) limit replaces the earlier age (year) limits
+    instead of adding to them: after "over 60", "between 60 to 65" means 60-65, not "at least 61 and at most 65"."""
+    merged = dict(old)
+    for pair in (("age_min", "age_max"), ("year_from", "year_to")):
+        if any(k in stated for k in pair):
+            for k in pair:
+                merged[k] = None
+    merged.update(stated)
+    return merged
+
+
 def concept_words(text):
     """Words left after removing filter phrases and chat filler: what the message is about."""
     t = re.sub(r"\b(20\d\d|\d{1,3})\b|\b\d{1,3}'?s\b", " ", text.lower())  # years, ages, decades ("50s")
@@ -139,6 +162,15 @@ def rule_plan(message, state):
     if clinical.identity_request(msg):
         return {"action": "refuse", "query": "", "filters": _empty_filters(), "message": clinical.REFUSE_IDENTITY}
     has_current = bool(state.get("query"))
+    low = msg.lower()
+    if has_current and (vid := re.search(VISIT_ID, msg, re.I)):
+        return {"action": "visit", "query": state["query"], "filters": dict(state["filters"]), "message": "",
+                "visit": vid.group(1).upper()}
+    if has_current and re.search(r"\b(what|which|list|show)\b", low) and re.search(NARROW_CUES, low):
+        asked = [DESCRIBE_FIELDS[w] for w in re.findall(r"[a-z]+(?: dates)?", low) if w in DESCRIBE_FIELDS]
+        if asked and not clinical.query_concepts(msg)[0]:
+            return {"action": "describe", "query": state["query"], "filters": dict(state["filters"]), "message": "",
+                    "field": asked[0]}
     if re.match(MORE_CUES, msg.lower()) and has_current:
         return {"action": "more", "query": state["query"], "filters": dict(state["filters"]), "message": ""}
     stated = parse_filters(msg)
@@ -146,8 +178,12 @@ def rule_plan(message, state):
     groups, _ = clinical.query_concepts(msg)
     follow_up = bool(re.search(FOLLOW_CUES, msg.lower())) or not words
     if has_current and stated and (not words or (follow_up and not groups and len(words) <= 1)):
-        filters = {**state["filters"], **stated}
+        filters = merge_filters(state["filters"], stated)
         return {"action": "refine", "query": state["query"], "filters": filters, "message": ""}
+    if has_current and (words or groups) and re.search(NARROW_CUES, low) and not re.search(SWITCH_CUES, low):
+        return {"action": "narrow", "query": msg, "filters": merge_filters(state["filters"], stated), "message": ""}
+    if has_current and (words or groups) and re.search(SWITCH_CUES, low):
+        return {"action": "search", "query": msg, "filters": merge_filters(state["filters"], stated), "message": ""}
     if not words and not groups:
         return {"action": "clarify", "query": "", "filters": _empty_filters(),
                 "message": "What condition, medication or finding should I look for? For example: "
@@ -221,6 +257,41 @@ def dynamic_cutoff(results, min_rel=None):
     min_rel = MIN_REL if min_rel is None else min_rel
     top = results[0]["score"]
     return [r for r in results if top <= 0 or r["score"] >= min_rel * top] or results[:1]
+
+
+def within_for(plan, session):
+    """The visits a search is limited to: the previous results for a "which of them ..." follow-up; the same narrowed set
+    for later refinements and paging; nothing for a new question."""
+    if plan["action"] == "narrow" and session.get("result_ids"):
+        return set(session["result_ids"])
+    if plan["action"] in ("refine", "more") and session.get("within") is not None:
+        return set(session["within"])
+    return None
+
+
+def describe_or_visit(plan, session, visits):
+    """Answers about visits already shown ("what medications are they on?", "tell me more about V12") without a new
+    search. Returns (reply, result rows for the results panel)."""
+    if plan["action"] == "visit":
+        vid = plan["visit"]
+        if vid not in session.get("seen_ids", []) or vid not in visits:
+            return (f"{vid} hasn't been shown in this conversation. Ask a question that finds it first.", [])
+        v = visits[vid]
+        text = (f"[{vid}] {v['visit_date']}, {v['sex']}, age {v['age']}\nDiagnoses: {v['diagnosis'][:300] or '-'}\n"
+                f"Medications: {v['medications'][:300] or '-'}\nMention of \"{session['query']}\": "
+                f"{passage(v, session['query'])[:400]}")
+        return generate.redact(text), [_row(vid, v)]
+    ids = [d for d in session.get("shown_ids", []) if d in visits]
+    if not ids:
+        return ("There are no visits shown yet. Ask a question first.", [])
+    field = plan["field"]
+    label = {"medications": "Medications", "diagnosis": "Diagnoses", "age": "Age", "visit_date": "Visit date"}[field]
+    lines = [f"- [{d}] {label.lower()}: {str(visits[d].get(field) or '-')[:250]}" for d in ids]
+    return generate.redact(f"{label} for the {len(ids)} visits shown:\n" + "\n".join(lines)), [_row(d, visits[d]) for d in ids]
+
+
+def _row(vid, v):
+    return {"doc_id": vid, "score": 0.0, "chunk": "\n" + v["text"][:300], "context": {}}
 
 
 def describe_filters(f):
@@ -312,7 +383,10 @@ class Agent:
     @staticmethod
     def new_session():
         return {"id": uuid.uuid4().hex, "history": [], "query": "", "filters": _empty_filters(), "offset": 0,
-                "turns": 0, "created": time.time()}
+                "turns": 0, "created": time.time(),
+                # conversation memory for follow-ups: every visit the last search found, the page shown, every visit
+                # shown so far, and the set a "which of them ..." follow-up narrowed to (kept for later refinements)
+                "result_ids": [], "shown_ids": [], "seen_ids": [], "within": None}
 
     def turn(self, session, message):
         t0 = time.perf_counter()
@@ -331,8 +405,9 @@ class Agent:
                     fallbacks.append("plan: model output was not a valid plan; used rules")
             except LLMUnavailable as e:
                 fallbacks.append(f"plan: {e}")
-        if plan is None:
-            plan = rule_plan(message, session)
+        rp = rule_plan(message, session)
+        if plan is None or rp["action"] in ("narrow", "describe", "visit"):
+            plan = rp  # follow-ups that refer back to earlier results are read by rules, which know the result set
         # guard: a model can't refine or page a search that doesn't exist, and can't invent filters on a new search
         if plan["action"] in ("refine", "more") and not session["query"]:
             plan = rule_plan(message, {"query": "", "filters": _empty_filters()})
@@ -353,12 +428,17 @@ class Agent:
             reply = plan["message"] or ("What condition, medication or finding should I look for? "
                                         "For example: \"Which patients are on insulin?\"")
             return self._finish(session, message, reply, plan, [], {}, notes, timings, tokens, fallbacks, t0)
+        if plan["action"] in ("describe", "visit"):
+            reply, page = describe_or_visit(plan, session, self.visits)
+            return self._finish(session, message, reply, plan, page, {}, notes, timings, tokens, fallbacks, t0)
 
         # 2. retrieve
         t1 = time.perf_counter()
         offset = session["offset"] + PAGE if plan["action"] == "more" else 0
-        results = self.searcher.search(plan["query"], k=POOL)
-        filtered = [r for r in results if passes(self.visits[r["doc_id"]], plan["filters"])]
+        within = within_for(plan, session)
+        results = self.searcher.search(plan["query"], k=POOL if within is None else max(POOL, len(self.visits)))
+        filtered = [r for r in results if passes(self.visits[r["doc_id"]], plan["filters"])
+                    and (within is None or r["doc_id"] in within)]
         for r in filtered:
             r["context"] = r["context"] or clinical.classify_mentions(self.visits[r["doc_id"]], plan["query"])
         kept = dynamic_cutoff(filtered)
@@ -399,7 +479,11 @@ class Agent:
         if reply is None:
             reply = generate.extractive_answer(plan["query"], page, self.visits) if page and not weak else generate.ABSTAIN
         timings["answer_ms"] = round((time.perf_counter() - t2) * 1000, 1)
-        header = f"Searched for \"{plan['query']}\"" + (f" ({filt})" if filt else "") + \
+        session["within"] = within
+        if plan["action"] != "more":
+            session["result_ids"] = [r["doc_id"] for r in kept]
+        among = f" among the {len(within)} visits from the earlier results" if within is not None else ""
+        header = f"Searched for \"{plan['query']}\"{among}" + (f" ({filt})" if filt else "") + \
                  (f", results {offset + 1}-{offset + len(page)} of {len(kept)}" if page else "") + "."
         session["offset"] = offset
         return self._finish(session, message, header + "\n" + reply, plan, page, {"kept": len(kept), "filtered": len(filtered),
@@ -408,8 +492,11 @@ class Agent:
 
     def _finish(self, session, message, reply, plan, page, counts, notes, timings, tokens, fallbacks, t0, ranked=()):
         fallback = "; ".join(fallbacks) or None
-        if plan["action"] in ("search", "refine", "out_of_scope"):
+        if plan["action"] in ("search", "refine", "narrow", "out_of_scope"):
             session["query"], session["filters"] = plan["query"], plan["filters"]
+        if page:
+            session["shown_ids"] = [r["doc_id"] for r in page]
+            session["seen_ids"] = list(dict.fromkeys(session.get("seen_ids", []) + session["shown_ids"]))
         session["history"] += [{"role": "user", "content": message}, {"role": "assistant", "content": reply}]
         session["history"] = session["history"][-2 * MAX_TURNS:]
         session["turns"] += 1

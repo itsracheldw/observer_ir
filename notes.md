@@ -66,6 +66,7 @@ and the lab.
   For questions about denials, family history or past history, a guard ranks matching mentions first, because those
   questions aren't labeled yet and the re-ranker learned to push denials down.
 - **Filters and paging come from rules,** not the model: the small model invented age and year limits.
+- **The chat remembers earlier results:** follow-ups use the earlier results. "which of them / do they also / and X?" search the new concept only among the previous results (`narrow`, filters kept; later refinements and paging stay inside that set until a new question); "what about X?" keeps the group; "what medications are they on?" / "their diagnoses" list them for the visits shown (`describe`); "tell me more about V12" summarizes a visit shown in the conversation (`visit`). A new age or year limit replaces the earlier one ("between 60 to 65" after "over 60" = 60-65). Same for the rule agent and the Qwen agent.
 - **Synonym rules stay on** under the agent; they beat searches written by Qwen.
 - **The agent sees 600-character passages per result** (full visits cost twice as much for little gain).
 - **No quiet fallbacks:** a missing re-ranker or missing transcripts give an error message, not a different system.
