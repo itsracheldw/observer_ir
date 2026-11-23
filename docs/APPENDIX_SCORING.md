@@ -21,7 +21,8 @@ prefix, a medication order, a referral / immunization / mammogram order, or bloo
 - **Defensible:** a code or an order is a documented clinical fact.
 
 **Limits:**
-- 13 questions (for example "denied chest pain") have no structured field and wait for hand labels.
+- 13 questions (for example "denied chest pain") have no structured field. Eight took the visits Rachel confirmed
+  (A1b); five (L33, N02, N04, N11, N18) still wait for labels.
 - The search shows the same diagnosis and medication fields in every chunk, so part of any gain may come from imitating
   the labels. A hand-labeled sample will measure how much.
 - Relevance is binary (relevant or not), because the rules can say yes or no, not "somewhat".
@@ -34,11 +35,12 @@ prefix, a medication order, a referral / immunization / mammogram order, or bloo
 
 **Why:** it doesn't come from the diagnosis and medication rules, so it measures how much of the gain is real rather
 than imitation of the rules (A1). Nothing is fitted or tuned on it. Only confirmed visits count as relevant, so
-precision on it is a lower bound.
+precision on it is a lower bound. Eight of her questions also fill golden questions that had no structured field
+(`eval/import_silver_standard.py`); those that feed train or dev are then left out of the silver score.
 
 ### A2. Train, dev and test questions
 
-**What:** the 38 labeled questions are split three ways (`eval/make_split.py`, seed 5980, each category spread across
+**What:** the labeled questions (38 until 23 Nov, 46 with Rachel's labels: train 21, dev 15, test 10) are split three ways (`eval/make_split.py`, seed 5980, each category spread across
 train and dev): **train 20**, **dev 10**, **test 8**. Milestone 4 used two splits (30 dev, 8 test); the TA asked for
 three.
 

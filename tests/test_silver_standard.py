@@ -40,3 +40,19 @@ def test_agreement_counts():
     row = silver_eval.agreement(silver, golden)["A-CON-01 / L01"]
     assert (row["both"], row["silver only"], row["rules only"]) == (2, 1, 1) and row["Jaccard"] == 0.5
     assert "| A-CON-01 / L01 | 2 | 1 | 1 | 0.50 |" in silver_eval.agreement_table({"A-CON-01 / L01": row})
+
+
+def test_golden_questions_filled_from_silver_keep_their_split():
+    import import_silver_standard as imp
+    golden = {e["id"]: e for e in (json.loads(l) for l in open(ROOT / "data" / "golden_set.jsonl", encoding="utf-8"))}
+    silver = {r["id"]: r for r in ROWS}
+    for gid, sids in imp.FROM_SILVER.items():
+        e = golden[gid]
+        assert e["label_source"].startswith("hand: Rachel") and e["expected_output"] == imp.merged(silver, sids)
+    assert golden["N06"]["split"] == "test" and golden["L32"]["split"] == "train" and golden["N01"]["split"] == "dev"
+
+
+def test_make_split_does_not_reshuffle():
+    import make_split
+    golden = [json.loads(l) for l in open(ROOT / "data" / "golden_set.jsonl", encoding="utf-8")]
+    assert make_split.split(golden) == {e["id"]: e["split"] for e in golden}

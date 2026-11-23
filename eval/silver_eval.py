@@ -25,6 +25,7 @@ sys.path.insert(0, str(ROOT / "eval"))
 
 from core.data import GOLDEN, TABLES, fingerprint, load_jsonl, load_visits  # noqa: E402
 from harness import evaluate, md_table  # noqa: E402
+from import_silver_standard import used_for  # noqa: E402
 
 SILVER = ROOT / "data" / "silver_standard.jsonl"
 # Silver question -> golden question asking about the same concept, for the label agreement table.
@@ -82,7 +83,10 @@ def main():
 
     silver = load_jsonl(args.silver)
     visits = load_visits(Path(args.tables))
-    examples, dropped = restrict([e for e in silver if e["status"] in args.status], {v["doc_id"] for v in visits})
+    trained = used_for({"train", "dev"})  # copied into golden train / dev questions: no longer held out
+    examples, dropped = restrict([e for e in silver if e["status"] in args.status and e["id"] not in trained],
+                                 {v["doc_id"] for v in visits})
+    print(f"left out (now golden train / dev labels): {', '.join(sorted(trained)) or 'none'}")
     print(f"{len(examples)} questions ({', '.join(args.status)}), {len(visits)} visits; "
           f"{dropped} labeled visit IDs not in the export were dropped")
     overall, by_category, _ = evaluate(args.systems, visits, examples)
@@ -99,7 +103,8 @@ def main():
     lines = [f"# Silver standard (Rachel's reviewed labels), {stamp}\n",
              f"{len(examples)} questions with status {', '.join(args.status)}; {len(visits)} visits; data "
              f"fingerprint `{fingerprint(Path(args.tables))}`. {dropped} labeled visit IDs not in the export were "
-             "dropped. Only the visits Rachel confirmed count as relevant, so precision is a lower bound. Not used "
+             "dropped. Left out because they now label golden train / dev questions: "
+             f"{', '.join(sorted(trained)) or 'none'}. Only the visits Rachel confirmed count as relevant, so precision is a lower bound. Not used "
              "to fit or tune anything.\n",
              "## Overall\n", md_table(overall, metrics),
              "\n## nDCG@10 by category\n", md_table(cat_rows, list(overall), "category (questions)"),

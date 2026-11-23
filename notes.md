@@ -76,9 +76,10 @@ and the lab.
 - **Labels:** a visit is relevant when its structured record shows the concept (an ICD-10 code, a medication order,
   a referral / immunization / mammogram order, or blood pressure ≥ 140/90). Rules are in `eval/structured_labels.py`;
   `--check` must report 0 differences.
-- **Questions:** 51 in `data/golden_set.jsonl`; 38 labeled: train 20 (fits the re-ranker), dev 10 (chooses every
-  setting), test 8 (scored once). 13 that only the notes can answer wait
-  for hand labels: L32, L33, N01, N02, N04, N05, N06, N07, N10, N11, N13, N16, N18.
+- **Questions:** 51 in `data/golden_set.jsonl`; train fits the re-ranker, dev chooses every setting, test is scored once.
+  46 labeled since 23 Nov: train 21, dev 15, test 10. Eight questions with no structured field (L32, N01, N05, N06, N07,
+  N10, N13, N16) took the visits Rachel confirmed in her silver standard (`eval/import_silver_standard.py`); they keep
+  their split. Still unlabeled: L33, N02, N04, N11, N18. Results before 23 Nov used 38 (train 20 / dev 10 / test 8).
 - **Rachel's silver standard (23 Nov):** `data/silver_standard.jsonl`, 140 questions from her reviewed document
   (wording + visit IDs only; evidence text left out): 102 with confirmed visits, 16 marked "transcript needed"
   (`partial`), 4 whose evidence is only in the surveys (the system doesn't load them), 18 with none. Labels come from

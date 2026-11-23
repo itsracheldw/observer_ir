@@ -33,6 +33,8 @@ def split(questions):
     out = {q["id"]: q["split"] for q in questions}
     by_cat = defaultdict(list)
     for q in questions:
+        if q.get("label_source", "").startswith("hand"):
+            continue  # hand-labeled later (e.g. from Rachel's silver standard): keeps its split, nothing reshuffles
         if q["split"] in ("dev", "train") and q["expected_output"]:
             by_cat[q["category"]].append(q["id"])
         elif q["id"] in TO_TRAIN and q["split"] != "test":

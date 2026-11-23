@@ -163,14 +163,15 @@ Read this first. It records everything decided so far, so a new session can cont
   - blood pressure of 140/90 or higher
 - **Checking:** `python eval/structured_labels.py --check` must print "0 previously labeled questions differ". It
   reproduces all 31 original questions exactly. `--write` writes the labels and never overwrites hand labels.
-- **Coverage:** 38 questions are labeled: train 20, dev 10, test 8 (test unchanged since M4). L32, L33, N11 (to be
+- **Coverage:** 46 labeled since 23 Nov: train 21, dev 15, test 10. Eight questions with no structured field (L32, N01, N05, N06, N07,
+  N10, N13, N16) took the visits Rachel confirmed in her silver standard (`eval/import_silver_standard.py`); they keep
+  their split. Still unlabeled: L33, N02, N04, N11, N18. Results before 23 Nov used 38 (train 20 / dev 10 / test 8). L32, L33, N11 (to be
   hand-labeled) are in train. **Protocol:** train fits the re-ranker; dev picks every setting (chunk size, aggregation,
   depth, cutoff, transcripts, embeddings, C, Qwen3 features); test once. The committed `models/ltr.json` is fitted on
   train only (2026-11-23), so its dev scores are out-of-sample.
   - Labeled by the same method among the newer questions: N03 referrals, N08 vaccines, N09 insomnia, N12 shortness of
     breath, N14 mammogram, N15 headache, N17 opioids.
-  - 13 questions have no structured field and are skipped until hand-labeled: L32, L33, N01, N02, N04, N05, N06, N07,
-    N10, N11, N13, N16, N18. Hand labels go in with `eval/import_labels.py` (label sheet from
+  - 5 questions are still skipped until hand-labeled: L33, N02, N04, N11, N18. Hand labels go in with `eval/import_labels.py` (label sheet from
     `eval/make_label_pool.py`).
 - **Rachel's silver standard (23 Nov):** `data/silver_standard.jsonl`, 140 questions from her reviewed document
   (wording + visit IDs only; evidence text left out): 102 with confirmed visits, 16 marked "transcript needed"
