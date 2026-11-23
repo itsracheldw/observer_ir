@@ -165,8 +165,8 @@ Read this first. It records everything decided so far, so a new session can cont
   reproduces all 31 original questions exactly. `--write` writes the labels and never overwrites hand labels.
 - **Coverage:** 38 questions are labeled: train 20, dev 10, test 8 (test unchanged since M4). L32, L33, N11 (to be
   hand-labeled) are in train. **Protocol:** train fits the re-ranker; dev picks every setting (chunk size, aggregation,
-  depth, cutoff, transcripts, embeddings, C, Qwen3 features); test once. The committed `models/ltr.json` predates the
-  split (trained on train + dev), so dev scores of `observer_ltr` are in-sample until it is retrained.
+  depth, cutoff, transcripts, embeddings, C, Qwen3 features); test once. The committed `models/ltr.json` is fitted on
+  train only (2026-11-23), so its dev scores are out-of-sample.
   - Labeled by the same method among the newer questions: N03 referrals, N08 vaccines, N09 insomnia, N12 shortness of
     breath, N14 mammogram, N15 headache, N17 opioids.
   - 13 questions have no structured field and are skipped until hand-labeled: L32, L33, N01, N02, N04, N05, N06, N07,
@@ -264,6 +264,20 @@ fallbacks, nDCG 0.625, p50 5.9 s; 3B 24/25, 28 fallbacks. The 7B misses were C1 
 searches by rules when the model skips the search on a follow-up. Expansion: Qwen + rules 0.646 now edges rules 0.636
 (within noise). Context: full visits nDCG 0.674, citation precision 0.779 at 2x tokens. Chat turn p50 2.5 s, p95 8.2 s on
 the T4.
+
+**Colab run 2026-11-23 (T4; `results/2026-11-23_*`), after the train/dev/test split:** re-ranker fitted on train
+(1,374 pairs, 180 relevant); dev chose **Qwen3 features, C = 0.1**: dev nDCG@10 0.828 (keyword only 0.806;
+observer_sparse + qwen3 0.780), 5-fold over train + dev 0.797, **test 0.693** (was 0.627). Committed as
+`models/ltr.json` (dense "qwen3", data dfcb6abf7fd1, records d1240636846d). Agent on dev (10 q): Qwen 7B 22/25 turns,
+**1/35 fallbacks** (citation retry works; was 7/55), nDCG 0.776 vs direct 0.848; 3B 24/25, 0/35. Expansion (dev):
+Qwen + rules **0.793** > rules 0.747 > Qwen 0.680 > none 0.637. Faithfulness (Qwen 7B judging Qwen 7B, 17 dev
+questions, 66 claims): 68% supported, 18% partly, 14% unsupported. Chat p50 2.4 s; **service start-up 910 s** (Qwen3
+embeddings of every visit). Not run: retrieval, cutoff, redteam, bias.
+Fixed after it (2026-11-23): refinements / "show me more" always search the earlier concept (Qwen searched "over 60"
+and "only visits in 2024" literally, no results); when no returned visit mentions the concept the Qwen agent abstains
+with the weak-match warning ("leprosy"); embeddings cached in `data/Tables/.embeddings/` (checked against the model
+on load), so start-up is fast after the first time. The default system now needs `requirements-dense.txt`
+(sentence-transformers); tests that build `observer_ltr` skip without it (CI).
 
 ## TA feedback (Kyle) and status
 

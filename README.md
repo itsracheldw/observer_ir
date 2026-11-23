@@ -103,7 +103,13 @@ optional cross-check, but it is not part of the default pipeline.
 
 ## Results (structured-field labels, 38 questions)
 
-Rows are notes only (94 visits) unless they say transcripts (104 visits).
+Rows are notes only (94 visits) unless they say transcripts (104 visits). Since 22 Nov the questions are split train 20 /
+dev 10 / test 8: the re-ranker is fitted on train and every setting is chosen on dev, so dev numbers before and after
+the split aren't comparable; the 8 test questions are the same throughout.
+
+**Default system now needs `requirements-dense.txt`:** the chosen re-ranker uses Qwen3-Embedding features. The first
+start-up embeds every visit (minutes on a CPU); the embeddings are then cached in `data/Tables/.embeddings/` (beside the
+data, never committed), so later start-ups take seconds.
 
 | System | Dev nDCG@10 (30 q) | Test nDCG@10 (8 q) | Test MRR |
 |---|---|---|---|
@@ -113,7 +119,8 @@ Rows are notes only (94 visits) unless they say transcripts (104 visits).
 | observer_sparse (synonym rules + context weights) | 0.617 | 0.368 | 0.548 |
 | observer_mean (128-word chunks, visit = average chunk) | 0.689 | 0.500 | 0.588 |
 | observer_ltr (learned re-ranker, notes only) | 0.715 (cross-validated) | 0.591 | 0.692 |
-| **observer_ltr, retrained with transcripts (default)** | **0.744** (cross-validated) | **0.627** (0.642 without the guard) | **0.688** |
+| observer_ltr, retrained with transcripts (before the split) | 0.744 (cross-validated) | 0.627 (0.642 without the guard) | 0.688 |
+| **observer_ltr + Qwen3-Embedding features, fitted on train (default, 23 Nov)** | **0.828** on the 10 dev questions (5-fold 0.797) | **0.693** | **0.825** |
 | Qwen3 / MiniLM / bge / e5 embeddings, cross-encoder | run on a laptop (model downloads) | | |
 
 **Caveat:** the two biggest gains lean on the structured header (diagnoses, medications) that each chunk carries, and

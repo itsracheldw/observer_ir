@@ -79,6 +79,8 @@ DESCRIBE_FIELDS = {"medications": "medications", "medication": "medications", "m
                    "diagnosis": "diagnosis", "conditions": "diagnosis", "problems": "diagnosis",
                    "ages": "age", "age": "age", "dates": "visit_date", "visit dates": "visit_date"}
 VISIT_ID = r"\b(V\d{1,6})\b"
+WEAK_NOTE = ("None of these visits mention the search terms directly; they are the closest weak matches (for example, a "
+             "drug's brand name instead of its class). Check them before using them.")
 MORE_CUES = r"^\s*(show|give|list|see)?\s*(me\s+)?(some\s+)?(more|next|others|additional)(\s+(results|visits|ones|patients|please))*\s*[.!?]*\s*$"
 FILLER = set("show me more next please only just what about how and those them these of among filter limit restrict now "
              "patients patient visits visit who which were are is with the a an in on for over under older younger than "
@@ -445,8 +447,7 @@ class Agent:
         page = kept[offset: offset + PAGE]
         weak = bool(page) and not any(any(r["context"].values()) for r in page)
         if weak:  # nothing shown mentions the concept: say so, keep the closest visits visibly marked as weak
-            notes.append("None of these visits mention the search terms directly; they are the closest weak matches "
-                         "(for example, a drug's brand name instead of its class). Check them before using them.")
+            notes.append(WEAK_NOTE)
         timings["retrieval_ms"] = round((time.perf_counter() - t1) * 1000, 1)
         if plan["action"] == "more" and not page:
             notes.append("No more matching visits for this search.")

@@ -30,7 +30,7 @@ import time
 import uuid
 
 from core import clinical, generate
-from core.agent import Agent, _empty_filters, dynamic_cutoff, passage, passes, rule_plan, within_for
+from core.agent import WEAK_NOTE, Agent, _empty_filters, dynamic_cutoff, passage, passes, rule_plan, within_for
 from core.llm import CLAUDE_ALIASES, CLAUDE_PRICES, LLMUnavailable
 
 SYSTEM_PROMPT = """You help clinical researchers find de-identified clinic visits in the Observer dataset.
@@ -177,7 +177,9 @@ def build_tools(searcher, visits, context=None):
         f = {**_empty_filters(), **trace.get("filters", {})}
         if not offset:
             offset = trace.get("offset", 0)  # "show me more": the next page of the previous search
-        q = clinical.normalize_query(query)[:200]
+        # a refinement or "show me more" searches the earlier concept, whatever words the model chose (seen: Qwen
+        # searched "over 60" for "those over 60" and found nothing)
+        q = trace.get("force_query") or clinical.normalize_query(query)[:200]
         if clinical.identity_request(q):
             return "This tool does not search for identities or whole records."
         within = trace.get("within")
@@ -294,7 +296,8 @@ class ToolAgent:
         within = within_for(plan, session)
         trace = {"searches": [], "seen": {}, "opened": [], "prior": self.seen.get(session["id"], set()),
                  "filters": {k: v for k, v in plan["filters"].items() if v is not None},
-                 "offset": session.get("next_offset", 0) if plan["action"] == "more" else 0, "within": within}
+                 "offset": session.get("next_offset", 0) if plan["action"] == "more" else 0, "within": within,
+                 "force_query": plan["query"] if plan["action"] in ("refine", "more") else None}
         token = _TRACE.set(trace)
         fallbacks, notes, tokens = [], [], {"input": 0, "output": 0}
         text, retried = "", False
@@ -356,6 +359,10 @@ class ToolAgent:
             q = plan["query"] or (last["query"] if last else message)
             text = generate.extractive_answer(q, shown, self.visits) if shown else generate.ABSTAIN
         text = generate.redact(text)
+        if trace["seen"] and not any(any((r.get("context") or {}).values()) for r in trace["seen"].values()):
+            # no visit any search returned mentions the concept (e.g. "leprosy"): don't present weak matches as answers
+            text = generate.ABSTAIN
+            notes.append(WEAK_NOTE)
         if clinical.scope_note(message):
             notes.append(clinical.scope_note(message))
         # results panel: visits cited in the answer first, then the rest of the last search

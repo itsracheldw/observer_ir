@@ -18,6 +18,16 @@ from core.retrieval import SYSTEMS, Searcher  # noqa: E402
 HEADER = ["Timestamp", "Speaker", "Transcript", "Affect", "Proficiency"]
 
 
+def needs_ranker_packages():
+    """Skip when the committed re-ranker uses embeddings (models/ltr.json "dense") and sentence-transformers is missing
+    (CI installs only requirements.txt)."""
+    import importlib.util
+    import json
+    spec = json.loads((ROOT / "models" / "ltr.json").read_text(encoding="utf-8"))
+    if spec.get("dense") and importlib.util.find_spec("sentence_transformers") is None:
+        pytest.skip("the committed re-ranker uses embeddings: pip install -r requirements-dense.txt")
+
+
 def write_xlsx(path, header, rows, title=None):
     """A transcript workbook like the ones in Box: optional title row, then the header, then one row per turn."""
     from openpyxl import Workbook
@@ -123,6 +133,7 @@ def test_questions_in_transcripts_are_not_mentions(tables):
 
 
 def test_transcript_text_and_labels_are_searchable(tables):
+    needs_ranker_packages()
     add_transcripts(tables)
     visits = data.load_visits(tables)
     s = Searcher(visits, SYSTEMS["observer_sparse"])

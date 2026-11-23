@@ -180,6 +180,29 @@ _EMBEDDED = {}  # (model, hash of the chunk texts) -> embeddings, so systems sha
 EMBED_MAX_TOKENS = 1024  # longer inputs are cut: a 512-word chunk + header fits; whole visits would be very slow
 
 
+def _cached_encode(model, name, texts):
+    """Embeddings of the chunk texts, saved in data/Tables/.embeddings/ (beside the data, which git ignores) so the
+    service starts in seconds after the first time instead of re-embedding every visit (15 minutes with Qwen3 on Colab).
+    A file is keyed by the model and the exact texts, so changed data or chunking simply makes a new one."""
+    import hashlib
+    from core.data import TABLES
+    key = hashlib.sha1((name + "\x00" + "\x00".join(texts)).encode("utf-8")).hexdigest()[:16]
+    folder = TABLES / ".embeddings"
+    path = folder / f"{re.sub(r'[^A-Za-z0-9._-]', '_', name)}-{key}.npy"
+    if (TABLES / "note.csv").exists() and path.exists() and texts:
+        cached = np.load(path)
+        probe = np.asarray(model.encode(texts[:1], normalize_embeddings=True, batch_size=1), dtype=np.float32)
+        # use the file only if this model still embeds the first chunk the same way (a different or updated model
+        # under the same name gives different vectors, and then everything is embedded again)
+        if cached.shape == (len(texts), probe.shape[1]) and np.allclose(cached[0], probe[0], atol=1e-3):
+            return cached
+    emb = model.encode(texts, normalize_embeddings=True, batch_size=16)
+    if (TABLES / "note.csv").exists():
+        folder.mkdir(exist_ok=True)
+        np.save(path, np.asarray(emb, dtype=np.float32))
+    return emb
+
+
 class _Dense:
     def __init__(self, chunks, key):
         import hashlib
@@ -190,7 +213,7 @@ class _Dense:
         texts = [p_prefix + c["text"] for c in chunks]
         cache_key = (id(self.model), hashlib.sha1("\x00".join(texts).encode("utf-8")).hexdigest())
         if cache_key not in _EMBEDDED:
-            _EMBEDDED[cache_key] = self.model.encode(texts, normalize_embeddings=True, batch_size=16)
+            _EMBEDDED[cache_key] = _cached_encode(self.model, self.name, texts)
         self.emb = _EMBEDDED[cache_key]
 
     def scores(self, query):
@@ -276,7 +299,11 @@ class Searcher:
             dense = self.ltr.spec.get("dense")
             if dense and dense not in self.rankers:  # a re-ranker trained with semantic features needs its embeddings
                 self.chunks[dense] = make_chunks(corpus, self.cfg["dense_chunk_words"])
-                self.rankers[dense] = _ranker(dense, self.chunks[dense])
+                try:
+                    self.rankers[dense] = _ranker(dense, self.chunks[dense])
+                except ImportError as e:
+                    raise ImportError(f"models/ltr.json uses {dense} embeddings: pip install -r requirements-dense.txt "
+                                      f"({e})") from e
 
     def depth(self, method, k):
         """Candidate visits ranker `method` passes into fusion (config "depth"; default max(k, pool))."""

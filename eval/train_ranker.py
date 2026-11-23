@@ -116,7 +116,7 @@ def main():
              f"{len(dv)} **dev** questions; test questions were not used. Data {fingerprint()}.\n",
              "## Dev questions (never used to fit the weights)\n",
              "| System | nDCG@10 | Recall@10 | MRR | P@10 |", "|---|---|---|---|---|",
-             f"| observer_sparse (hand-set weights) | {pipe_dev['nDCG@10']:.3f} | {pipe_dev['Recall@10']:.3f} | {pipe_dev['MRR']:.3f} | {pipe_dev['P@10']:.3f} |",
+             f"| {'observer_sparse + ' + a.dense if a.dense else 'observer_sparse'} (hand-set weights) | {pipe_dev['nDCG@10']:.3f} | {pipe_dev['Recall@10']:.3f} | {pipe_dev['MRR']:.3f} | {pipe_dev['P@10']:.3f} |",
              f"| learned re-ranker, keyword only | {keyword['nDCG@10']:.3f} | {keyword['Recall@10']:.3f} | {keyword['MRR']:.3f} | {keyword['P@10']:.3f} |"]
     if a.dense:
         wd = max((v for k_, v in sweep.items() if k_[0] == a.dense), key=lambda v: v[1]["nDCG@10"])[1]
@@ -139,7 +139,7 @@ def main():
         t_pipe = aggregate([score_example([r["doc_id"] for r in base.search(e["input"], k=20)], labels[e["id"]]) for e in split["test"]])
         t_ltr = aggregate([score_example([r["doc_id"] for r in model.rank(rows[q])], labels[q]) for q in te])
         lines += [f"\n## Held-out test questions ({len(te)})\n", "| System | nDCG@10 | MRR |", "|---|---|---|",
-                  f"| observer_sparse | {t_pipe['nDCG@10']:.3f} | {t_pipe['MRR']:.3f} |",
+                  f"| {'observer_sparse + ' + a.dense if a.dense else 'observer_sparse'} | {t_pipe['nDCG@10']:.3f} | {t_pipe['MRR']:.3f} |",
                   f"| chosen re-ranker | {t_ltr['nDCG@10']:.3f} | {t_ltr['MRR']:.3f} |"]
     if hand < len(tr):
         lines.append(f"\nNote: {len(tr) - hand} of {len(tr)} train questions use code-based labels, so the model partly "

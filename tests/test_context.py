@@ -15,6 +15,16 @@ sys.path.insert(0, str(ROOT))
 from core.retrieval import SYSTEMS, Searcher  # noqa: E402
 
 
+def needs_ranker_packages():
+    """Skip when the committed re-ranker uses embeddings (models/ltr.json "dense") and sentence-transformers is missing
+    (CI installs only requirements.txt)."""
+    import importlib.util
+    import json
+    spec = json.loads((ROOT / "models" / "ltr.json").read_text(encoding="utf-8"))
+    if spec.get("dense") and importlib.util.find_spec("sentence_transformers") is None:
+        pytest.skip("the committed re-ranker uses embeddings: pip install -r requirements-dense.txt")
+
+
 def toy_visit(n, diagnosis, text, sex="F", age=60):
     return {"doc_id": f"V{n}", "patient_id": f"P{n}", "source": "real", "visit_date": "2024-01-0" + str(n),
             "diagnosis": diagnosis, "icd_code": "", "medications": "", "text": text, "sex": sex, "race": "unknown", "age": age}
@@ -199,6 +209,7 @@ def test_fallback_reasons_are_tallied_by_kind():
 
 
 def test_learned_ranker_guard_puts_denials_first_for_denial_questions():
+    needs_ranker_packages()
     chest = [toy_visit(1, "Chest pain", "Chest pain on exertion for two weeks. Chest pain worse with stairs."),
              toy_visit(2, "Cough", "Cough for a week. Patient denies chest pain."),
              toy_visit(3, "Chest pain", "Chest pain at rest. Started aspirin for chest pain.")]
@@ -357,3 +368,52 @@ def test_between_x_to_y_and_new_ages_replace_old_ones():
     out = agent.turn(s, "show patients that are between 55 to 65")
     ages = {v["doc_id"]: v["age"] for v in MEMORY_TOY}
     assert out["results"] and all(55 <= ages[r["doc_id"]] <= 65 for r in out["results"])
+
+
+def test_refinement_searches_the_earlier_concept_whatever_the_model_types():
+    """Colab run: for "those over 60" Qwen searched "over 60" and found nothing."""
+    pytest.importorskip("langchain")
+    from tests.test_lc_agent import call, cite_from_last_tool
+    agent, _ = _tool_agent([call("search_visits", query="insulin"), cite_from_last_tool(2),
+                            call("search_visits", query="over 60"), cite_from_last_tool(2)], MEMORY_TOY)
+    s = agent.new_session()
+    agent.turn(s, "Which patients are on insulin?")
+    out = agent.turn(s, "those over 60")
+    assert out["searches"][0]["query"] == "insulin" and out["results"]
+
+
+def test_no_visit_mentions_the_concept_means_abstain_with_a_warning(monkeypatch):
+    """Colab run: for "leprosy" Qwen listed weak matches as if they answered the question."""
+    pytest.importorskip("langchain")
+    from core import clinical
+    from tests.test_lc_agent import call, cite_from_last_tool
+    zero = {"affirmed": 0, "negated": 0, "family": 0, "historical": 0}
+    monkeypatch.setattr(clinical, "classify_mentions", lambda v, q: dict(zero))
+    agent, _ = _tool_agent([call("search_visits", query="insulin"), cite_from_last_tool(2)])
+    out = agent.turn(agent.new_session(), "Which patients have leprosy?")
+    assert out["checks"]["abstained"] and any("weak matches" in n for n in out["notes"])
+
+
+def test_embeddings_are_cached_beside_the_data(monkeypatch, tmp_path):
+    import numpy as np
+    from core import data, retrieval
+    monkeypatch.setattr(data, "TABLES", tmp_path)
+    (tmp_path / "note.csv").write_text("id\n", encoding="utf-8")
+    calls = []
+
+    class Model:
+        def encode(self, texts, normalize_embeddings=True, batch_size=16):
+            calls.append(len(texts))
+            return np.ones((len(texts), 4))
+    first = retrieval._cached_encode(Model(), "Qwen/Qwen3-Embedding-0.6B", ["a", "b"])
+    again = retrieval._cached_encode(Model(), "Qwen/Qwen3-Embedding-0.6B", ["a", "b"])
+    assert calls == [2, 1] and np.allclose(first, again)  # the second start-up checks one chunk, then reads the file
+    assert list((tmp_path / ".embeddings").glob("*.npy"))
+    retrieval._cached_encode(Model(), "Qwen/Qwen3-Embedding-0.6B", ["a", "c"])
+    assert calls == [2, 1, 2]  # different texts: embedded again
+
+    class Other(Model):
+        def encode(self, texts, normalize_embeddings=True, batch_size=16):
+            calls.append(len(texts))
+            return np.zeros((len(texts), 4))
+    assert not retrieval._cached_encode(Other(), "Qwen/Qwen3-Embedding-0.6B", ["a", "b"]).any()  # a changed model: re-embedded

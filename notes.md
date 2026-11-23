@@ -132,6 +132,20 @@ and the lab.
 | Full-visit view on the page | Done |
 | Transcripts | Done; required |
 
+## Latest results (Colab, 23 Nov, after the train / dev / test split)
+
+| Measure | Result |
+|---|---|
+| Re-ranker with Qwen3-Embedding features (fitted on train, chosen on dev) | dev 0.828, 5-fold 0.797, **test 0.693** (was 0.627) |
+| Qwen 7B agent | 22/25 conversation turns; **1 of 35** answers fell back (was 7 of 55) |
+| Query expansion | Qwen + rules **0.793** > rules 0.747 > Qwen alone 0.680 |
+| Faithfulness (local judge) | 68% of 66 cited claims supported, 18% partly, 14% not |
+| Chat turn | 2.4 s typical on a T4 |
+
+Fixed after this run: refinements search the earlier concept; "no visit mentions it" abstains with a warning;
+embeddings are cached so the service starts in seconds after the first time. The default system now needs
+`pip install -r requirements-dense.txt`. Still to run: retrieval, cutoff, red team, bias.
+
 ## Final submission timeline (Fri 20 Nov – Sat 28 Nov)
 
 Professor's feedback (before he knew Qwen writes the agent's searches): **silver labels are fine, but the project
