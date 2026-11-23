@@ -11,6 +11,7 @@ Steps (in order)
     labels      the answer key still matches (structured_labels --check)
     redteam     95 safety probes against the default system (learned re-ranker)
     retrieval   harness, dev and test: hand-set weights vs learned re-ranker
+    silver      Rachel's reviewed silver standard (held out, nothing tuned on it) + agreement with the rule labels
     bias        miss rate and false positives by sex and age
     cutoff      how many results to show (dynamic_k) with the learned re-ranker
     embeddings  Qwen3-Embedding vs MiniLM (harness, dev and test); needs requirements-dense.txt
@@ -52,6 +53,8 @@ def steps(model, small):
         ("retrieval", "retrieval: hand-set weights vs learned re-ranker",
          [["eval/harness.py", "--systems", "bm25", "observer_sparse", "observer_mean", "observer_ltr"],
           ["eval/harness.py", "--split", "test", "--systems", "bm25", "observer_sparse", "observer_mean", "observer_ltr"]]),
+        ("silver", "Rachel's silver standard (confirmed, then with partial)",
+         [["eval/silver_eval.py", "--systems", "bm25", "observer_sparse", "observer_mean", "observer_ltr"]]),
         ("bias", "bias by sex and age", [["eval/targeted_tests.py"]]),
         ("cutoff", "result count (dynamic_k)", [["eval/dynamic_k.py"]]),
         ("embeddings", "Qwen3-Embedding vs MiniLM",

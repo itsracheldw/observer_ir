@@ -172,6 +172,13 @@ Read this first. It records everything decided so far, so a new session can cont
   - 13 questions have no structured field and are skipped until hand-labeled: L32, L33, N01, N02, N04, N05, N06, N07,
     N10, N11, N13, N16, N18. Hand labels go in with `eval/import_labels.py` (label sheet from
     `eval/make_label_pool.py`).
+- **Rachel's silver standard (23 Nov):** `data/silver_standard.jsonl`, 140 questions from her reviewed document
+  (wording + visit IDs only; evidence text left out): 102 with confirmed visits, 16 marked "transcript needed"
+  (`partial`), 4 whose evidence is only in the surveys (the system doesn't load them), 18 with none. Labels come from
+  a person reading the visits, not the rules, so they test the imitation caveat below. Held out: nothing is fitted or
+  tuned on them. `python eval/silver_eval.py` (gpu_suite step `silver`) scores the systems and compares her labels with
+  the rule labels for 18 shared concepts (Jaccard 1.00 for type 2 diabetes and blood thinners; 0.29 for uncontrolled
+  hypertension, where the rules use one BP reading ≥ 140/90 and she required high BP while on medication).
 - **Optional cross-check, not in the default pipeline:** `eval/silver_label.py` (LLM judges, Krippendorff's alpha,
   Cohen's kappa, human sample). The user chose structured labels instead of this.
 - **Known circularity:** labels and the chunk header share a source (diagnoses and medications). The learned

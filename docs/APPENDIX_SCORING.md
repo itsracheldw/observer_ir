@@ -26,6 +26,16 @@ prefix, a medication order, a referral / immunization / mammogram order, or bloo
   the labels. A hand-labeled sample will measure how much.
 - Relevance is binary (relevant or not), because the rules can say yes or no, not "somewhat".
 
+### A1b. A second answer key: Rachel's reviewed silver standard
+
+**What:** 140 questions written by the team, each with the visits Rachel confirmed by reading the record
+(`data/silver_standard.jsonl`; visit IDs only). 102 have confirmed visits; "transcript needed" ones are kept apart.
+`eval/silver_eval.py` scores the systems on it and compares it with the rule labels for the 18 concepts both sets cover.
+
+**Why:** it doesn't come from the diagnosis and medication rules, so it measures how much of the gain is real rather
+than imitation of the rules (A1). Nothing is fitted or tuned on it. Only confirmed visits count as relevant, so
+precision on it is a lower bound.
+
 ### A2. Train, dev and test questions
 
 **What:** the 38 labeled questions are split three ways (`eval/make_split.py`, seed 5980, each category spread across

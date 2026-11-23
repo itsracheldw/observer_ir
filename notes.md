@@ -79,6 +79,13 @@ and the lab.
 - **Questions:** 51 in `data/golden_set.jsonl`; 38 labeled: train 20 (fits the re-ranker), dev 10 (chooses every
   setting), test 8 (scored once). 13 that only the notes can answer wait
   for hand labels: L32, L33, N01, N02, N04, N05, N06, N07, N10, N11, N13, N16, N18.
+- **Rachel's silver standard (23 Nov):** `data/silver_standard.jsonl`, 140 questions from her reviewed document
+  (wording + visit IDs only; evidence text left out): 102 with confirmed visits, 16 marked "transcript needed"
+  (`partial`), 4 whose evidence is only in the surveys (the system doesn't load them), 18 with none. Labels come from
+  a person reading the visits, not the rules, so they test the imitation caveat below. Held out: nothing is fitted or
+  tuned on them. `python eval/silver_eval.py` (gpu_suite step `silver`) scores the systems and compares her labels with
+  the rule labels for 18 shared concepts (Jaccard 1.00 for type 2 diabetes and blood thinners; 0.29 for uncontrolled
+  hypertension, where the rules use one BP reading ≥ 140/90 and she required high BP while on medication).
 - **Caveat:** labels and the chunk header both use diagnoses and medications, so part of any gain may be imitation.
   The re-ranker's biggest weight is "concept in diagnosis list". A hand-labeled sample will measure it.
 - **Main score:** nDCG@10, plus Recall@10, MRR and P@10. Why each was chosen: `docs/APPENDIX_SCORING.md`.
@@ -144,7 +151,8 @@ and the lab.
 
 Fixed after this run: refinements search the earlier concept; "no visit mentions it" abstains with a warning;
 embeddings are cached so the service starts in seconds after the first time. The default system now needs
-`pip install -r requirements-dense.txt`. Still to run: retrieval, cutoff, red team, bias.
+`pip install -r requirements-dense.txt`. Still to run: retrieval, cutoff, red team, bias, and Rachel's silver
+standard (Colab `STEPS = "setup retrieval silver cutoff redteam bias agent"`).
 
 ## Final submission timeline (Fri 20 Nov – Sat 28 Nov)
 

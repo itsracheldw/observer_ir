@@ -44,6 +44,7 @@ BM25 and TF-IDF are scoring formulas, not trained models; their indexes are buil
 | `scripts/gpu_suite.py` | Every evaluation in order on a GPU machine, one summary | `results/<date>_gpu_suite.md` |
 | `scripts/reproduce.ps1` / `.sh` | The full set of reported results | `results/*.md` |
 | `eval/structured_labels.py` | Answer key from structured fields (`--check`, `--write`) | `data/golden_set.jsonl` |
+| `eval/silver_eval.py` | Systems scored on Rachel's reviewed silver standard; agreement with the rule labels | `results/*_silver_standard.md` |
 | `eval/make_split.py` | Train (20) / dev (10) / test (8) split of the questions | `data/golden_set.jsonl` |
 | `eval/train_ranker.py` | Fit the re-ranker on train; choose C and the Qwen3 features (`--dense qwen3`) on dev; 5-fold check; `--test` scores test | `models/ltr.json`, `results/*_ranker.md` |
 | `eval/faithfulness_eval.py` | A local LLM judge checks each cited claim against its visit | `results/*_faithfulness.md` |
