@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Observer IR</title>
+<title>Observer Search</title>
 <!-- Everything is inline and no fonts or scripts are fetched: the page works offline, next to the local service. -->
 <style>
   :root {
@@ -94,12 +94,13 @@
 
   /* All visits: quick filters and a table with month headers */
   .browse-head { margin-bottom:12px; }
-  .fbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:0 0 14px; }
+  .fbar { display:flex; flex-wrap:wrap; gap:10px 24px; align-items:flex-end; margin:0 0 14px; }
+  .flabel { font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin:0 0 5px 2px; }
+  .fchips { display:flex; flex-wrap:wrap; gap:6px; }
   .fchip { border:1px solid var(--line); background:var(--card); border-radius:999px; padding:3px 12px; font-size:13px; color:var(--ink); }
   .fchip:hover { border-color:var(--btn); }
   .fchip[aria-pressed="true"] { background:var(--btn); border-color:var(--btn); color:#fff; }
-  .fsep { width:1px; height:18px; background:var(--line); margin:0 4px; }
-  .fcount { margin-left:auto; font-size:13px; color:var(--muted); white-space:nowrap; }
+  .fcount { margin-left:auto; padding-bottom:5px; font-size:13px; color:var(--muted); white-space:nowrap; }
   .fcount button { border:0; background:none; color:var(--brand); padding:0 0 0 8px; font-size:13px; text-decoration:underline; }
   .vt { background:var(--card); border:1px solid var(--line); border-radius:10px; }
   .vt-cols { display:grid; grid-template-columns:104px 60px minmax(0, 1fr) 44px 148px 52px; gap:14px; align-items:center; }
@@ -133,7 +134,6 @@
     .vt-head { display:none; }
     .vt-month { top:0; }
     .vt-cols { grid-template-columns:auto auto 1fr 44px; grid-template-areas:"date who src id" "dx dx dx dx"; gap:4px 10px; }
-    .fsep { display:none; }
     .c-date { grid-area:date; } .c-who { grid-area:who; } .c-dx { grid-area:dx; } .c-src { grid-area:src; text-align:right; }
     .c-id { grid-area:id; } .c-meds { display:none; }
     .vt-detail .fields { grid-template-columns:1fr; } .vt-detail dt { margin-top:6px; }
@@ -217,7 +217,7 @@
 </head>
 <body>
 <div class="bar">
-  <div class="mark"><img src="/observer-logo.png" alt="Observer" width="181" height="40"><small>IR · visit search</small></div>
+  <div class="mark"><img src="/observer-logo.png" alt="Observer" width="181" height="40"><small>search</small></div>
   <div class="spacer"></div>
   <span class="pill remote" id="where" hidden></span>
   <button type="button" id="hist-btn">History</button>
@@ -344,24 +344,24 @@ function conditions(v) {
 }
 function pairHtml([name, code]) { return esc(name || "Unnamed") + (code ? ` <span class="code">${esc(code)}</span>` : ""); }
 
-// ---- quick filters: OR within a group, AND across groups ----
+// ---- quick filters: a visit matches any chip on in a group (all of them for Source), and every group ----
 function filterGroups() {
   const years = [...new Set(browse.items.map(v => (ymd(v.visit_date) || [])[1]).filter(Boolean))].sort().reverse();
   return [
-    [["F", "Women", v => v.sex === "F"], ["M", "Men", v => v.sex === "M"]],
-    [["a0", "Under 50", v => v.age != null && v.age < 50], ["a50", "50–69", v => v.age != null && v.age >= 50 && v.age < 70],
-     ["a70", "70+", v => v.age != null && v.age >= 70]],
-    [["t", "Has transcript", v => v.has_transcript]],
-    [["n", "Has note", v => v.has_note]],
-    years.map(y => ["y" + y, y, v => String(v.visit_date || "").startsWith(y)]),
-  ].filter(g => g.length);
+    {label: "Sex", chips: [["F", "Female", v => v.sex === "F"], ["M", "Male", v => v.sex === "M"]]},
+    {label: "Age", chips: [["a0", "Under 50", v => v.age != null && v.age < 50],
+                           ["a50", "50–69", v => v.age != null && v.age >= 50 && v.age < 70],
+                           ["a70", "70+", v => v.age != null && v.age >= 70]]},
+    {label: "Source", all: true, chips: [["t", "Has transcript", v => v.has_transcript], ["n", "Has note", v => v.has_note]]},
+    {label: "Year", chips: years.map(y => ["y" + y, y, v => String(v.visit_date || "").startsWith(y)])},
+  ].filter(g => g.chips.length);
 }
 
 function visibleVisits(groups) {
   const on = browse.filters;
   let list = browse.items.filter(v => groups.every(g => {
-    const active = g.filter(([key]) => on.has(key));
-    return !active.length || active.some(([, , test]) => test(v));
+    const active = g.chips.filter(([key]) => on.has(key));
+    return !active.length || (g.all ? active.every(([, , test]) => test(v)) : active.some(([, , test]) => test(v)));
   }));
   const {key, dir} = browse.sort;
   const val = v => key === "patient" ? (v.age == null ? (dir > 0 ? 999 : -1) : v.age) : String(v.visit_date || "") + v.doc_id.padStart(8, "0");
@@ -397,9 +397,11 @@ function browseHtml() {
   if (browse.error) return head + `<div class="callout">Could not load visits: ${esc(browse.error)}</div>`;
   if (browse.total == null) return head + '<p class="muted">Loading…</p>';
   const groups = filterGroups(), list = visibleVisits(groups), on = browse.filters;
-  const bar = '<div class="fbar" role="group" aria-label="Quick filters">' +
-    groups.map(g => g.map(([key, label]) =>
-      `<button type="button" class="fchip" data-fchip="${esc(key)}" aria-pressed="${esc(on.has(key))}">${esc(label)}</button>`).join("")).join('<span class="fsep"></span>') +
+  const bar = '<div class="fbar">' +
+    groups.map(g => `<div class="fgroup" role="group" aria-label="${esc(g.label)}"><div class="flabel">${esc(g.label)}</div><div class="fchips">` +
+      g.chips.map(([key, label]) =>
+        `<button type="button" class="fchip" data-fchip="${esc(key)}" aria-pressed="${esc(on.has(key))}">${esc(label)}</button>`).join("") +
+      "</div></div>").join("") +
     (on.size ? `<span class="fcount">${esc(list.length)} of ${esc(browse.items.length)} visits<button type="button" data-fclear="1">Clear</button></span>` : "") +
     "</div>";
   const {key, dir} = browse.sort;
@@ -534,7 +536,7 @@ function filterChips(f) {
   // label, and the follow-up that removes it (core/agent.py CLEAR_CUES)
   const out = [];
   if (!f) return out;
-  if (f.sex) out.push([f.sex === "F" ? "Women" : "Men", "any sex"]);
+  if (f.sex) out.push([f.sex === "F" ? "Female" : "Male", "any sex"]);
   if (f.age_min != null && f.age_max != null) out.push([f.age_min === f.age_max ? "Age " + f.age_min : "Age " + f.age_min + "–" + f.age_max, "all ages"]);
   else if (f.age_min != null) out.push(["Age ≥ " + f.age_min, "all ages"]);
   else if (f.age_max != null) out.push(["Age ≤ " + f.age_max, "all ages"]);
@@ -601,7 +603,7 @@ function resultsHtml(i) {
     : `<span class="chip fixed">${esc(label)}</span>`).join("");
   return '<div class="cohort">' +
     `<div class="big">${esc(total)} matching visit${esc(total === 1 ? "" : "s")} · showing ${esc(res.length)}</div>` +
-    `<div class="split">Shown: ${esc(women)} women, ${esc(men)} men` +
+    `<div class="split">Shown: ${esc(women)} female, ${esc(men)} male` +
     `${esc(ages.length ? " · ages " + ages[0] + "–" + ages[ages.length - 1] : "")} · ${esc(talks)} with a transcript</div></div>` +
     '<div class="tools">' + (chips || '<span class="muted small">No filters</span>') +
     '<span class="spacer"></span>' +
