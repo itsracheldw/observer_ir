@@ -245,3 +245,8 @@ def test_browse_lists_every_visit_newest_first_and_opens_them(client):
     chat = client.post("/chat", json={"message": "Which patients are on insulin?", "session_id": sid}).json()
     assert chat["session_id"] == sid  # the browse session carries on into the conversation
     assert client.get("/visits", params={"limit": 501}).status_code == 422
+
+
+def test_logo_is_served(client):
+    r = client.get("/observer-logo.png")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png" and r.content[:4] == b"\x89PNG"

@@ -35,9 +35,8 @@
   /* top bar */
   .bar { height:60px; background:var(--nav); color:var(--nav-ink); display:flex; align-items:center; gap:16px; padding:0 20px; }
   .mark { display:flex; align-items:center; gap:10px; font-weight:700; font-size:20px; letter-spacing:-.01em; white-space:nowrap; }
-  .mark i { width:28px; height:28px; border-radius:50%; border:3px solid #fff; display:inline-block; position:relative; }
-  .mark i::after { content:""; position:absolute; inset:6px; border-radius:50%; background:#fff; opacity:.85; }
-  .mark small { font-weight:500; opacity:.75; font-size:14px; }
+  .mark img { height:40px; width:auto; display:block; }
+  .mark small { font-weight:500; opacity:.75; font-size:14px; padding-top:6px; }
   .bar .spacer { flex:1; }
   .pill { font-size:12px; padding:3px 10px; border-radius:999px; background:rgba(255,255,255,.14); white-space:nowrap; }
   .pill.remote { background:#f2c46b; color:#3a2a00; }
@@ -212,13 +211,13 @@
   @media (max-width:900px) { body:not(.active) .work { height:auto; } body:not(.active) .visits { overflow:visible; } }
   @media (max-width:520px) {
     .dock .btn { padding:0 14px; }
-    .bar { gap:8px; padding:0 12px; } .bar button { padding:5px 9px; font-size:13px; } .mark { font-size:18px; }
+    .bar { gap:8px; padding:0 12px; } .bar button { padding:5px 9px; font-size:13px; } .mark img { height:32px; }
   }
 </style>
 </head>
 <body>
 <div class="bar">
-  <div class="mark"><i aria-hidden="true"></i>Observer IR <small>visit search</small></div>
+  <div class="mark"><img src="/observer-logo.png" alt="Observer" width="181" height="40"><small>IR · visit search</small></div>
   <div class="spacer"></div>
   <span class="pill remote" id="where" hidden></span>
   <button type="button" id="hist-btn">History</button>

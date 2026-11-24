@@ -38,7 +38,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from fastapi import FastAPI, HTTPException, Query as Param, Request  # noqa: E402
-from fastapi.responses import HTMLResponse, JSONResponse  # noqa: E402
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 from starlette.middleware.trustedhost import TrustedHostMiddleware  # noqa: E402
 
@@ -251,6 +251,12 @@ def answer(q: Query):
         retrieval_ms=retrieval_ms, abstained=out["checks"]["abstained"], pii_flags=out["checks"]["pii_flags"])
     return {"query": q.query, "source": q.source, "system": STATE["system"], "retrieval_ms": retrieval_ms, **out,
             "results": [visit_summary(r) for r in results[: q.k]]}
+
+
+@app.get("/observer-logo.png", include_in_schema=False)
+def logo():
+    """The Observer logo for the page's top bar (the only file served besides the page)."""
+    return FileResponse(Path(__file__).parent / "observer-logo.png", media_type="image/png")
 
 
 @app.get("/", response_class=HTMLResponse)
