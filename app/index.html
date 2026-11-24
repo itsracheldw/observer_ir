@@ -48,9 +48,6 @@
   .dock { position:fixed; left:0; right:0; bottom:0; z-index:5; padding:14px 16px 16px;
           background:linear-gradient(to bottom, transparent, var(--bg) 22%); }
   .dock .inner { max-width:820px; margin:0 auto; }
-  .examples { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
-  .examples button { background:var(--card); border:1px solid var(--line); border-radius:999px; padding:4px 12px; font-size:13px; color:var(--brand); }
-  .examples button:hover { border-color:var(--btn); }
   body.active .dock { display:none; }
 
   /* question box */
@@ -86,7 +83,7 @@
   .typing { color:var(--muted); font-size:14px; }
 
   .visits { overflow:auto; min-height:0; padding:18px 22px 40px; }
-  body:not(.active) .visits { padding-bottom:170px; }
+  body:not(.active) .visits { padding-bottom:110px; }
   .visits .wrap { max-width:1100px; margin:0 auto; }
   .seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; margin-bottom:12px; background:var(--card); }
   .seg button { border:0; background:none; padding:6px 14px; font-size:14px; color:var(--muted); }
@@ -168,7 +165,7 @@
     .bar small, .bar .pill { display:none; }
   }
   @media (max-width:900px) { body:not(.active) .work { height:auto; } body:not(.active) .visits { overflow:visible; } }
-  @media (max-width:520px) { .dock .btn { padding:0 14px; } .examples { display:none; } }
+  @media (max-width:520px) { .dock .btn { padding:0 14px; } }
 </style>
 </head>
 <body>
@@ -189,7 +186,6 @@
 </section>
 
 <div class="dock" id="dock"><div class="inner">
-  <div class="examples" id="examples"></div>
   <div id="dock-slot">
     <form class="ask" id="f" autocomplete="off">
       <input id="q" placeholder="Search for something specific, e.g. Which patients are on blood thinners?" required maxlength="500" aria-label="Question">
@@ -219,8 +215,6 @@ const $ = id => document.getElementById(id);
 // Every value from the server goes through esc() before it reaches innerHTML (eval/redteam.py checks the templates).
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-const EXAMPLES = ["Which patients are on blood thinners?", "Who denied chest pain?", "Patients with hypertension",
-                  "Which patients have insomnia?", "Referrals in 2024"];
 const MENTIONS = {affirmed: "Affirmed", negated: "Negated", family: "Family history", historical: "Past history"};
 const STOP = new Set("which what who whom patients patient visits visit with have having were does that this those these only from over under show more about".split(" "));
 
@@ -230,8 +224,6 @@ const browse = {items: [], total: null, loading: null, error: ""};  // loading: 
 const PAGE_SIZE = 50;
 
 // ---- start: every visit, newest first; the search box is docked at the bottom ----------------------------
-$("examples").innerHTML = EXAMPLES.map(e => `<button type="button">${esc(e)}</button>`).join("");
-$("examples").addEventListener("click", e => { const b = e.target.closest("button"); if (b) send(b.textContent); });
 
 fetch("/health").then(async r => {
   const h = await r.json();
