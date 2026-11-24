@@ -220,7 +220,7 @@
 <div class="bar">
   <div class="mark"><i aria-hidden="true"></i>Observer IR <small>visit search</small></div>
   <div class="spacer"></div>
-  <span class="pill" id="where" title="Where the language model runs">Runs locally</span>
+  <span class="pill remote" id="where" hidden></span>
   <button type="button" id="hist-btn">History</button>
   <button type="button" id="reset">New conversation</button>
 </div>
@@ -283,7 +283,7 @@ fetch("/health").then(async r => {
 }).then(h => {
   const ok = h.llm_status === "ok", remote = ok && /^(claude|databricks|openai)/.test(h.llm);
   health = {text: h.visits.real + " visits · search " + h.system + " · " + (ok ? "model " + h.llm : "no model, so rules and extractive answers") + " · data " + h.data};
-  if (remote) { $("where").textContent = "Remote model: " + h.llm; $("where").classList.add("remote"); }
+  if (remote) { $("where").textContent = "Remote model: " + h.llm; $("where").hidden = false; }  // only shown when records leave the machine
   if (view === "browse") render();
 }).catch(err => {
   health = {bad: true, text: "The service is not ready: " + (err && err.message ? err.message : "not reachable")};
