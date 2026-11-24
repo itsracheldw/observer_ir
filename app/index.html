@@ -950,7 +950,7 @@ function renderCohorts() {
         '<button type="submit" class="btn small">Save</button><button type="button" class="ghost" data-ccancel="1">Cancel</button></form>'
       : `<div class="title">${esc(c.name)}</div>`) +
     `<div class="meta">${esc(c.ids.length)} visit${esc(c.ids.length === 1 ? "" : "s")} · ${esc(when(c.updated))}</div>` +
-    `<div class="acts"><button type="button" class="ghost" data-cview="${esc(c.id)}">View</button>` +
+    `<div class="acts"><button type="button" class="ghost" data-cview="${esc(c.id)}">View/Edit</button>` +
     `<button type="button" class="ghost" data-crename="${esc(c.id)}">Rename</button>` +
     `<button type="button" class="ghost" data-cexport="${esc(c.id)}">Export IDs</button>` +
     `<button type="button" class="ghost del" data-cdel="${esc(c.id)}">Delete</button></div></li>`).join("")
