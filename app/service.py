@@ -124,7 +124,10 @@ def visit_summary(r):
     v = visits()[r["doc_id"]]
     body = r["chunk"].split("\n", 1)[-1]
     return {"doc_id": r["doc_id"], "score": round(r["score"], 4), "visit_date": v["visit_date"], "sex": v["sex"],
-            "age": v["age"], "diagnosis": v["diagnosis"][:200], "context": r["context"], "snippet": generate.redact(body[:300])}
+            "age": v["age"], "diagnosis": v["diagnosis"][:200], "context": r["context"], "snippet": generate.redact(body[:300]),
+            # for the result cards: codes, medications and transcript labels (structured fields, redacted like the rest)
+            "icd_code": generate.redact(v.get("icd_code", ""))[:120], "medications": generate.redact(v.get("medications", ""))[:200],
+            "has_transcript": bool(v.get("has_transcript")), "affect": v.get("affect", ""), "proficiency": v.get("proficiency", "")}
 
 
 def session_for(sid):

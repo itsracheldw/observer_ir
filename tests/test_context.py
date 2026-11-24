@@ -206,3 +206,28 @@ def test_learned_ranker_guard_puts_denials_first_for_denial_questions():
     assert guarded.search("patients who denied chest pain", k=3)[0]["doc_id"] == "V2"
     plain = guarded.search("patients with chest pain", k=3)  # no guard for an ordinary question
     assert plain[0]["doc_id"] in ("V1", "V3")
+
+
+@pytest.mark.parametrize("message,expected", [
+    ("any sex", {"sex": None, "age_min": 61, "year_from": 2024, "year_to": 2024}),
+    ("all ages", {"sex": "F", "age_min": None, "age_max": None, "year_from": 2024, "year_to": 2024}),
+    ("any year", {"sex": "F", "age_min": 61, "year_from": None, "year_to": None}),
+    ("clear filters", {"sex": None, "age_min": None, "age_max": None, "year_from": None, "year_to": None}),
+    ("all ages, only men", {"sex": "M", "age_min": None, "year_from": 2024}),
+])
+def test_follow_ups_can_remove_filters(message, expected):
+    """The page's filter chips send "any sex", "all ages", "any year"; each drops only its own filter."""
+    from core.agent import _empty_filters, rule_plan
+    state = {"query": "which patients have hypertension",
+             "filters": {**_empty_filters(), "sex": "F", "age_min": 61, "year_from": 2024, "year_to": 2024}}
+    p = rule_plan(message, state)
+    assert p["action"] == "refine" and p["query"] == state["query"]
+    assert {k: p["filters"][k] for k in expected} == expected
+
+
+def test_clear_words_without_a_search_or_with_a_new_concept_are_not_a_refine():
+    from core.agent import _empty_filters, rule_plan
+    assert rule_plan("clear filters", {"query": "", "filters": _empty_filters()})["action"] == "clarify"
+    state = {"query": "hypertension", "filters": {**_empty_filters(), "sex": "F"}}
+    p = rule_plan("insulin, any sex", state)
+    assert p["action"] == "search" and p["filters"]["sex"] is None

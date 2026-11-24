@@ -81,6 +81,26 @@ def _empty_filters():
     return {"sex": None, "age_min": None, "age_max": None, "year_from": None, "year_to": None}
 
 
+# Follow-ups that remove filters from the current search ("any sex", "all ages", "clear filters"). The page's filter
+# chips send these, so a researcher can drop one filter without retyping the question.
+CLEAR_CUES = {
+    ("sex",): r"\b(?:any|either|all|both) (?:sex|sexes|gender|genders)\b|\b(?:men and women|women and men)\b",
+    ("age_min", "age_max"): r"\b(?:any|all) ages?\b",
+    ("year_from", "year_to"): r"\b(?:any|all) (?:years?|dates?)\b",
+    tuple(_empty_filters()): r"\b(?:clear|remove|drop|reset|no) (?:all |the )?filters?\b",
+}
+
+
+def cleared_filters(text):
+    """Filter keys a message asks to remove, and the message with those phrases taken out."""
+    keys, t = set(), text.lower()
+    for fields, pattern in CLEAR_CUES.items():
+        if re.search(pattern, t):
+            keys.update(fields)
+            t = re.sub(pattern, " ", t)
+    return keys, t
+
+
 # ---- rule planner -------------------------------------------------------------------------------------
 def parse_filters(text):
     """Filters stated in a message. Returns (filters found, dict) where unset keys are omitted."""
@@ -129,6 +149,13 @@ def rule_plan(message, state):
     has_current = bool(state.get("query"))
     if re.match(MORE_CUES, msg.lower()) and has_current:
         return {"action": "more", "query": state["query"], "filters": dict(state["filters"]), "message": ""}
+    cleared, rest = cleared_filters(msg)
+    if cleared and not concept_words(rest):
+        if not has_current:  # nothing to remove filters from: ask, rather than search for the words "clear filters"
+            msg = rest
+        else:
+            filters = {**state["filters"], **parse_filters(rest), **{k: None for k in cleared}}
+            return {"action": "refine", "query": state["query"], "filters": filters, "message": ""}
     stated = parse_filters(msg)
     words = concept_words(msg)
     groups, _ = clinical.query_concepts(msg)
