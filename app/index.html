@@ -198,6 +198,9 @@
   .saved .meta { font-size:12px; color:var(--muted); margin:2px 0 8px; }
   .saved .acts { display:flex; gap:6px; }
   .saved .acts .del { color:var(--neg); }
+  .rename { display:flex; gap:6px; }
+  .rename input { flex:1; min-width:0; padding:5px 8px; border:1px solid var(--btn); border-radius:6px; background:var(--card); font-size:14px; }
+  .btn.small { padding:5px 12px; font-size:13px; }
   .hist-note { font-size:12px; color:var(--muted); margin:0 0 12px; }
 
   @media (max-width:900px) {
@@ -677,22 +680,49 @@ function when(iso) {
     t.toLocaleTimeString(undefined, {hour: "numeric", minute: "2-digit"});
 }
 
+let renaming = null;  // id of the conversation whose name is being edited
+
 function renderSaved() {
   const list = loadSaved();
   $("saved").innerHTML = list.length ? list.map(c =>
-    `<li class="${esc(c.id === convId ? "current" : "")}"><div class="title">${esc(c.title)}</div>` +
+    `<li class="${esc(c.id === convId ? "current" : "")}">` +
+    (c.id === renaming
+      ? `<form class="rename" data-rename-form="${esc(c.id)}"><input class="rename-input" value="${esc(c.title)}" maxlength="120" aria-label="Conversation name" required>` +
+        '<button type="submit" class="btn small">Save</button><button type="button" class="ghost" data-cancel-rename="1">Cancel</button></form>'
+      : `<div class="title">${esc(c.title)}</div>`) +
     `<div class="meta">${esc(c.questions.length)} question${esc(c.questions.length === 1 ? "" : "s")} · ${esc(c.visits.length)} visits cited · ${esc(when(c.updated))}</div>` +
     `<div class="acts"><button type="button" class="ghost" data-open-conv="${esc(c.id)}">Open</button>` +
+    `<button type="button" class="ghost" data-rename-conv="${esc(c.id)}">Rename</button>` +
     `<button type="button" class="ghost del" data-del-conv="${esc(c.id)}">Delete</button></div></li>`).join("")
     : '<li class="muted small">No saved conversations yet. Ask a question and it appears here.</li>';
+  const input = $("saved").querySelector(".rename-input");
+  if (input) { input.focus(); input.select(); }
+}
+
+function renameSaved(id, title) {
+  title = String(title || "").trim().slice(0, 120);
+  if (title) storeSaved(loadSaved().map(c => c.id === id ? {...c, title} : c));  // keeps the list order
+  renaming = null; renderSaved();
 }
 
 function openHistory() { lastFocus = document.activeElement; renderSaved(); document.body.classList.add("hist-open"); $("h-close").focus(); }
-function closeHistory() { document.body.classList.remove("hist-open"); if (lastFocus) lastFocus.focus(); }
+function closeHistory() { renaming = null; document.body.classList.remove("hist-open"); if (lastFocus) lastFocus.focus(); }
 $("hist-btn").addEventListener("click", openHistory);
 $("h-close").addEventListener("click", closeHistory);
 
+$("saved").addEventListener("submit", e => {
+  const f = e.target.closest("[data-rename-form]");
+  if (f) { e.preventDefault(); renameSaved(f.dataset.renameForm, f.querySelector("input").value); }
+});
+$("saved").addEventListener("keydown", e => {
+  // Escape cancels the rename without closing the panel
+  if (e.key === "Escape" && e.target.classList.contains("rename-input")) { e.stopPropagation(); renaming = null; renderSaved(); }
+});
+
 $("saved").addEventListener("click", async e => {
+  const ren = e.target.closest("[data-rename-conv]");
+  if (ren) { renaming = ren.dataset.renameConv; renderSaved(); return; }
+  if (e.target.closest("[data-cancel-rename]")) { renaming = null; renderSaved(); return; }
   const del = e.target.closest("[data-del-conv]");
   if (del) {
     storeSaved(loadSaved().filter(c => c.id !== del.dataset.delConv));
@@ -706,7 +736,8 @@ $("saved").addEventListener("click", async e => {
   closeHistory(); resetAll();
   convId = c.id;
   for (const q of c.questions) await send(q, false);  // replay; the saved entry already has these questions
-  storeSaved([{...c, updated: new Date().toISOString()}, ...loadSaved().filter(x => x.id !== c.id)]);
+  const now = loadSaved(), latest = now.find(x => x.id === c.id);  // re-read: it may have been renamed meanwhile
+  if (latest) storeSaved([{...latest, updated: new Date().toISOString()}, ...now.filter(x => x.id !== c.id)]);
 });
 
 // ---- full visit drawer ----------------------------------------------------------------------------------
