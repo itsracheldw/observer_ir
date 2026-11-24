@@ -11,7 +11,7 @@
 | Tool agent | `core/lc_agent.py` | LangChain agent: plans searches, expands queries, filters, opens visits, answers with citations; session memory |
 | Rule agent | `core/agent.py` | Fallback without a tool-calling model |
 | Output checks | `core/generate.py` | Citation checks, identifier redaction, extractive fallback |
-| Service and clients | `app/` | FastAPI (`/chat`, `/search`, `/answer`, `/visit`, `/health`), chat page with a full-visit view, CLI |
+| Service and clients | `app/` | FastAPI (`/chat`, `/search`, `/answer`, `/visits`, `/visit`, `/health`), page with a browse list, chat, full-visit view and saved conversations (questions and visit IDs only, in the browser), CLI |
 | Evaluation and labels | `eval/`, `tests/` | Harness, re-ranker training, chunk sweep, expansion comparison, structured-field labels, targeted tests, red team, agent evaluation, latency/cost; 61 unit tests |
 | Logging | `core/logs.py` | JSON lines in `logs/observer.log` (IDs, timings, checks; never note text) |
 

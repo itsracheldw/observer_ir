@@ -231,3 +231,17 @@ def test_clear_words_without_a_search_or_with_a_new_concept_are_not_a_refine():
     state = {"query": "hypertension", "filters": {**_empty_filters(), "sex": "F"}}
     p = rule_plan("insulin, any sex", state)
     assert p["action"] == "search" and p["filters"]["sex"] is None
+
+
+def test_browse_lists_every_visit_newest_first_and_opens_them(client):
+    d = client.get("/visits", params={"limit": 2}).json()
+    assert d["total"] == len(TOY) and [r["doc_id"] for r in d["results"]] == ["V3", "V2"]
+    assert "text" not in d["results"][0] and "snippet" not in d["results"][0]  # structured fields only
+    sid = d["session_id"]
+    rest = client.get("/visits", params={"offset": 2, "session_id": sid}).json()
+    assert rest["session_id"] == sid and [r["doc_id"] for r in rest["results"]] == ["V1"]
+    assert client.get("/visit/V3", params={"session_id": sid}).status_code == 200  # listed, so it opens
+    assert client.get("/visit/V3", params={"session_id": "0" * 32}).status_code == 404  # other sessions still can't
+    chat = client.post("/chat", json={"message": "Which patients are on insulin?", "session_id": sid}).json()
+    assert chat["session_id"] == sid  # the browse session carries on into the conversation
+    assert client.get("/visits", params={"limit": 500}).status_code == 422

@@ -120,6 +120,14 @@ def agent():
     return STATE["agent"]
 
 
+def browse_summary(v):
+    """One visit for the browse list: the structured fields only (no note text), redacted like search results."""
+    return {"doc_id": v["doc_id"], "visit_date": v["visit_date"], "sex": v["sex"], "age": v["age"],
+            "diagnosis": generate.redact(v["diagnosis"])[:200], "icd_code": generate.redact(v.get("icd_code", ""))[:120],
+            "medications": generate.redact(v.get("medications", ""))[:200], "has_transcript": bool(v.get("has_transcript")),
+            "affect": v.get("affect", ""), "proficiency": v.get("proficiency", "")}
+
+
 def visit_summary(r):
     v = visits()[r["doc_id"]]
     body = r["chunk"].split("\n", 1)[-1]
@@ -187,6 +195,21 @@ def reply(session, out):
 def forget(session_id: str):
     STATE["sessions"].pop(session_id, None)
     return {"status": "forgotten"}
+
+
+@app.get("/visits")
+def browse(offset: int = Param(0, ge=0), limit: int = Param(50, ge=1, le=100),
+           session_id: str | None = Param(None, pattern="^[0-9a-f]{32}$")):
+    """Every searchable visit, newest first, one page at a time, so a researcher can scroll before searching. The
+    listed visits count as shown in this conversation, so "Full visit" opens them like search results. The session
+    it returns (new when none is given) is the one the page then uses for /chat."""
+    session = session_for(session_id)
+    ids = sorted(visits(), key=lambda vid: (visits()[vid]["visit_date"], vid), reverse=True)
+    page = ids[offset: offset + limit]
+    session.setdefault("shown", set()).update(page)
+    log("browse", session=session["id"][:8], offset=offset, n=len(page))
+    return {"session_id": session["id"], "total": len(ids), "offset": offset,
+            "results": [browse_summary(visits()[vid]) for vid in page]}
 
 
 @app.get("/visit/{visit_id}")

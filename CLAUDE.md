@@ -130,7 +130,11 @@ Read this first. It records everything decided so far, so a new session can cont
   `OBSERVER_AGENT=rules`.
 
 **Service details** (`app/service.py`):
-- Endpoints: `/chat`, `/search`, `/answer`, `/health`.
+- Endpoints: `/chat`, `/search`, `/answer`, `/visits` (browse list, structured fields only; listed visits count as
+  shown, so Full visit opens them), `/visit/{id}`, `/health`.
+- Page (`ui` branch): all visits first with the search box docked at the bottom; after a question, chat left and
+  results right with a Search results / All visits switch; filter chips send "any sex" / "all ages" / "any year"
+  (`CLEAR_CUES` in `core/agent.py`); History saves questions and cited visit IDs only, in the browser's localStorage.
 - TrustedHost allows only localhost and 127.0.0.1.
 - The API docs pages are off.
 - `/chat` never returns a bare 500: on any agent error it prints the traceback in the uvicorn window, answers with the
