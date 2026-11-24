@@ -21,8 +21,10 @@ Read this first. It records everything decided so far, so a new session can cont
    - `data/Tables/` (the live Observer export, from Rachel's Penn Box folder) is in `.gitignore`. Never `git add` it,
      never remove that ignore rule, never commit any CSV of records.
    - The user explicitly decided the data stays local only.
-   - `main` still contains the data in its history from an Oct 26 commit. Rewriting history is a team decision (Rachel
-     plus the lab), so don't do it unprompted.
+   - History was rewritten on 2026-11-24 (Rachel's decision, git-filter-repo): `data/Tables/`, the root
+     `audit_logs.csv` / `labs_part2.csv` and `results/*_per_example.csv` / `*_failures.csv` are in no commit on either
+     GitHub repo. Old commit IDs are still reachable on GitHub (e.g. via upstream PR #1) until GitHub Support purges
+     them. Anyone with a clone from before that date must re-clone, never push from it.
 2. **Never commit files that contain note text.** These are already ignored; keep it that way:
    - `results/*_per_example.csv`
    - `results/*_failures.csv`
