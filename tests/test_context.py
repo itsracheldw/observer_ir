@@ -244,4 +244,4 @@ def test_browse_lists_every_visit_newest_first_and_opens_them(client):
     assert client.get("/visit/V3", params={"session_id": "0" * 32}).status_code == 404  # other sessions still can't
     chat = client.post("/chat", json={"message": "Which patients are on insulin?", "session_id": sid}).json()
     assert chat["session_id"] == sid  # the browse session carries on into the conversation
-    assert client.get("/visits", params={"limit": 500}).status_code == 422
+    assert client.get("/visits", params={"limit": 501}).status_code == 422

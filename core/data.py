@@ -176,6 +176,10 @@ def load_visits(tables=TABLES):
             "medications": "; ".join(clean(d["description"]) for d in drugs[vid] if clean(d["description"])),
             "text": "\n\n".join([f"[{n['note_type']}] {html.unescape(n['note_text']).strip()}" for n in vnotes
                                   if clean(n["note_text"])] + transcript_block(talks.get(vid))),
+            # (diagnosis, ICD-10 code) pairs, primary first, for the page; the joined fields above stay as they are
+            "conditions": [[clean(c["condition_source_value"]), clean(c["concept_code"])] for c in vconds
+                           if clean(c["condition_source_value"]) or clean(c["concept_code"])],
+            "has_note": any(clean(n["note_text"]) for n in vnotes),
             "has_transcript": vid in talks,
             "affect": "; ".join(talks[vid]["affect"]) if vid in talks else "",
             "proficiency": "; ".join(talks[vid]["proficiency"]) if vid in talks else "",

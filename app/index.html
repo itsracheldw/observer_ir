@@ -92,8 +92,53 @@
   .browse-head p { margin:0; color:var(--muted); }
   .status { margin-top:6px; font-size:13px; color:var(--muted); }
   .status.bad { color:var(--neg); background:var(--neg-bg); padding:10px 14px; border-radius:8px; }
-  .card.compact { padding:12px 16px; }
-  .loadmore { display:block; margin:16px auto 0; }
+
+  /* All visits: quick filters and a table with month headers */
+  .browse-head { margin-bottom:12px; }
+  .fbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:0 0 14px; }
+  .fchip { border:1px solid var(--line); background:var(--card); border-radius:999px; padding:3px 12px; font-size:13px; color:var(--ink); }
+  .fchip:hover { border-color:var(--btn); }
+  .fchip[aria-pressed="true"] { background:var(--btn); border-color:var(--btn); color:#fff; }
+  .fsep { width:1px; height:18px; background:var(--line); margin:0 4px; }
+  .fcount { margin-left:auto; font-size:13px; color:var(--muted); white-space:nowrap; }
+  .fcount button { border:0; background:none; color:var(--brand); padding:0 0 0 8px; font-size:13px; text-decoration:underline; }
+  .vt { background:var(--card); border:1px solid var(--line); border-radius:10px; }
+  .vt-cols { display:grid; grid-template-columns:104px 60px minmax(0, 1fr) 44px 148px 52px; gap:14px; align-items:center; }
+  .vt-head { position:sticky; top:0; z-index:3; height:38px; padding:0 16px; background:var(--soft); border-bottom:1px solid var(--line);
+             border-radius:10px 10px 0 0; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .vt-head button { border:0; background:none; padding:0; font:inherit; color:inherit; text-transform:inherit; letter-spacing:inherit; text-align:left; }
+  .vt-head button.on, .vt-head button:hover { color:var(--brand); }
+  .vt-month { position:sticky; top:38px; z-index:2; padding:6px 16px; background:var(--bg); border-bottom:1px solid var(--line);
+              font-size:13px; font-weight:600; color:var(--brand); }
+  .vt-row { width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); background:var(--card); padding:11px 16px; font-size:14px; border-radius:0; }
+  .vt-row:hover, .vt-row[aria-expanded="true"] { background:var(--soft); }
+  .vt-row:focus-visible { outline-offset:-2px; }
+  .c-date { white-space:nowrap; } .c-who { color:var(--muted); white-space:nowrap; }
+  .c-dx { display:flex; gap:6px; min-width:0; align-items:baseline; }
+  .c-dx .names { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+  .c-dx .more { color:var(--muted); font-size:12px; white-space:nowrap; }
+  .num { text-align:right; } .c-id { color:var(--muted); font-size:12px; text-align:right; }
+  .src { display:inline-block; font-size:11px; border-radius:4px; padding:0 6px; margin-right:4px; background:var(--hist-bg); color:var(--hist); }
+  .src.t { background:var(--soft); color:var(--brand); }
+  .vt-row:hover .src.t, .vt-row[aria-expanded="true"] .src.t { background:var(--card); }
+  .vt-detail { padding:4px 16px 16px; background:var(--soft); border-bottom:1px solid var(--line); }
+  .vt-detail .fields { grid-template-columns:110px 1fr; gap:6px 12px; font-size:14px; }
+  .chiplist span { display:inline-block; background:var(--card); border:1px solid var(--line); border-radius:999px; padding:0 9px; font-size:12px; margin:0 4px 4px 0; }
+  .vt-actions { margin-top:12px; }
+  .dxlist { margin:0; padding:0; list-style:none; } .dxlist li { padding:1px 0; }
+  .c-dx .code, .dxlist .code { margin:0 0 0 2px; }
+  .bar button { white-space:nowrap; }
+  .vt-empty { padding:32px; text-align:center; color:var(--muted); }
+  .vt > :last-child { border-bottom:0; border-radius:0 0 10px 10px; }
+  @media (max-width:700px) {
+    .vt-head { display:none; }
+    .vt-month { top:0; }
+    .vt-cols { grid-template-columns:auto auto 1fr 44px; grid-template-areas:"date who src id" "dx dx dx dx"; gap:4px 10px; }
+    .fsep { display:none; }
+    .c-date { grid-area:date; } .c-who { grid-area:who; } .c-dx { grid-area:dx; } .c-src { grid-area:src; text-align:right; }
+    .c-id { grid-area:id; } .c-meds { display:none; }
+    .vt-detail .fields { grid-template-columns:1fr; } .vt-detail dt { margin-top:6px; }
+  }
   .empty { color:var(--muted); text-align:center; padding:60px 20px; }
   .cohort { background:var(--soft); border-radius:10px; padding:12px 16px; }
   .cohort .big { font-size:18px; font-weight:600; color:var(--brand); }
@@ -165,7 +210,10 @@
     .bar small, .bar .pill { display:none; }
   }
   @media (max-width:900px) { body:not(.active) .work { height:auto; } body:not(.active) .visits { overflow:visible; } }
-  @media (max-width:520px) { .dock .btn { padding:0 14px; } }
+  @media (max-width:520px) {
+    .dock .btn { padding:0 14px; }
+    .bar { gap:8px; padding:0 12px; } .bar button { padding:5px 9px; font-size:13px; } .mark { font-size:18px; }
+  }
 </style>
 </head>
 <body>
@@ -220,8 +268,11 @@ const STOP = new Set("which what who whom patients patient visits visit with hav
 
 let session = null, turns = [], selected = -1, busy = false;
 let view = "browse", health = null, convId = null;
-const browse = {items: [], total: null, loading: null, error: ""};  // loading: the in-flight request, if any
-const PAGE_SIZE = 50;
+// The browse list loads every visit at once (about 100-220), so sorting and quick filters run in the browser.
+const browse = {items: [], total: null, loading: null, error: "", sort: {key: "date", dir: -1}, filters: new Set(),
+                open: null, scroll: 0};
+const PAGE_SIZE = 500;
+let lastView = "browse";
 
 // ---- start: every visit, newest first; the search box is docked at the bottom ----------------------------
 
@@ -243,38 +294,128 @@ function loadMore() {
   if (browse.loading) return browse.loading;
   if (browse.total != null && browse.items.length >= browse.total) return Promise.resolve();
   browse.error = "";
-  browse.loading = fetchPage().finally(() => { browse.loading = null; if (view === "browse") render(); });
+  browse.loading = fetchAll().finally(() => { browse.loading = null; if (view === "browse") render(); });
   if (view === "browse") render();
   return browse.loading;
 }
 
-async function fetchPage() {
+async function fetchAll() {
   try {
-    const params = new URLSearchParams({offset: browse.items.length, limit: PAGE_SIZE});
-    if (session) params.set("session_id", session);
-    const r = await fetch("/visits?" + params);
-    const d = await r.json();
-    if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : r.statusText);
-    session = d.session_id;  // the browse session carries on into the conversation, so listed visits open
-    browse.total = d.total;
-    browse.items.push(...d.results);
+    do {
+      const params = new URLSearchParams({offset: browse.items.length, limit: PAGE_SIZE});
+      if (session) params.set("session_id", session);
+      const r = await fetch("/visits?" + params);
+      const d = await r.json();
+      if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : r.statusText);
+      session = d.session_id;  // the browse session carries on into the conversation, so listed visits open
+      browse.total = d.total;
+      browse.items.push(...d.results);
+      if (!d.results.length) break;
+    } while (browse.items.length < browse.total);
   } catch (err) { browse.error = err.message || "could not load visits"; }
 }
 
-// load the next page when the end of the list scrolls into view
-const sentinel = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) loadMore(); });
+// ---- formatting for the browse table ----
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const ymd = iso => /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
+function fmtDate(iso) { const m = ymd(iso); return m ? MONTHS[+m[2] - 1].slice(0, 3) + " " + (+m[3]) + ", " + m[1] : (iso || "–"); }
+function monthOf(iso) { const m = ymd(iso); return m ? MONTHS[+m[2] - 1] + " " + m[1] : "Date unknown"; }
+function who(v) { return (v.sex === "F" || v.sex === "M" ? v.sex : "?") + " · " + (v.age == null ? "?" : v.age); }
+function titleCase(t) { return t.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()); }
+// "AMLODIPINE BESYLATE 10 MG PO TABS" -> "Amlodipine Besylate": the words before the first dose or bracket
+function drugNames(v) {
+  const out = [];
+  String(v.medications || "").split(/;\s*/).filter(Boolean).forEach(d => {
+    const name = titleCase(d.split(/\s+(?=[\d(])/)[0].replace(/[,.\s]+$/, ""));
+    if (name && !out.includes(name)) out.push(name);
+  });
+  return out;
+}
+// transcript labels without exact repeats; the source spelling is kept
+function talkLabels(v) {
+  const seen = new Set(), out = [];
+  [v.affect, v.proficiency].join(";").split(/;\s*/).map(x => x.trim()).filter(x => x && !/^n\/?a$/i.test(x)).forEach(x => {
+    if (!seen.has(x.toLowerCase())) { seen.add(x.toLowerCase()); out.push(x); }
+  });
+  return out;
+}
+function conditions(v) {
+  if (Array.isArray(v.conditions)) return v.conditions;
+  return String(v.diagnosis || "").split(/;\s*/).filter(Boolean).map(n => [n, ""]);
+}
+function pairHtml([name, code]) { return esc(name || "Unnamed") + (code ? ` <span class="code">${esc(code)}</span>` : ""); }
+
+// ---- quick filters: OR within a group, AND across groups ----
+function filterGroups() {
+  const years = [...new Set(browse.items.map(v => (ymd(v.visit_date) || [])[1]).filter(Boolean))].sort().reverse();
+  return [
+    [["F", "Women", v => v.sex === "F"], ["M", "Men", v => v.sex === "M"]],
+    [["a0", "Under 50", v => v.age != null && v.age < 50], ["a50", "50–69", v => v.age != null && v.age >= 50 && v.age < 70],
+     ["a70", "70+", v => v.age != null && v.age >= 70]],
+    [["t", "Has transcript", v => v.has_transcript]],
+    [["n", "Has note", v => v.has_note]],
+    years.map(y => ["y" + y, y, v => String(v.visit_date || "").startsWith(y)]),
+  ].filter(g => g.length);
+}
+
+function visibleVisits(groups) {
+  const on = browse.filters;
+  let list = browse.items.filter(v => groups.every(g => {
+    const active = g.filter(([key]) => on.has(key));
+    return !active.length || active.some(([, , test]) => test(v));
+  }));
+  const {key, dir} = browse.sort;
+  const val = v => key === "patient" ? (v.age == null ? (dir > 0 ? 999 : -1) : v.age) : String(v.visit_date || "") + v.doc_id.padStart(8, "0");
+  return list.sort((a, b) => (val(a) < val(b) ? -1 : val(a) > val(b) ? 1 : 0) * dir);
+}
+
+function rowHtml(v) {
+  const pairs = conditions(v), open = browse.open === v.doc_id, meds = drugNames(v);
+  const dx = pairs.length
+    ? '<span class="names">' + pairs.slice(0, 2).map(pairHtml).join(" · ") + "</span>" + (pairs.length > 2 ? `<span class="more">+${esc(pairs.length - 2)}</span>` : "")
+    : `<span class="names muted">${esc(v.has_transcript && !v.has_note ? "Transcript only" : "No diagnoses recorded")}</span>`;
+  const src = (v.has_note ? '<span class="src">Note</span>' : "") + (v.has_transcript ? '<span class="src t">Transcript</span>' : "");
+  let html = `<button type="button" class="vt-row vt-cols" data-row="${esc(v.doc_id)}" aria-expanded="${esc(open)}">` +
+    `<span class="c-date">${esc(fmtDate(v.visit_date))}</span><span class="c-who">${esc(who(v))}</span>` +
+    `<span class="c-dx">` + dx + "</span>" +
+    `<span class="c-meds num">${esc(meds.length || "–")}</span><span class="c-src">` + src + "</span>" +
+    `<span class="c-id">${esc(v.doc_id)}</span></button>`;
+  if (open) {
+    const labels = talkLabels(v);
+    html += '<div class="vt-detail"><dl class="fields">' +
+      "<dt>Diagnoses</dt><dd>" + (pairs.length ? '<ul class="dxlist">' + pairs.map(x => "<li>" + pairHtml(x) + "</li>").join("") + "</ul>" : "–") + "</dd>" +
+      `<dt>Medications</dt><dd>${esc(meds.length ? meds.join(" · ") : "–")}</dd>` +
+      (labels.length ? '<dt>Transcript</dt><dd class="chiplist">' + labels.map(l => `<span>${esc(l)}</span>`).join("") + "</dd>" : "") +
+      `</dl><div class="vt-actions"><button type="button" class="btn" data-open="${esc(v.doc_id)}">Open full visit ›</button></div></div>`;
+  }
+  return html;
+}
 
 function browseHtml() {
-  const n = browse.items.length, total = browse.total;
   // only a problem with the service is worth a line under the heading
   const st = health && health.bad ? `<div class="status bad">${esc(health.text)}</div>` : "";
-  const head = '<div class="browse-head"><h1>All visits</h1>' + st + (total == null && !browse.error ? '<p>Loading…</p>' : "") + "</div>";
-  const cards = browse.items.map(v => cardHtml(v, null, [])).join("");
-  const more = total != null && n < total;
-  return head + cards +
-    (browse.error ? `<div class="callout">Could not load visits: ${esc(browse.error)}</div>` : "") +
-    (more ? `<button type="button" class="ghost loadmore" id="loadmore">${esc(browse.loading ? "Loading…" : "Load more (" + (total - n) + " left)")}</button>` : "") +
-    (total != null && !more && n ? `<p class="muted small" style="text-align:center">End of the list: all ${esc(n)} visits shown.</p>` : "");
+  const head = '<div class="browse-head"><h1>All visits</h1>' + st + "</div>";
+  if (browse.error) return head + `<div class="callout">Could not load visits: ${esc(browse.error)}</div>`;
+  if (browse.total == null) return head + '<p class="muted">Loading…</p>';
+  const groups = filterGroups(), list = visibleVisits(groups), on = browse.filters;
+  const bar = '<div class="fbar" role="group" aria-label="Quick filters">' +
+    groups.map(g => g.map(([key, label]) =>
+      `<button type="button" class="fchip" data-fchip="${esc(key)}" aria-pressed="${esc(on.has(key))}">${esc(label)}</button>`).join("")).join('<span class="fsep"></span>') +
+    (on.size ? `<span class="fcount">${esc(list.length)} of ${esc(browse.items.length)} visits<button type="button" data-fclear="1">Clear</button></span>` : "") +
+    "</div>";
+  const {key, dir} = browse.sort;
+  const arrow = k => k === key ? (dir > 0 ? " ▴" : " ▾") : "";
+  const sortAttr = k => k === key ? (dir > 0 ? "ascending" : "descending") : "none";
+  const th = '<div class="vt-head vt-cols" role="row">' +
+    `<button type="button" data-sort="date" aria-sort="${esc(sortAttr("date"))}" class="${esc(key === "date" ? "on" : "")}">Date${esc(arrow("date"))}</button>` +
+    `<button type="button" data-sort="patient" aria-sort="${esc(sortAttr("patient"))}" class="${esc(key === "patient" ? "on" : "")}">Patient${esc(arrow("patient"))}</button>` +
+    '<span>Diagnoses</span><span class="num">Meds</span><span class="c-src">Source</span><span class="c-id">ID</span></div>';
+  let rows = "", month = null;
+  list.forEach(v => {
+    if (key === "date" && monthOf(v.visit_date) !== month) { month = monthOf(v.visit_date); rows += `<div class="vt-month">${esc(month)}</div>`; }
+    rows += rowHtml(v);
+  });
+  return head + bar + '<div class="vt">' + th + (rows || '<div class="vt-empty">No visits match these filters.</div>') + "</div>";
 }
 
 function render() {
@@ -283,12 +424,11 @@ function render() {
       `<button type="button" data-view="results" aria-pressed="${esc(view === "results")}"` + (selected < 0 ? " disabled" : "") + ">Search results</button>" +
       `<button type="button" data-view="browse" aria-pressed="${esc(view === "browse")}">All visits${esc(browse.total != null ? " (" + browse.total + ")" : "")}</button></div>`
     : "";
+  if (lastView === "browse") browse.scroll = $("visits").scrollTop;  // come back to the same place in the list
   const body = view === "results" && selected >= 0 ? resultsHtml(selected) : browseHtml();
-  const keep = view === "browse" ? $("visits").scrollTop : 0;
   $("visits").innerHTML = '<div class="wrap">' + seg + body + "</div>";
-  $("visits").scrollTop = keep;
-  sentinel.disconnect();
-  if (view === "browse" && $("loadmore")) sentinel.observe($("loadmore"));
+  $("visits").scrollTop = view === "browse" ? browse.scroll : 0;
+  lastView = view;
 }
 
 $("f").addEventListener("submit", e => { e.preventDefault(); send($("q").value); });
@@ -296,7 +436,7 @@ $("f").addEventListener("submit", e => { e.preventDefault(); send($("q").value);
 function resetAll() {
   if (session) fetch("/chat/" + encodeURIComponent(session), {method: "DELETE"});
   session = null; turns = []; selected = -1; view = "browse"; convId = null;
-  browse.items = []; browse.total = null;
+  browse.items = []; browse.total = null; browse.open = null; browse.scroll = 0;
   $("log").innerHTML = "";
   $("dock-slot").appendChild($("f"));
   document.body.classList.remove("active");
@@ -424,25 +564,23 @@ function codes(s, max) {
 }
 
 function cardHtml(v, k, words) {
-  const listed = k == null;  // browse list: structured fields only
   const ctx = Object.entries(v.context || {}).filter(([, n]) => n);
-  const badges = listed ? "" : ctx.length
+  const badges = ctx.length
     ? ctx.map(([m, n]) => `<span class="badge ${esc(m)}">${esc(MENTIONS[m] || m)} ×${esc(n)}</span>`).join("")
     : '<span class="badge none">Concept not mentioned directly</span>';
   const talk = v.has_transcript ? '<span class="badge talk">Transcript</span>' : "";
   const meds = String(v.medications || "").split(/;\s*/).filter(Boolean);
-  return `<article class="card${esc(listed ? " compact" : "")}" data-visit="${esc(v.doc_id)}"><div class="head">` +
-    (listed ? "" : `<span class="rank">${esc(k + 1)}</span>`) +
+  return `<article class="card" data-visit="${esc(v.doc_id)}"><div class="head"><span class="rank">${esc(k + 1)}</span>` +
     `<span class="id">${esc(v.doc_id)}</span><span class="who">${esc(v.visit_date)} · ${esc(v.sex === "F" ? "Female" : v.sex === "M" ? "Male" : v.sex)} · ${esc(v.age == null ? "age unknown" : "age " + v.age)}</span>` +
     `<span class="spacer"></span><button type="button" class="ghost" data-open="${esc(v.doc_id)}">Full visit ›</button></div>` +
-    (badges || talk ? '<div class="badges">' + badges + talk + "</div>" : "") +
+    '<div class="badges">' + badges + talk + "</div>" +
     '<dl class="fields">' +
     `<dt>Diagnoses</dt><dd>${esc(v.diagnosis || "–")}</dd>` +
     (v.icd_code ? "<dt>ICD-10</dt><dd>" + codes(v.icd_code, 6) + "</dd>" : "") +
     (meds.length ? `<dt>Medications</dt><dd>${esc(meds.slice(0, 3).join("; "))}${esc(meds.length > 3 ? " +" + (meds.length - 3) + " more" : "")}</dd>` : "") +
     (v.affect || v.proficiency ? `<dt>Transcript labels</dt><dd>${esc([v.affect, v.proficiency].filter(Boolean).join("; "))}</dd>` : "") +
     "</dl>" +
-    (listed ? "" : '<div class="snippet">' + highlight(String(v.snippet || "").slice(0, 300), words) + "…</div>") + "</article>";
+    '<div class="snippet">' + highlight(String(v.snippet || "").slice(0, 300), words) + "…</div></article>";
 }
 
 function select(i) {
@@ -450,7 +588,6 @@ function select(i) {
   selected = i; view = "results";
   turns.forEach(x => x.el.classList.toggle("sel", x === turns[i]));
   render();
-  $("visits").scrollTop = 0;
 }
 
 function resultsHtml(i) {
@@ -476,8 +613,23 @@ function resultsHtml(i) {
 }
 
 $("visits").addEventListener("click", e => {
-  const w = e.target.closest("[data-view]"); if (w && !w.disabled) { view = w.dataset.view; render(); if (view === "results") $("visits").scrollTop = 0; return; }
-  if (e.target.closest("#loadmore")) { loadMore(); return; }
+  const w = e.target.closest("[data-view]"); if (w && !w.disabled) { view = w.dataset.view; render(); return; }
+  const row = e.target.closest("[data-row]");
+  if (row) {
+    const id = row.dataset.row;
+    browse.open = browse.open === id ? null : id; render();
+    const again = document.querySelector('[data-row="' + CSS.escape(id) + '"]'); if (again) again.focus({preventScroll: true});
+    return;
+  }
+  const fc = e.target.closest("[data-fchip]");
+  if (fc) { const k = fc.dataset.fchip; browse.filters.has(k) ? browse.filters.delete(k) : browse.filters.add(k); render(); return; }
+  if (e.target.closest("[data-fclear]")) { browse.filters.clear(); render(); return; }
+  const so = e.target.closest("[data-sort]");
+  if (so) {
+    const k = so.dataset.sort;
+    browse.sort = browse.sort.key === k ? {key: k, dir: -browse.sort.dir} : {key: k, dir: k === "date" ? -1 : 1};
+    render(); return;
+  }
   const u = e.target.closest("[data-undo]"); if (u) { send(u.dataset.undo); return; }
   const s = e.target.closest("[data-send]"); if (s) { send(s.dataset.send); return; }
   const o = e.target.closest("[data-open]"); if (o) { openVisit(o.dataset.open); return; }

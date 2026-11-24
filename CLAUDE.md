@@ -132,7 +132,8 @@ Read this first. It records everything decided so far, so a new session can cont
 **Service details** (`app/service.py`):
 - Endpoints: `/chat`, `/search`, `/answer`, `/visits` (browse list, structured fields only; listed visits count as
   shown, so Full visit opens them), `/visit/{id}`, `/health`.
-- Page (`ui` branch): all visits first with the search box docked at the bottom; after a question, chat left and
+- Page (`ui` branch): all visits first (a table: date, patient, diagnosis + ICD pairs, meds count, source; month
+  headers, sort by date or age, quick filters in the browser, rows expand) with the search box docked at the bottom; after a question, chat left and
   results right with a Search results / All visits switch; filter chips send "any sex" / "all ages" / "any year"
   (`CLEAR_CUES` in `core/agent.py`); History saves questions and cited visit IDs only, in the browser's localStorage.
 - TrustedHost allows only localhost and 127.0.0.1.

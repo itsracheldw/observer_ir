@@ -124,8 +124,9 @@ def browse_summary(v):
     """One visit for the browse list: the structured fields only (no note text), redacted like search results."""
     return {"doc_id": v["doc_id"], "visit_date": v["visit_date"], "sex": v["sex"], "age": v["age"],
             "diagnosis": generate.redact(v["diagnosis"])[:200], "icd_code": generate.redact(v.get("icd_code", ""))[:120],
-            "medications": generate.redact(v.get("medications", ""))[:200], "has_transcript": bool(v.get("has_transcript")),
-            "affect": v.get("affect", ""), "proficiency": v.get("proficiency", "")}
+            "medications": generate.redact(v.get("medications", "")), "has_transcript": bool(v.get("has_transcript")),
+            "has_note": bool(v.get("has_note")), "affect": v.get("affect", ""), "proficiency": v.get("proficiency", ""),
+            "conditions": [[generate.redact(name), code] for name, code in v.get("conditions", [])]}
 
 
 def visit_summary(r):
@@ -198,7 +199,7 @@ def forget(session_id: str):
 
 
 @app.get("/visits")
-def browse(offset: int = Param(0, ge=0), limit: int = Param(50, ge=1, le=100),
+def browse(offset: int = Param(0, ge=0), limit: int = Param(50, ge=1, le=500),
            session_id: str | None = Param(None, pattern="^[0-9a-f]{32}$")):
     """Every searchable visit, newest first, one page at a time, so a researcher can scroll before searching. The
     listed visits count as shown in this conversation, so "Full visit" opens them like search results. The session
