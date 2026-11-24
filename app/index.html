@@ -266,9 +266,9 @@ const sentinel = new IntersectionObserver(entries => { if (entries.some(e => e.i
 
 function browseHtml() {
   const n = browse.items.length, total = browse.total;
-  const st = health ? `<div class="status${esc(health.bad ? " bad" : "")}">${esc(health.text)}</div>` : '<div class="status">Checking the service…</div>';
-  const head = '<div class="browse-head"><h1>All visits</h1>' +
-    `<p>${esc(total == null ? "Loading…" : total + " visits, newest first. Scroll to browse, or search below for something specific.")}</p>` + st + "</div>";
+  // only a problem with the service is worth a line under the heading
+  const st = health && health.bad ? `<div class="status bad">${esc(health.text)}</div>` : "";
+  const head = '<div class="browse-head"><h1>All visits</h1>' + st + (total == null && !browse.error ? '<p>Loading…</p>' : "") + "</div>";
   const cards = browse.items.map(v => cardHtml(v, null, [])).join("");
   const more = total != null && n < total;
   return head + cards +
