@@ -135,7 +135,9 @@ Read this first. It records everything decided so far, so a new session can cont
 - Page (`ui` branch): all visits first (a table: date, patient, diagnosis + ICD pairs, meds count, source; month
   headers, sort by date or age, quick filters in the browser, rows expand) with the search box docked at the bottom; after a question, chat left and
   results right with a Search results / All visits switch; filter chips send "any sex" / "all ages" / "any year"
-  (`CLEAR_CUES` in `core/agent.py`); History saves questions and cited visit IDs only, in the browser's localStorage.
+  (`CLEAR_CUES` in `core/agent.py`); History saves questions and cited visit IDs only, in the browser's localStorage
+  (rename in place). Cohorts: named sets of visit IDs (localStorage, IDs only), saved from search results (all
+  matching or ticked visits), created empty, edited by ID, from an All visits row, or with × in the cohort view.
 - TrustedHost allows only localhost and 127.0.0.1.
 - The API docs pages are off.
 - `/chat` never returns a bare 500: on any agent error it prints the traceback in the uvicorn window, answers with the

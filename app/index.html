@@ -189,8 +189,8 @@
 
   /* saved conversations (left panel) */
   .drawer.left { left:0; right:auto; width:min(380px, 100%); box-shadow:8px 0 30px rgba(0,0,0,.2); }
-  body.hist-open #hist { display:flex; }
-  body.hist-open .scrim { display:block; }
+  body.hist-open #hist, body.coh-open #coh { display:flex; }
+  body.hist-open .scrim, body.coh-open .scrim { display:block; }
   .saved { list-style:none; margin:0; padding:0; }
   .saved li { border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:8px; }
   .saved li.current { border-color:var(--btn); }
@@ -201,6 +201,27 @@
   .rename { display:flex; gap:6px; }
   .rename input { flex:1; min-width:0; padding:5px 8px; border:1px solid var(--btn); border-radius:6px; background:var(--card); font-size:14px; }
   .btn.small { padding:5px 12px; font-size:13px; }
+  label.pick { font-size:13px; color:var(--muted); display:inline-flex; align-items:center; gap:4px; cursor:pointer; }
+  label.pick input { width:16px; height:16px; accent-color:var(--btn); }
+  .savebox { background:var(--card); border:1px solid var(--btn); border-radius:10px; padding:12px 16px; margin-top:10px; }
+  .savebox .flabel { margin-top:8px; } .savebox .flabel:first-child { margin-top:0; }
+  .savebox .opts { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-top:4px; font-size:14px; }
+  .savebox select, .savebox input[name="name"] { padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); font-size:14px; }
+  .savebox input[name="name"] { flex:1; min-width:200px; } .savebox input:disabled { opacity:.5; }
+  .savebox .opts:last-child { margin-top:12px; }
+  .saved-note { background:var(--ok-bg); color:var(--ok); border-radius:8px; padding:8px 12px; margin-top:10px; font-size:14px; }
+  .saved-note .ghost { margin-left:6px; }
+  .vt-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .addto { display:inline-flex; gap:6px; align-items:center; }
+  .addto select, .addids input { padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); font-size:14px; }
+  .addids { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0 4px; }
+  .addids input { flex:0 1 320px; min-width:180px; }
+  .vt-line { display:grid; grid-template-columns:minmax(0, 1fr) 44px; border-bottom:1px solid var(--line); }
+  .vt-line .vt-row { border-bottom:0; }
+  .rm { border:0; background:var(--card); color:var(--muted); font-size:18px; line-height:1; }
+  .rm:hover { color:var(--neg); background:var(--neg-bg); }
+  .vt.editing .vt-head { padding-right:60px; }
+  .newcohort { margin-bottom:14px; }
   .hist-note { font-size:12px; color:var(--muted); margin:0 0 12px; }
 
   @media (max-width:900px) {
@@ -223,6 +244,7 @@
   <div class="mark"><img src="/observer-logo.png" alt="Observer" width="181" height="40"><small>visit search</small></div>
   <div class="spacer"></div>
   <span class="pill remote" id="where" hidden></span>
+  <button type="button" id="coh-btn">Cohorts</button>
   <button type="button" id="hist-btn">History</button>
   <button type="button" id="reset">New conversation</button>
 </div>
@@ -245,6 +267,16 @@
 </div></div>
 
 <div class="scrim" id="scrim"></div>
+<aside class="drawer left" id="coh" aria-label="Cohorts" role="dialog" aria-modal="true">
+  <header><h2>Cohorts</h2><span class="spacer"></span><button class="ghost" type="button" id="c-close">Close</button></header>
+  <div class="pane">
+    <p class="hist-note">Save visits from search results with "Save to cohort". Cohorts keep visit IDs only, in this
+      browser on this computer.</p>
+    <form class="rename newcohort" id="c-new"><input name="name" maxlength="120" placeholder="New cohort name" aria-label="New cohort name" required>
+      <button type="submit" class="btn small">Create</button></form>
+    <ul class="saved" id="cohorts"></ul>
+  </div>
+</aside>
 <aside class="drawer left" id="hist" aria-label="Saved conversations" role="dialog" aria-modal="true">
   <header><h2>History</h2><span class="spacer"></span><button class="ghost" type="button" id="h-close">Close</button></header>
   <div class="pane">
@@ -275,6 +307,8 @@ const browse = {items: [], total: null, loading: null, error: "", sort: {key: "d
                 open: null, scroll: 0};
 const PAGE_SIZE = 500;
 let lastView = "browse";
+// Cohorts: named sets of visit IDs saved from search results (IDs only, in this browser's localStorage)
+const cohortUI = {current: null, pick: new Set(), box: false, flash: null, renaming: null, note: null};
 
 // ---- start: every visit, newest first; the search box is docked at the bottom ----------------------------
 
@@ -360,9 +394,9 @@ function filterGroups() {
   ].filter(g => g.chips.length);
 }
 
-function visibleVisits(groups) {
+function visibleVisits(groups, items = browse.items) {
   const on = browse.filters;
-  let list = browse.items.filter(v => groups.every(g => {
+  let list = items.filter(v => groups.every(g => {
     const active = g.chips.filter(([key]) => on.has(key));
     return !active.length || (g.all ? active.every(([, , test]) => test(v)) : active.some(([, , test]) => test(v)));
   }));
@@ -371,42 +405,55 @@ function visibleVisits(groups) {
   return list.sort((a, b) => (val(a) < val(b) ? -1 : val(a) > val(b) ? 1 : 0) * dir);
 }
 
-function rowHtml(v) {
+function rowHtml(v, cohortId) {
   const pairs = conditions(v), open = browse.open === v.doc_id, meds = drugNames(v);
   const dx = pairs.length
     ? '<span class="names">' + pairs.slice(0, 2).map(pairHtml).join(" · ") + "</span>" + (pairs.length > 2 ? `<span class="more">+${esc(pairs.length - 2)}</span>` : "")
     : `<span class="names muted">${esc(v.has_transcript && !v.has_note ? "Transcript only" : "No diagnoses recorded")}</span>`;
   const src = (v.has_note ? '<span class="src">Note</span>' : "") + (v.has_transcript ? '<span class="src t">Transcript</span>' : "");
-  let html = `<button type="button" class="vt-row vt-cols" data-row="${esc(v.doc_id)}" aria-expanded="${esc(open)}">` +
+  let row = `<button type="button" class="vt-row vt-cols" data-row="${esc(v.doc_id)}" aria-expanded="${esc(open)}">` +
     `<span class="c-date">${esc(fmtDate(v.visit_date))}</span><span class="c-who">${esc(who(v))}</span>` +
     `<span class="c-dx">` + dx + "</span>" +
     `<span class="c-meds num">${esc(meds.length || "–")}</span><span class="c-src">` + src + "</span>" +
     `<span class="c-id">${esc(v.doc_id)}</span></button>`;
-  if (open) {
-    const labels = talkLabels(v);
-    html += '<div class="vt-detail"><dl class="fields">' +
-      "<dt>Diagnoses</dt><dd>" + (pairs.length ? '<ul class="dxlist">' + pairs.map(x => "<li>" + pairHtml(x) + "</li>").join("") + "</ul>" : "–") + "</dd>" +
-      `<dt>Medications</dt><dd>${esc(meds.length ? meds.join(" · ") : "–")}</dd>` +
-      (labels.length ? '<dt>Transcript</dt><dd class="chiplist">' + labels.map(l => `<span>${esc(l)}</span>`).join("") + "</dd>" : "") +
-      `</dl><div class="vt-actions"><button type="button" class="btn" data-open="${esc(v.doc_id)}">Open full visit ›</button></div></div>`;
-  }
-  return html;
+  if (cohortId) row = '<div class="vt-line">' + row +  // in a cohort, each row has its own remove button
+    `<button type="button" class="rm" data-uncohort="${esc(v.doc_id)}" aria-label="Remove ${esc(v.doc_id)} from this cohort" title="Remove from cohort">×</button></div>`;
+  if (!open) return row;
+  const labels = talkLabels(v);
+  return row + '<div class="vt-detail"><dl class="fields">' +
+    "<dt>Diagnoses</dt><dd>" + (pairs.length ? '<ul class="dxlist">' + pairs.map(x => "<li>" + pairHtml(x) + "</li>").join("") + "</ul>" : "–") + "</dd>" +
+    `<dt>Medications</dt><dd>${esc(meds.length ? meds.join(" · ") : "–")}</dd>` +
+    (labels.length ? '<dt>Transcript</dt><dd class="chiplist">' + labels.map(l => `<span>${esc(l)}</span>`).join("") + "</dd>" : "") +
+    `</dl><div class="vt-actions"><button type="button" class="btn" data-open="${esc(v.doc_id)}">Open full visit ›</button>` +
+    (cohortId ? `<button type="button" class="ghost del" data-uncohort="${esc(v.doc_id)}">Remove from cohort</button>` : addToHtml(v)) + "</div></div>";
 }
 
-function browseHtml() {
-  // only a problem with the service is worth a line under the heading
-  const st = health && health.bad ? `<div class="status bad">${esc(health.text)}</div>` : "";
-  const head = '<div class="browse-head"><h1>All visits</h1>' + st + "</div>";
-  if (browse.error) return head + `<div class="callout">Could not load visits: ${esc(browse.error)}</div>`;
-  if (browse.total == null) return head + '<p class="muted">Loading…</p>';
-  const groups = filterGroups(), list = visibleVisits(groups), on = browse.filters;
-  const bar = '<div class="fbar">' +
+function filterBarHtml(groups, shown, of) {
+  const on = browse.filters;
+  return '<div class="fbar">' +
     groups.map(g => `<div class="fgroup" role="group" aria-label="${esc(g.label)}"><div class="flabel">${esc(g.label)}</div><div class="fchips">` +
       g.chips.map(([key, label]) =>
         `<button type="button" class="fchip" data-fchip="${esc(key)}" aria-pressed="${esc(on.has(key))}">${esc(label)}</button>`).join("") +
       "</div></div>").join("") +
-    (on.size ? `<span class="fcount">${esc(list.length)} of ${esc(browse.items.length)} visits<button type="button" data-fclear="1">Clear</button></span>` : "") +
+    (on.size ? `<span class="fcount">${esc(shown)} of ${esc(of)} visits<button type="button" data-fclear="1">Clear</button></span>` : "") +
     "</div>";
+}
+
+// "Add to cohort" in an expanded All visits row, and which cohorts the visit is already in
+function addToHtml(v) {
+  const cs = loadCohorts();
+  if (!cs.length) return '<span class="muted small">To group visits, create a cohort under Cohorts.</span>';
+  const inside = cs.filter(c => c.ids.includes(v.doc_id));
+  const options = cs.filter(c => !c.ids.includes(v.doc_id));
+  return (options.length
+      ? `<form class="addto" data-addto="${esc(v.doc_id)}"><select name="cohort" aria-label="Cohort">` +
+        options.map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.ids.length)})</option>`).join("") +
+        '</select><button type="submit" class="ghost">Add to cohort</button></form>'
+      : "") +
+    (inside.length ? `<span class="muted small">In: ${esc(inside.map(c => c.name).join(", "))}</span>` : "");
+}
+
+function tableHtml(list, cohortId, emptyText) {
   const {key, dir} = browse.sort;
   const arrow = k => k === key ? (dir > 0 ? " ▴" : " ▾") : "";
   const sortAttr = k => k === key ? (dir > 0 ? "ascending" : "descending") : "none";
@@ -417,21 +464,61 @@ function browseHtml() {
   let rows = "", month = null;
   list.forEach(v => {
     if (key === "date" && monthOf(v.visit_date) !== month) { month = monthOf(v.visit_date); rows += `<div class="vt-month">${esc(month)}</div>`; }
-    rows += rowHtml(v);
+    rows += rowHtml(v, cohortId);
   });
-  return head + bar + '<div class="vt">' + th + (rows || '<div class="vt-empty">No visits match these filters.</div>') + "</div>";
+  return `<div class="vt${esc(cohortId ? " editing" : "")}">` + th + (rows || `<div class="vt-empty">${esc(emptyText)}</div>`) + "</div>";
 }
 
-function render() {
+function browseHtml() {
+  // only a problem with the service is worth a line under the heading
+  const st = health && health.bad ? `<div class="status bad">${esc(health.text)}</div>` : "";
+  const head = '<div class="browse-head"><h1>All visits</h1>' + st + "</div>";
+  if (browse.error) return head + `<div class="callout">Could not load visits: ${esc(browse.error)}</div>`;
+  if (browse.total == null) return head + '<p class="muted">Loading…</p>';
+  const groups = filterGroups(), list = visibleVisits(groups);
+  return head + filterBarHtml(groups, list.length, browse.items.length) + tableHtml(list, null, "No visits match these filters.");
+}
+
+// one line about who is in a set of visits
+function summaryLine(list) {
+  const f = list.filter(v => v.sex === "F").length, m = list.filter(v => v.sex === "M").length;
+  const ages = list.map(v => v.age).filter(a => a != null).sort((a, b) => a - b);
+  return f + " female, " + m + " male" + (ages.length ? " · ages " + ages[0] + "–" + ages[ages.length - 1] : "") +
+    " · " + list.filter(v => v.has_transcript).length + " with a transcript";
+}
+
+function cohortHtml() {
+  const c = loadCohorts().find(x => x.id === cohortUI.current);
+  if (!c) return '<div class="browse-head"><h1>Cohort</h1></div><p class="muted">This cohort was deleted.</p>' +
+    '<button type="button" class="ghost" data-view="browse">Back to all visits</button>';
+  if (browse.total == null) return `<div class="browse-head"><div class="flabel">Cohort</div><h1>${esc(c.name)}</h1></div><p class="muted">Loading…</p>`;
+  const byId = new Map(browse.items.map(v => [v.doc_id, v]));
+  const members = c.ids.map(id => byId.get(id)).filter(Boolean), missing = c.ids.length - members.length;
+  const groups = filterGroups(), list = visibleVisits(groups, members);
+  return `<div class="browse-head"><div class="flabel">Cohort</div><h1>${esc(c.name)}</h1></div>` +
+    '<div class="cohort">' + `<div class="big">${esc(members.length)} visit${esc(members.length === 1 ? "" : "s")}</div>` +
+    `<div class="split">${esc(summaryLine(members))}${esc(c.queries && c.queries.length ? " · from “" + c.queries.join("”, “") + "”" : "")}</div></div>` +
+    (missing ? `<div class="older">${esc(missing)} visit${esc(missing === 1 ? " is" : "s are")} not in the current data and ${esc(missing === 1 ? "is" : "are")} left out.</div>` : "") +
+    '<div class="tools"><button type="button" class="ghost" data-view="browse">‹ All visits</button><span class="spacer"></span>' +
+    `<button type="button" class="ghost" data-cohort-export="${esc(c.id)}" title="Visit IDs only, no record text">Export visit IDs</button></div>` +
+    `<form class="addids" data-addids="${esc(c.id)}"><input name="ids" placeholder="Add visits by ID, e.g. V12, V40" aria-label="Visit IDs to add" autocomplete="off">` +
+    '<button type="submit" class="ghost">Add</button><span class="muted small">or expand a row in All visits and use Add to cohort. × removes a visit.</span></form>' +
+    (cohortUI.note ? `<div class="saved-note">${esc(cohortUI.note)}</div>` : "") +
+    filterBarHtml(groups, list.length, members.length) + tableHtml(list, c.id, members.length ? "No visits in this cohort match these filters." : "This cohort is empty.");
+}
+
+function render(top = false) {
   const seg = document.body.classList.contains("active")
     ? '<div class="seg" role="group" aria-label="Show">' +
       `<button type="button" data-view="results" aria-pressed="${esc(view === "results")}"` + (selected < 0 ? " disabled" : "") + ">Search results</button>" +
-      `<button type="button" data-view="browse" aria-pressed="${esc(view === "browse")}">All visits${esc(browse.total != null ? " (" + browse.total + ")" : "")}</button></div>`
+      `<button type="button" data-view="browse" aria-pressed="${esc(view === "browse")}">All visits${esc(browse.total != null ? " (" + browse.total + ")" : "")}</button>` +
+      (view === "cohort" ? '<button type="button" aria-pressed="true">Cohort</button>' : "") + "</div>"
     : "";
-  if (lastView === "browse") browse.scroll = $("visits").scrollTop;  // come back to the same place in the list
-  const body = view === "results" && selected >= 0 ? resultsHtml(selected) : browseHtml();
+  const scroll = $("visits").scrollTop;
+  if (lastView === "browse") browse.scroll = scroll;  // come back to the same place in the list
+  const body = view === "results" && selected >= 0 ? resultsHtml(selected) : view === "cohort" ? cohortHtml() : browseHtml();
   $("visits").innerHTML = '<div class="wrap">' + seg + body + "</div>";
-  $("visits").scrollTop = view === "browse" ? browse.scroll : 0;
+  $("visits").scrollTop = view === "browse" ? browse.scroll : (!top && lastView === view ? scroll : 0);
   lastView = view;
 }
 
@@ -440,6 +527,7 @@ $("f").addEventListener("submit", e => { e.preventDefault(); send($("q").value);
 function resetAll() {
   if (session) fetch("/chat/" + encodeURIComponent(session), {method: "DELETE"});
   session = null; turns = []; selected = -1; view = "browse"; convId = null;
+  cohortUI.pick.clear(); cohortUI.box = false; cohortUI.flash = null;
   browse.items = []; browse.total = null; browse.open = null; browse.scroll = 0;
   $("log").innerHTML = "";
   $("dock-slot").appendChild($("f"));
@@ -576,13 +664,14 @@ function cardHtml(v, k, words) {
   const meds = String(v.medications || "").split(/;\s*/).filter(Boolean);
   return `<article class="card" data-visit="${esc(v.doc_id)}"><div class="head"><span class="rank">${esc(k + 1)}</span>` +
     `<span class="id">${esc(v.doc_id)}</span><span class="who">${esc(v.visit_date)} · ${esc(v.sex === "F" ? "Female" : v.sex === "M" ? "Male" : v.sex)} · ${esc(v.age == null ? "age unknown" : "age " + v.age)}</span>` +
-    `<span class="spacer"></span><button type="button" class="ghost" data-open="${esc(v.doc_id)}">Full visit ›</button></div>` +
+    `<span class="spacer"></span><label class="pick"><input type="checkbox" data-pick="${esc(v.doc_id)}"` + (cohortUI.pick.has(v.doc_id) ? " checked" : "") + "> Select</label>" +
+    `<button type="button" class="ghost" data-open="${esc(v.doc_id)}">Full visit ›</button></div>` +
     '<div class="badges">' + badges + talk + "</div>" +
     '<dl class="fields">' +
     `<dt>Diagnoses</dt><dd>${esc(v.diagnosis || "–")}</dd>` +
     (v.icd_code ? "<dt>ICD-10</dt><dd>" + codes(v.icd_code, 6) + "</dd>" : "") +
     (meds.length ? `<dt>Medications</dt><dd>${esc(meds.slice(0, 3).join("; "))}${esc(meds.length > 3 ? " +" + (meds.length - 3) + " more" : "")}</dd>` : "") +
-    (v.affect || v.proficiency ? `<dt>Transcript labels</dt><dd>${esc([v.affect, v.proficiency].filter(Boolean).join("; "))}</dd>` : "") +
+    (talkLabels(v).length ? `<dt>Transcript labels</dt><dd>${esc(talkLabels(v).join("; "))}</dd>` : "") +
     "</dl>" +
     '<div class="snippet">' + highlight(String(v.snippet || "").slice(0, 300), words) + "…</div></article>";
 }
@@ -590,8 +679,9 @@ function cardHtml(v, k, words) {
 function select(i) {
   if (!turns[i]) return;
   selected = i; view = "results";
+  cohortUI.pick.clear(); cohortUI.box = false; cohortUI.flash = null;
   turns.forEach(x => x.el.classList.toggle("sel", x === turns[i]));
-  render();
+  render(true);
 }
 
 function resultsHtml(i) {
@@ -611,12 +701,128 @@ function resultsHtml(i) {
     '<div class="tools">' + (chips || '<span class="muted small">No filters</span>') +
     '<span class="spacer"></span>' +
     (latest ? '<button type="button" class="ghost" data-send="show me more">Show more</button>' : "") +
-    `<button type="button" class="ghost" data-export="${esc(i)}" title="Visit IDs only, no record text">Export visit IDs</button></div>` +
+    `<button type="button" class="ghost" data-export="${esc(i)}" title="Visit IDs only, no record text">Export visit IDs</button>` +
+    '<button type="button" class="btn small" data-cohort-box="1">Save to cohort</button></div>' +
+    (cohortUI.flash ? `<div class="saved-note">${esc(cohortUI.flash.text)} <button type="button" class="ghost" data-view-cohort="${esc(cohortUI.flash.id)}">View cohort</button></div>` : "") +
+    (cohortUI.box ? saveBoxHtml(i) : "") +
     (latest ? "" : `<div class="older">Earlier answer: “${esc(t.question)}”. Filters and paging apply to the latest search.</div>`) +
     res.map((v, k) => cardHtml(v, k, terms(d.query))).join("");
 }
 
+// ---- cohorts ---------------------------------------------------------------------------------------------
+const COHORTS = "observer_ir_cohorts_v1";
+function loadCohorts() {
+  try { const v = JSON.parse(localStorage.getItem(COHORTS) || "[]"); return Array.isArray(v) ? v : []; } catch (_) { return []; }
+}
+function storeCohorts(list) { try { localStorage.setItem(COHORTS, JSON.stringify(list)); } catch (_) { /* storage off */ } }
+
+function turnIds(t) { const d = t.d; return d.ranked_ids && d.ranked_ids.length ? d.ranked_ids : (d.results || []).map(v => v.doc_id); }
+function defaultCohortName(t) { return [t.question, ...filterChips(t.d.filters).map(([label]) => label)].join(" · ").slice(0, 120); }
+
+function saveBoxHtml(i) {
+  const t = turns[i], all = turnIds(t).length, sel = cohortUI.pick.size, existing = loadCohorts();
+  const scopeAll = !sel;
+  return `<form class="savebox" data-cohort-save="${esc(i)}">` +
+    '<div class="flabel">Visits</div><div class="opts">' +
+    `<label><input type="radio" name="scope" value="all"` + (scopeAll ? " checked" : "") + `> All ${esc(all)} matching visit${esc(all === 1 ? "" : "s")}</label>` +
+    `<label><input type="radio" name="scope" value="selected"` + (scopeAll ? "" : " checked") + (sel ? "" : " disabled") + `> ${esc(sel)} selected</label></div>` +
+    '<div class="flabel">Cohort</div><div class="opts">' +
+    '<select name="target" aria-label="Cohort"><option value="new">New cohort</option>' +
+    existing.map(c => `<option value="${esc(c.id)}">Add to: ${esc(c.name)} (${esc(c.ids.length)})</option>`).join("") + "</select>" +
+    `<input name="name" maxlength="120" value="${esc(defaultCohortName(t))}" aria-label="New cohort name" placeholder="Cohort name"></div>` +
+    '<div class="opts"><button type="submit" class="btn small">Save</button><button type="button" class="ghost" data-cohort-box="0">Cancel</button></div></form>';
+}
+
+function saveCohort(form) {
+  const t = turns[+form.dataset.cohortSave];
+  if (!t) return;
+  const ids = form.scope.value === "selected" ? [...cohortUI.pick] : turnIds(t);
+  if (!ids.length) return;
+  const list = loadCohorts(), now = new Date().toISOString();
+  let c;
+  if (form.target.value === "new") {
+    c = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), name: form.name.value.trim().slice(0, 120) || defaultCohortName(t),
+         ids: [...new Set(ids)], queries: [t.question.slice(0, 200)], created: now, updated: now};
+    list.unshift(c);
+  } else {
+    c = list.find(x => x.id === form.target.value);
+    if (!c) return;
+    const before = c.ids.length;
+    c.ids = [...new Set([...c.ids, ...ids])];
+    if (!c.queries.includes(t.question)) c.queries.push(t.question.slice(0, 200));
+    c.updated = now;
+    ids.length = c.ids.length - before;  // how many were new
+  }
+  storeCohorts(list);
+  cohortUI.box = false; cohortUI.pick.clear();
+  cohortUI.flash = {id: c.id, text: (form.target.value === "new" ? "Saved " + c.ids.length : "Added " + ids.length + " new") +
+    " visit" + ((form.target.value === "new" ? c.ids.length : ids.length) === 1 ? "" : "s") + " to “" + c.name + "”."};
+  render();
+}
+
+function downloadIds(ids, name) {
+  const blob = new Blob([ids.join("\n") + "\n"], {type: "text/plain"});
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob); link.download = name; link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+const fileSlug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "cohort";
+
+function addToCohort(cid, ids) {
+  let added = 0;
+  storeCohorts(loadCohorts().map(c => {
+    if (c.id !== cid) return c;
+    const fresh = ids.filter(id => !c.ids.includes(id));
+    added = fresh.length;
+    return {...c, ids: [...c.ids, ...fresh], updated: new Date().toISOString()};
+  }));
+  return added;
+}
+
+async function viewCohort(id) {
+  cohortUI.current = id; cohortUI.note = null; view = "cohort"; closeCohorts(false);
+  render(true);
+  if (browse.total == null || browse.loading) { await loadMore(); render(true); }
+}
+
+$("visits").addEventListener("change", e => {
+  const pk = e.target.closest("[data-pick]");
+  if (pk) { pk.checked ? cohortUI.pick.add(pk.dataset.pick) : cohortUI.pick.delete(pk.dataset.pick); if (cohortUI.box) render(); return; }
+  const f = e.target.closest("[data-cohort-save]");
+  if (f && e.target.name === "target") f.name.disabled = e.target.value !== "new";
+});
+$("visits").addEventListener("submit", e => {
+  const f = e.target.closest("[data-cohort-save]");
+  if (f) { e.preventDefault(); saveCohort(f); return; }
+  const a = e.target.closest("[data-addto]");
+  if (a) { e.preventDefault(); addToCohort(a.cohort.value, [a.dataset.addto]); render(); return; }
+  const ai = e.target.closest("[data-addids]");
+  if (ai) {
+    e.preventDefault();
+    const known = new Set(browse.items.map(v => v.doc_id));
+    const asked = [...new Set((ai.ids.value.match(/v?\d+/gi) || []).map(x => "V" + x.replace(/^v/i, "").replace(/^0+(?=\d)/, "")))];
+    const ok = asked.filter(id => known.has(id)), bad = asked.filter(id => !known.has(id));
+    const added = ok.length ? addToCohort(ai.dataset.addids, ok) : 0;
+    cohortUI.note = asked.length
+      ? "Added " + added + " visit" + (added === 1 ? "" : "s") + (ok.length - added ? " (" + (ok.length - added) + " already in the cohort)" : "") +
+        (bad.length ? ". Not found: " + bad.join(", ") : "") + "."
+      : "Type visit IDs such as V12, V40.";
+    render();
+  }
+});
+
 $("visits").addEventListener("click", e => {
+  if (e.target.closest("label.pick")) return;  // the checkbox's own change event handles it
+  const cb = e.target.closest("[data-cohort-box]");
+  if (cb) { cohortUI.box = cb.dataset.cohortBox === "1"; cohortUI.flash = null; render(); return; }
+  const vc = e.target.closest("[data-view-cohort]"); if (vc) { viewCohort(vc.dataset.viewCohort); return; }
+  const ce = e.target.closest("[data-cohort-export]");
+  if (ce) { const c = loadCohorts().find(x => x.id === ce.dataset.cohortExport); if (c) downloadIds(c.ids, "observer_cohort_" + fileSlug(c.name) + ".txt"); return; }
+  const un = e.target.closest("[data-uncohort]");
+  if (un) {
+    storeCohorts(loadCohorts().map(c => c.id === cohortUI.current ? {...c, ids: c.ids.filter(x => x !== un.dataset.uncohort), updated: new Date().toISOString()} : c));
+    cohortUI.note = "Removed " + un.dataset.uncohort + "."; browse.open = null; render(); return;
+  }
   const w = e.target.closest("[data-view]"); if (w && !w.disabled) { view = w.dataset.view; render(); return; }
   const row = e.target.closest("[data-row]");
   if (row) {
@@ -639,12 +845,7 @@ $("visits").addEventListener("click", e => {
   const o = e.target.closest("[data-open]"); if (o) { openVisit(o.dataset.open); return; }
   const x = e.target.closest("[data-export]");
   if (x) {
-    const d = turns[+x.dataset.export].d;
-    const ids = (d.ranked_ids && d.ranked_ids.length ? d.ranked_ids : d.results.map(v => v.doc_id));
-    const blob = new Blob([ids.join("\n") + "\n"], {type: "text/plain"});
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob); link.download = "observer_visit_ids.txt"; link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    downloadIds(turnIds(turns[+x.dataset.export]), "observer_visit_ids.txt");
   }
 });
 
@@ -740,14 +941,79 @@ $("saved").addEventListener("click", async e => {
   if (latest) storeSaved([{...latest, updated: new Date().toISOString()}, ...now.filter(x => x.id !== c.id)]);
 });
 
+function renderCohorts() {
+  const list = loadCohorts();
+  $("cohorts").innerHTML = list.length ? list.map(c =>
+    `<li class="${esc(view === "cohort" && c.id === cohortUI.current ? "current" : "")}">` +
+    (c.id === cohortUI.renaming
+      ? `<form class="rename" data-crename-form="${esc(c.id)}"><input class="rename-input" value="${esc(c.name)}" maxlength="120" aria-label="Cohort name" required>` +
+        '<button type="submit" class="btn small">Save</button><button type="button" class="ghost" data-ccancel="1">Cancel</button></form>'
+      : `<div class="title">${esc(c.name)}</div>`) +
+    `<div class="meta">${esc(c.ids.length)} visit${esc(c.ids.length === 1 ? "" : "s")} · ${esc(when(c.updated))}</div>` +
+    `<div class="acts"><button type="button" class="ghost" data-cview="${esc(c.id)}">View</button>` +
+    `<button type="button" class="ghost" data-crename="${esc(c.id)}">Rename</button>` +
+    `<button type="button" class="ghost" data-cexport="${esc(c.id)}">Export IDs</button>` +
+    `<button type="button" class="ghost del" data-cdel="${esc(c.id)}">Delete</button></div></li>`).join("")
+    : '<li class="muted small">No cohorts yet. Search, then use "Save to cohort" above the results.</li>';
+  const input = $("cohorts").querySelector(".rename-input");
+  if (input) { input.focus(); input.select(); }
+}
+function openCohorts() { lastFocus = document.activeElement; renderCohorts(); document.body.classList.add("coh-open"); $("c-close").focus(); }
+function closeCohorts(refocus = true) { cohortUI.renaming = null; document.body.classList.remove("coh-open"); if (refocus && lastFocus) lastFocus.focus(); }
+$("coh-btn").addEventListener("click", openCohorts);
+$("c-new").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = e.target.name.value.trim().slice(0, 120);
+  if (!name) return;
+  const now = new Date().toISOString(), id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  storeCohorts([{id, name, ids: [], queries: [], created: now, updated: now}, ...loadCohorts()]);
+  e.target.reset();
+  viewCohort(id);
+});
+$("c-close").addEventListener("click", () => closeCohorts());
+$("cohorts").addEventListener("submit", e => {
+  const f = e.target.closest("[data-crename-form]");
+  if (!f) return;
+  e.preventDefault();
+  const name = f.querySelector("input").value.trim().slice(0, 120);
+  if (name) storeCohorts(loadCohorts().map(c => c.id === f.dataset.crenameForm ? {...c, name} : c));
+  cohortUI.renaming = null; renderCohorts();
+  if (view === "cohort") render();
+});
+$("cohorts").addEventListener("keydown", e => {
+  if (e.key === "Escape" && e.target.classList.contains("rename-input")) { e.stopPropagation(); cohortUI.renaming = null; renderCohorts(); }
+});
+$("cohorts").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const id = b.dataset.cview || b.dataset.crename || b.dataset.cexport || b.dataset.cdel;
+  if (b.dataset.cview) viewCohort(id);
+  else if (b.dataset.crename) { cohortUI.renaming = id; renderCohorts(); }
+  else if (b.dataset.ccancel) { cohortUI.renaming = null; renderCohorts(); }
+  else if (b.dataset.cexport) { const c = loadCohorts().find(x => x.id === id); if (c) downloadIds(c.ids, "observer_cohort_" + fileSlug(c.name) + ".txt"); }
+  else if (b.dataset.cdel) {
+    const c = loadCohorts().find(x => x.id === id);
+    if (c && confirm("Delete the cohort “" + c.name + "”? This can't be undone.")) {
+      storeCohorts(loadCohorts().filter(x => x.id !== id));
+      renderCohorts();
+      if (view === "cohort" && cohortUI.current === id) render();
+    }
+  }
+});
+
 // ---- full visit drawer ----------------------------------------------------------------------------------
 let lastFocus = null;
 function closeDrawer() { document.body.classList.remove("drawer-open"); if (lastFocus) lastFocus.focus(); }
-$("scrim").addEventListener("click", () => { if (document.body.classList.contains("hist-open")) closeHistory(); else closeDrawer(); });
+$("scrim").addEventListener("click", () => {
+  if (document.body.classList.contains("hist-open")) closeHistory();
+  else if (document.body.classList.contains("coh-open")) closeCohorts();
+  else closeDrawer();
+});
 $("d-close").addEventListener("click", closeDrawer);
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   if (document.body.classList.contains("hist-open")) closeHistory();
+  else if (document.body.classList.contains("coh-open")) closeCohorts();
   else if (document.body.classList.contains("drawer-open")) closeDrawer();
 });
 
