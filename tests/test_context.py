@@ -472,3 +472,42 @@ def test_browse_lists_every_visit_newest_first_and_opens_them(client):
 def test_logo_is_served(client):
     r = client.get("/observer-logo.png")
     assert r.status_code == 200 and r.headers["content-type"] == "image/png" and r.content[:4] == b"\x89PNG"
+
+
+def test_service_builds_once_under_concurrent_requests(monkeypatch):
+    """Requests that arrive while the index is still being built wait for that build instead of starting their own."""
+    import threading
+    from app import service
+    built = []
+
+    def slow_build(source):
+        built.append(source)
+        import time
+        time.sleep(0.2)
+        service.STATE["searchers"][source] = object()
+        return service.STATE["searchers"][source]
+
+    monkeypatch.setattr(service, "_build_searcher", lambda source: slow_build(source) if source not in
+                        service.STATE["searchers"] else service.STATE["searchers"][source])
+    monkeypatch.setitem(service.STATE, "searchers", {})
+    threads = [threading.Thread(target=service.searcher) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert built == ["real"]
+
+
+def test_embedding_cache_folder_can_be_set(monkeypatch, tmp_path):
+    import numpy as np
+    from core import data, retrieval
+    monkeypatch.setattr(data, "TABLES", tmp_path / "Tables")
+    (tmp_path / "Tables").mkdir()
+    (tmp_path / "Tables" / "note.csv").write_text("id\n", encoding="utf-8")
+    monkeypatch.setenv("OBSERVER_EMBED_CACHE", str(tmp_path / "cache"))
+
+    class Model:
+        def encode(self, texts, **kw):
+            return np.ones((len(texts), 3))
+    retrieval._cached_encode(Model(), "some/model", ["a", "b"])
+    assert len(list((tmp_path / "cache").glob("*.npy"))) == 1

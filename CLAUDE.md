@@ -158,6 +158,9 @@ Read this first. It records everything decided so far, so a new session can cont
   characters, no `get_visit`, 3 tool / 4 model calls, 300-token replies, 4,096-token window, 180 s timeout per call).
 - `OBSERVER_ALLOW_REMOTE_LLM` and `OBSERVER_MAX_COST_USD`: remote-model gate and spending cap.
 - `OLLAMA_HOST`; `ANTHROPIC_API_KEY`; `DATABRICKS_HOST` and `DATABRICKS_TOKEN`.
+- `OBSERVER_EMBED_CACHE`: folder for the embedding cache (default `data/Tables/.embeddings`); in Colab a folder on the
+  Penn Drive, so a new runtime skips the ~15-minute embedding. The service builds the index once under a lock
+  (`BUILD` in `app/service.py`): before 26 Nov, `/health` polling during start-up started parallel builds.
 
 ## Labels (decided: structured-field silver labels, the same method as earlier versions)
 

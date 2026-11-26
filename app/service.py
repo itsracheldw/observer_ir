@@ -29,6 +29,7 @@ Environment
 """
 import os
 import sys
+import threading
 import time
 import traceback
 import uuid
@@ -84,7 +85,20 @@ class ChatIn(BaseModel):
     session_id: str | None = Field(None, pattern="^[0-9a-f]{32}$")
 
 
+# One lock around building the data, index and agent: requests that arrive while the first build runs (the page,
+# /health polling) wait for it instead of each starting their own build (with embeddings, dozens of parallel builds on
+# one GPU took over 18 minutes on Colab). Reentrant, because agent() calls searcher() and visits().
+BUILD = threading.RLock()
+
+
 def visits():
+    if STATE["visits"] is not None:
+        return STATE["visits"]
+    with BUILD:
+        return _load_visits()
+
+
+def _load_visits():
     if STATE["visits"] is None:
         try:
             STATE["visits"] = {v["doc_id"]: v for v in load_visits()}
@@ -95,6 +109,13 @@ def visits():
 
 
 def searcher(source="real"):
+    if source in STATE["searchers"]:
+        return STATE["searchers"][source]
+    with BUILD:
+        return _build_searcher(source)
+
+
+def _build_searcher(source):
     if source not in STATE["searchers"]:
         corpus = [v for v in visits().values() if v["source"] == source]
         if not corpus:
@@ -114,6 +135,13 @@ def searcher(source="real"):
 
 
 def agent():
+    if STATE["agent"] is not None:
+        return STATE["agent"]
+    with BUILD:
+        return _build_agent()
+
+
+def _build_agent():
     if STATE["agent"] is None:
         STATE["agent"] = make_agent(searcher(), visits(), os.getenv("OBSERVER_LLM"), log=log)
         log("startup", agent=type(STATE["agent"]).__name__, llm=STATE["agent"].llm.name, llm_status=STATE["agent"].llm_status)

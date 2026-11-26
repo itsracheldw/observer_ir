@@ -24,6 +24,7 @@ All models are open source and run locally (downloaded once from Hugging Face, t
 
 SYSTEMS holds the named configurations used by the harness, the ablations and the service.
 """
+import os
 import re
 
 from pathlib import Path
@@ -187,7 +188,9 @@ def _cached_encode(model, name, texts):
     import hashlib
     from core.data import TABLES
     key = hashlib.sha1((name + "\x00" + "\x00".join(texts)).encode("utf-8")).hexdigest()[:16]
-    folder = TABLES / ".embeddings"
+    # OBSERVER_EMBED_CACHE: another folder for the cache, e.g. on the Penn Drive in Colab, so a new runtime doesn't
+    # embed everything again (the data's own temporary copy is deleted with the runtime)
+    folder = Path(os.environ["OBSERVER_EMBED_CACHE"]) if os.getenv("OBSERVER_EMBED_CACHE") else TABLES / ".embeddings"
     path = folder / f"{re.sub(r'[^A-Za-z0-9._-]', '_', name)}-{key}.npy"
     if (TABLES / "note.csv").exists() and path.exists() and texts:
         cached = np.load(path)
@@ -198,7 +201,7 @@ def _cached_encode(model, name, texts):
             return cached
     emb = model.encode(texts, normalize_embeddings=True, batch_size=16)
     if (TABLES / "note.csv").exists():
-        folder.mkdir(exist_ok=True)
+        folder.mkdir(parents=True, exist_ok=True)
         np.save(path, np.asarray(emb, dtype=np.float32))
     return emb
 
