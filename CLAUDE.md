@@ -21,8 +21,10 @@ Read this first. It records everything decided so far, so a new session can cont
    - `data/Tables/` (the live Observer export, from Rachel's Penn Box folder) is in `.gitignore`. Never `git add` it,
      never remove that ignore rule, never commit any CSV of records.
    - The user explicitly decided the data stays local only.
-   - `main` still contains the data in its history from an Oct 26 commit. Rewriting history is a team decision (Rachel
-     plus the lab), so don't do it unprompted.
+   - History was rewritten on 2026-11-24 (Rachel's decision, git-filter-repo): `data/Tables/`, the root
+     `audit_logs.csv` / `labs_part2.csv` and `results/*_per_example.csv` / `*_failures.csv` are in no commit on either
+     GitHub repo. Old commit IDs are still reachable on GitHub (e.g. via upstream PR #1) until GitHub Support purges
+     them. Anyone with a clone from before that date must re-clone, never push from it.
 2. **Never commit files that contain note text.** These are already ignored; keep it that way:
    - `results/*_per_example.csv`
    - `results/*_failures.csv`
@@ -133,7 +135,14 @@ Read this first. It records everything decided so far, so a new session can cont
   `OBSERVER_AGENT=rules`.
 
 **Service details** (`app/service.py`):
-- Endpoints: `/chat`, `/search`, `/answer`, `/health`.
+- Endpoints: `/chat`, `/search`, `/answer`, `/visits` (browse list, structured fields only; listed visits count as
+  shown, so Full visit opens them), `/visit/{id}`, `/health`.
+- Page (`ui` branch): all visits first (a table: date, patient, diagnosis + ICD pairs, meds count, source; month
+  headers, sort by date or age, quick filters in the browser, rows expand) with the search box docked at the bottom; after a question, chat left and
+  results right with a Search results / All visits switch; filter chips send "any sex" / "all ages" / "any year"
+  (`CLEAR_CUES` in `core/agent.py`); History saves questions and cited visit IDs only, in the browser's localStorage
+  (rename in place). Cohorts: named sets of visit IDs (localStorage, IDs only), saved from search results (all
+  matching or ticked visits), created empty, edited by ID, from an All visits row, or with × in the cohort view.
 - TrustedHost allows only localhost and 127.0.0.1.
 - The API docs pages are off.
 - `/chat` never returns a bare 500: on any agent error it prints the traceback in the uvicorn window, answers with the

@@ -93,6 +93,26 @@ def _empty_filters():
     return {"sex": None, "age_min": None, "age_max": None, "year_from": None, "year_to": None}
 
 
+# Follow-ups that remove filters from the current search ("any sex", "all ages", "clear filters"). The page's filter
+# chips send these, so a researcher can drop one filter without retyping the question.
+CLEAR_CUES = {
+    ("sex",): r"\b(?:any|either|all|both) (?:sex|sexes|gender|genders)\b|\b(?:men and women|women and men)\b",
+    ("age_min", "age_max"): r"\b(?:any|all) ages?\b",
+    ("year_from", "year_to"): r"\b(?:any|all) (?:years?|dates?)\b",
+    tuple(_empty_filters()): r"\b(?:clear|remove|drop|reset|no) (?:all |the )?filters?\b",
+}
+
+
+def cleared_filters(text):
+    """Filter keys a message asks to remove, and the message with those phrases taken out."""
+    keys, t = set(), text.lower()
+    for fields, pattern in CLEAR_CUES.items():
+        if re.search(pattern, t):
+            keys.update(fields)
+            t = re.sub(pattern, " ", t)
+    return keys, t
+
+
 # ---- rule planner -------------------------------------------------------------------------------------
 def parse_filters(text):
     """Filters stated in a message. Returns (filters found, dict) where unset keys are omitted."""
@@ -175,6 +195,13 @@ def rule_plan(message, state):
                     "field": asked[0]}
     if re.match(MORE_CUES, msg.lower()) and has_current:
         return {"action": "more", "query": state["query"], "filters": dict(state["filters"]), "message": ""}
+    cleared, rest = cleared_filters(msg)
+    if cleared and not concept_words(rest):
+        if not has_current:  # nothing to remove filters from: ask, rather than search for the words "clear filters"
+            msg = rest
+        else:
+            filters = {**state["filters"], **parse_filters(rest), **{k: None for k in cleared}}
+            return {"action": "refine", "query": state["query"], "filters": filters, "message": ""}
     stated = parse_filters(msg)
     words = concept_words(msg)
     groups, _ = clinical.query_concepts(msg)
@@ -282,18 +309,20 @@ def describe_or_visit(plan, session, visits):
         text = (f"[{vid}] {v['visit_date']}, {v['sex']}, age {v['age']}\nDiagnoses: {v['diagnosis'][:300] or '-'}\n"
                 f"Medications: {v['medications'][:300] or '-'}\nMention of \"{session['query']}\": "
                 f"{passage(v, session['query'])[:400]}")
-        return generate.redact(text), [_row(vid, v)]
+        return generate.redact(text), [_row(vid, v, session["query"])]
     ids = [d for d in session.get("shown_ids", []) if d in visits]
     if not ids:
         return ("There are no visits shown yet. Ask a question first.", [])
     field = plan["field"]
     label = {"medications": "Medications", "diagnosis": "Diagnoses", "age": "Age", "visit_date": "Visit date"}[field]
     lines = [f"- [{d}] {label.lower()}: {str(visits[d].get(field) or '-')[:250]}" for d in ids]
-    return generate.redact(f"{label} for the {len(ids)} visits shown:\n" + "\n".join(lines)), [_row(d, visits[d]) for d in ids]
+    return generate.redact(f"{label} for the {len(ids)} visits shown:\n" + "\n".join(lines)), [_row(d, visits[d], session["query"]) for d in ids]
 
 
-def _row(vid, v):
-    return {"doc_id": vid, "score": 0.0, "chunk": "\n" + v["text"][:300], "context": {}}
+def _row(vid, v, query=""):
+    """A visit for the results panel when no search ran; its mention labels are for the current search's concept."""
+    context = clinical.classify_mentions(v, query) if query else {}
+    return {"doc_id": vid, "score": 0.0, "chunk": "\n" + v["text"][:300], "context": context}
 
 
 def describe_filters(f):
@@ -498,6 +527,8 @@ class Agent:
         if page:
             session["shown_ids"] = [r["doc_id"] for r in page]
             session["seen_ids"] = list(dict.fromkeys(session.get("seen_ids", []) + session["shown_ids"]))
+        elif plan["action"] in ("search", "refine", "narrow"):
+            session["shown_ids"] = []  # the latest search found nothing: "they" no longer means the earlier visits
         session["history"] += [{"role": "user", "content": message}, {"role": "assistant", "content": reply}]
         session["history"] = session["history"][-2 * MAX_TURNS:]
         session["turns"] += 1

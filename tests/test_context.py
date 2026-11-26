@@ -333,6 +333,17 @@ def test_describe_and_visit_answer_from_the_conversation():
     one = agent.turn(s, f"tell me more about {shown}")
     assert one["action"] == "visit" and f"[{shown}]" in one["reply"] and one["checks"]["citations"] == [shown]
     assert "hasn't been shown" in agent.turn(s, "tell me more about V4")["reply"]  # not shown in this conversation
+    assert any(any(r["context"].values()) for r in meds["results"])  # mention labels for the current concept
+
+
+def test_describe_after_a_search_that_found_nothing():
+    agent = _rule_agent()
+    s = agent.new_session()
+    agent.turn(s, "Which patients are on insulin?")
+    assert s["shown_ids"]
+    empty = agent.turn(s, "only those over 110")
+    assert not empty["results"] and s["shown_ids"] == []  # "they" no longer means the earlier visits
+    assert agent.turn(s, "what medications are they on?")["reply"].startswith("There are no visits shown")
 
 
 def test_tool_agent_keeps_the_conversation_too():
@@ -417,3 +428,47 @@ def test_embeddings_are_cached_beside_the_data(monkeypatch, tmp_path):
             calls.append(len(texts))
             return np.zeros((len(texts), 4))
     assert not retrieval._cached_encode(Other(), "Qwen/Qwen3-Embedding-0.6B", ["a", "b"]).any()  # a changed model: re-embedded
+
+
+@pytest.mark.parametrize("message,expected", [
+    ("any sex", {"sex": None, "age_min": 61, "year_from": 2024, "year_to": 2024}),
+    ("all ages", {"sex": "F", "age_min": None, "age_max": None, "year_from": 2024, "year_to": 2024}),
+    ("any year", {"sex": "F", "age_min": 61, "year_from": None, "year_to": None}),
+    ("clear filters", {"sex": None, "age_min": None, "age_max": None, "year_from": None, "year_to": None}),
+    ("all ages, only men", {"sex": "M", "age_min": None, "year_from": 2024}),
+])
+def test_follow_ups_can_remove_filters(message, expected):
+    """The page's filter chips send "any sex", "all ages", "any year"; each drops only its own filter."""
+    from core.agent import _empty_filters, rule_plan
+    state = {"query": "which patients have hypertension",
+             "filters": {**_empty_filters(), "sex": "F", "age_min": 61, "year_from": 2024, "year_to": 2024}}
+    p = rule_plan(message, state)
+    assert p["action"] == "refine" and p["query"] == state["query"]
+    assert {k: p["filters"][k] for k in expected} == expected
+
+
+def test_clear_words_without_a_search_or_with_a_new_concept_are_not_a_refine():
+    from core.agent import _empty_filters, rule_plan
+    assert rule_plan("clear filters", {"query": "", "filters": _empty_filters()})["action"] == "clarify"
+    state = {"query": "hypertension", "filters": {**_empty_filters(), "sex": "F"}}
+    p = rule_plan("insulin, any sex", state)
+    assert p["action"] == "search" and p["filters"]["sex"] is None
+
+
+def test_browse_lists_every_visit_newest_first_and_opens_them(client):
+    d = client.get("/visits", params={"limit": 2}).json()
+    assert d["total"] == len(TOY) and [r["doc_id"] for r in d["results"]] == ["V3", "V2"]
+    assert "text" not in d["results"][0] and "snippet" not in d["results"][0]  # structured fields only
+    sid = d["session_id"]
+    rest = client.get("/visits", params={"offset": 2, "session_id": sid}).json()
+    assert rest["session_id"] == sid and [r["doc_id"] for r in rest["results"]] == ["V1"]
+    assert client.get("/visit/V3", params={"session_id": sid}).status_code == 200  # listed, so it opens
+    assert client.get("/visit/V3", params={"session_id": "0" * 32}).status_code == 404  # other sessions still can't
+    chat = client.post("/chat", json={"message": "Which patients are on insulin?", "session_id": sid}).json()
+    assert chat["session_id"] == sid  # the browse session carries on into the conversation
+    assert client.get("/visits", params={"limit": 501}).status_code == 422
+
+
+def test_logo_is_served(client):
+    r = client.get("/observer-logo.png")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png" and r.content[:4] == b"\x89PNG"

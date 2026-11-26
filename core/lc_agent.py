@@ -381,6 +381,8 @@ class ToolAgent:
         if results:
             session["shown_ids"] = [r["doc_id"] for r in results]
             session["seen_ids"] = list(dict.fromkeys(session.get("seen_ids", []) + session["shown_ids"]))
+        elif trace["searches"] and plan["action"] != "more":
+            session["shown_ids"] = []  # the latest search found nothing: "they" no longer means the earlier visits
         checks = generate.check_answer(text, results) if results else \
             {"citations": [], "invalid_citations": [], "abstained": generate.ABSTAIN in text, "uncited": False, "pii_flags": []}
         timings = {"total_ms": round((time.perf_counter() - t0) * 1000, 1)}

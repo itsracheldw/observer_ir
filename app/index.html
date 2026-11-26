@@ -3,133 +3,1069 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Observer IR</title>
+<title>Observer Visit Search</title>
+<!-- Everything is inline and no fonts or scripts are fetched: the page works offline, next to the local service. -->
 <style>
-  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e3e2dc; --accent:#2f5d8a; --warn:#9a5b00; --you:#eef3f8; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#171716; --card:#21211f; --ink:#ecebe6; --muted:#a3a29b; --line:#353530; --accent:#8db4dd; --warn:#e0a54a; --you:#1f2a35; } }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, -apple-system, sans-serif; }
-  main { max-width:880px; margin:0 auto; padding:20px 16px 140px; }
-  header { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
-  h1 { font-size:20px; margin:0; } .sub { color:var(--muted); margin:4px 0 16px; font-size:13px; }
-  .status { font-size:12px; color:var(--muted); }
-  button { font:inherit; padding:8px 12px; border:0; border-radius:6px; background:var(--accent); color:#fff; cursor:pointer; }
-  button.ghost { background:none; color:var(--accent); border:1px solid var(--line); }
-  button:disabled { opacity:.5; }
-  .msg { border-radius:8px; padding:12px 14px; margin-top:12px; border:1px solid var(--line); background:var(--card); }
-  .msg.you { background:var(--you); margin-left:15%; }
-  .meta { color:var(--muted); font-size:12px; } .note { color:var(--warn); font-size:13px; margin-top:6px; }
-  pre { white-space:pre-wrap; margin:6px 0 0; font:inherit; }
-  .chips span { display:inline-block; padding:0 8px; border-radius:10px; border:1px solid var(--line); font-size:12px; margin:4px 4px 0 0; }
-  details { margin-top:8px; } summary { cursor:pointer; color:var(--accent); font-size:13px; }
-  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:6px; }
-  th, td { text-align:left; padding:6px 4px; border-top:1px solid var(--line); vertical-align:top; }
-  th { color:var(--muted); font-weight:600; }
-  .tag { display:inline-block; padding:0 6px; border-radius:4px; border:1px solid var(--line); margin:0 4px 2px 0; font-size:12px; }
-  form { position:fixed; left:0; right:0; bottom:0; background:var(--bg); border-top:1px solid var(--line); padding:12px 16px; }
-  form div { max-width:880px; margin:0 auto; display:flex; gap:8px; }
-  input { flex:1; font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--ink); min-width:0; }
-  .examples button { margin:6px 6px 0 0; font-size:13px; padding:4px 10px; }
-  button.open { font-size:12px; padding:2px 8px; margin-top:4px; }
-  .full { background:var(--bg); border-radius:6px; padding:10px; max-height:60vh; overflow:auto; }
-  .full pre { font-size:13px; }
+  :root {
+    --nav:#1f3175; --nav-ink:#fff; --brand:#2340a8; --brand-2:#2f5ce0; --btn:#4f7fea; --btn-hover:#3b6ae0;
+    --bg:#f7f9fc; --card:#fff; --soft:#eef3fd; --ink:#1f2937; --muted:#5b6474; --line:#e2e7f0; --focus:#93b4ff;
+    --ok:#157347; --ok-bg:#e6f4ec; --neg:#b42318; --neg-bg:#fdecea; --fam:#6941c6; --fam-bg:#f1ebfd;
+    --hist:#4b5563; --hist-bg:#eef0f3; --warn:#8a5300; --warn-bg:#fff6e0; --mark:#fff1a8;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --nav:#141d45; --brand:#9db2ff; --brand-2:#86a0f7; --btn:#4f7fea; --btn-hover:#6a92f0;
+    --bg:#0f1424; --card:#171e33; --soft:#1b2547; --ink:#e6e9f2; --muted:#9aa3b8; --line:#283252; --focus:#5577dd;
+    --ok:#6fd39b; --ok-bg:#16301f; --neg:#ff8a80; --neg-bg:#3a1a1a; --fam:#c4a8ff; --fam-bg:#2a2045;
+    --hist:#c0c6d4; --hist-bg:#252b3b; --warn:#f2c46b; --warn-bg:#33290f; --mark:#5c4d00;
+  } }
+  :root[data-theme="dark"] {
+    --nav:#141d45; --brand:#9db2ff; --brand-2:#86a0f7; --btn:#4f7fea; --btn-hover:#6a92f0;
+    --bg:#0f1424; --card:#171e33; --soft:#1b2547; --ink:#e6e9f2; --muted:#9aa3b8; --line:#283252; --focus:#5577dd;
+    --ok:#6fd39b; --ok-bg:#16301f; --neg:#ff8a80; --neg-bg:#3a1a1a; --fam:#c4a8ff; --fam-bg:#2a2045;
+    --hist:#c0c6d4; --hist-bg:#252b3b; --warn:#f2c46b; --warn-bg:#33290f; --mark:#5c4d00;
+  }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  button, input { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  :focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+  .muted { color:var(--muted); } .small { font-size:13px; }
+
+  /* top bar */
+  .bar { height:60px; background:var(--nav); color:var(--nav-ink); display:flex; align-items:center; gap:16px; padding:0 20px; }
+  .mark { display:flex; align-items:center; gap:10px; font-weight:700; font-size:20px; letter-spacing:-.01em; white-space:nowrap; }
+  .mark img { height:40px; width:auto; display:block; }
+  .mark small { font-weight:500; opacity:.75; font-size:14px; padding-top:6px; }
+  .bar .spacer { flex:1; }
+  .pill { font-size:12px; padding:3px 10px; border-radius:999px; background:rgba(255,255,255,.14); white-space:nowrap; }
+  .pill.remote { background:#f2c46b; color:#3a2a00; }
+  .bar button { background:none; border:1px solid rgba(255,255,255,.45); color:#fff; border-radius:6px; padding:6px 12px; font-size:14px; }
+  .bar button:hover { background:rgba(255,255,255,.12); }
+
+  /* bottom search dock (before the first question) */
+  .dock { position:fixed; left:0; right:0; bottom:0; z-index:5; padding:14px 16px 16px;
+          background:linear-gradient(to bottom, transparent, var(--bg) 22%); }
+  .dock .inner { max-width:820px; margin:0 auto; }
+  body.active .dock { display:none; }
+
+  /* question box */
+  .ask { display:flex; gap:8px; }
+  .ask input { flex:1; min-width:0; padding:12px 14px; border:1px solid var(--line); border-radius:8px; background:var(--card); }
+  .dock .ask input { padding:14px 16px; font-size:16px; box-shadow:0 4px 18px rgba(31,49,117,.14); border-color:var(--btn); }
+  .btn { background:var(--btn); color:#fff; border:0; border-radius:8px; padding:10px 18px; font-weight:500; }
+  .btn:hover { background:var(--btn-hover); } .btn:disabled { opacity:.5; cursor:default; }
+  .dock .btn { padding:0 24px; font-size:16px; }
+  .ghost { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:5px 10px; font-size:13px; color:var(--brand); }
+  .ghost:hover { border-color:var(--btn); }
+
+  /* working view: conversation left, visits right */
+  .work { display:grid; grid-template-columns:1fr; height:calc(100vh - 60px); }
+  .chat { display:none !important; }
+  body.active .chat { display:flex !important; }
+  body.active .work { grid-template-columns:minmax(320px, 420px) 1fr; }
+  .chat { display:flex; flex-direction:column; border-right:1px solid var(--line); min-height:0; background:var(--card); }
+  .log { flex:1; overflow:auto; padding:16px; }
+  .composer { border-top:1px solid var(--line); padding:12px 16px; }
+  .composer .hint { font-size:12px; color:var(--muted); margin-top:6px; }
+  .q { background:var(--soft); border-radius:10px 10px 2px 10px; padding:8px 12px; margin:14px 0 6px auto; max-width:85%; width:fit-content; white-space:pre-wrap; }
+  .a { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:6px; }
+  .a.sel { border-color:var(--btn); box-shadow:0 0 0 1px var(--btn); }
+  .a .text { white-space:pre-wrap; }
+  .a .text .lead-line { color:var(--muted); font-size:13px; display:block; margin-bottom:4px; }
+  .cite { border:0; background:var(--soft); color:var(--brand); border-radius:4px; padding:0 5px; font-size:13px; font-weight:600; }
+  .cite:hover { background:var(--btn); color:#fff; }
+  .callout { background:var(--warn-bg); color:var(--warn); border-radius:6px; padding:6px 10px; font-size:13px; margin-top:8px; }
+  .a .row { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  details.more summary { cursor:pointer; font-size:12px; color:var(--muted); }
+  details.more div { font-size:12px; color:var(--muted); margin-top:4px; word-break:break-word; }
+  .typing { color:var(--muted); font-size:14px; }
+
+  .visits { overflow:auto; min-height:0; padding:18px 22px 40px; }
+  body:not(.active) .visits { padding-bottom:110px; }
+  .visits .wrap { max-width:1100px; margin:0 auto; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; margin-bottom:12px; background:var(--card); }
+  .seg button { border:0; background:none; padding:6px 14px; font-size:14px; color:var(--muted); }
+  .seg button[aria-pressed="true"] { background:var(--soft); color:var(--brand); font-weight:600; }
+  .browse-head h1 { color:var(--brand); font-size:26px; margin:4px 0 2px; letter-spacing:-.01em; }
+  .browse-head p { margin:0; color:var(--muted); }
+  .status { margin-top:6px; font-size:13px; color:var(--muted); }
+  .status.bad { color:var(--neg); background:var(--neg-bg); padding:10px 14px; border-radius:8px; }
+
+  /* All visits: quick filters and a table with month headers */
+  .browse-head { margin-bottom:12px; }
+  .fbar { display:flex; flex-wrap:wrap; gap:10px 24px; align-items:flex-end; margin:0 0 14px; }
+  .flabel { font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin:0 0 5px 2px; }
+  .fchips { display:flex; flex-wrap:wrap; gap:6px; }
+  .fchip { border:1px solid var(--line); background:var(--card); border-radius:999px; padding:3px 12px; font-size:13px; color:var(--ink); }
+  .fchip:hover { border-color:var(--btn); }
+  .fchip[aria-pressed="true"] { background:var(--btn); border-color:var(--btn); color:#fff; }
+  .fcount { margin-left:auto; padding-bottom:5px; font-size:13px; color:var(--muted); white-space:nowrap; }
+  .fcount button { border:0; background:none; color:var(--brand); padding:0 0 0 8px; font-size:13px; text-decoration:underline; }
+  .vt { background:var(--card); border:1px solid var(--line); border-radius:10px; }
+  .vt-cols { display:grid; grid-template-columns:104px 60px minmax(0, 1fr) 44px 148px 52px; gap:14px; align-items:center; }
+  .vt-head { position:sticky; top:0; z-index:3; height:38px; padding:0 16px; background:var(--soft); border-bottom:1px solid var(--line);
+             border-radius:10px 10px 0 0; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .vt-head button { border:0; background:none; padding:0; font:inherit; color:inherit; text-transform:inherit; letter-spacing:inherit; text-align:left; }
+  .vt-head button.on, .vt-head button:hover { color:var(--brand); }
+  .vt-month { position:sticky; top:38px; z-index:2; padding:6px 16px; background:var(--bg); border-bottom:1px solid var(--line);
+              font-size:13px; font-weight:600; color:var(--brand); }
+  .vt-row { width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); background:var(--card); padding:11px 16px; font-size:14px; border-radius:0; }
+  .vt-row:hover, .vt-row[aria-expanded="true"] { background:var(--soft); }
+  .vt-row:focus-visible { outline-offset:-2px; }
+  .c-date { white-space:nowrap; } .c-who { color:var(--muted); white-space:nowrap; }
+  .c-dx { display:flex; gap:6px; min-width:0; align-items:baseline; }
+  .c-dx .names { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+  .c-dx .more { color:var(--muted); font-size:12px; white-space:nowrap; }
+  .num { text-align:right; } .c-id { color:var(--muted); font-size:12px; text-align:right; }
+  .src { display:inline-block; font-size:11px; border-radius:4px; padding:0 6px; margin-right:4px; background:var(--hist-bg); color:var(--hist); }
+  .src.t { background:var(--soft); color:var(--brand); }
+  .vt-row:hover .src.t, .vt-row[aria-expanded="true"] .src.t { background:var(--card); }
+  .vt-detail { padding:4px 16px 16px; background:var(--soft); border-bottom:1px solid var(--line); }
+  .vt-detail .fields { grid-template-columns:110px 1fr; gap:6px 12px; font-size:14px; }
+  .chiplist span { display:inline-block; background:var(--card); border:1px solid var(--line); border-radius:999px; padding:0 9px; font-size:12px; margin:0 4px 4px 0; }
+  .vt-actions { margin-top:12px; }
+  .dxlist { margin:0; padding:0; list-style:none; } .dxlist li { padding:1px 0; }
+  .c-dx .code, .dxlist .code { margin:0 0 0 2px; }
+  .bar button { white-space:nowrap; }
+  .vt-empty { padding:32px; text-align:center; color:var(--muted); }
+  .vt > :last-child { border-bottom:0; border-radius:0 0 10px 10px; }
+  @media (max-width:700px) {
+    .vt-head { display:none; }
+    .vt-month { top:0; }
+    .vt-cols { grid-template-columns:auto auto 1fr 44px; grid-template-areas:"date who src id" "dx dx dx dx"; gap:4px 10px; }
+    .c-date { grid-area:date; } .c-who { grid-area:who; } .c-dx { grid-area:dx; } .c-src { grid-area:src; text-align:right; }
+    .c-id { grid-area:id; } .c-meds { display:none; }
+    .vt-detail .fields { grid-template-columns:1fr; } .vt-detail dt { margin-top:6px; }
+  }
+  .empty { color:var(--muted); text-align:center; padding:60px 20px; }
+  .cohort { background:var(--soft); border-radius:10px; padding:12px 16px; }
+  .cohort .big { font-size:18px; font-weight:600; color:var(--brand); }
+  .cohort .split { font-size:13px; color:var(--muted); margin-top:2px; }
+  .tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0 4px; }
+  .chip { display:inline-flex; align-items:center; gap:4px; background:var(--card); border:1px solid var(--btn); color:var(--brand); border-radius:999px; padding:2px 4px 2px 10px; font-size:13px; }
+  .chip.fixed { padding-right:10px; border-color:var(--line); }
+  .chip button { border:0; background:none; color:inherit; border-radius:50%; width:20px; height:20px; line-height:18px; padding:0; font-size:15px; }
+  .chip button:hover { background:var(--soft); }
+  .tools .spacer { flex:1; }
+  .older { font-size:13px; color:var(--warn); margin-top:8px; }
+
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-top:12px; transition:box-shadow .3s; }
+  .card.flash { box-shadow:0 0 0 3px var(--btn); }
+  .card .head { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .card .id { font-weight:700; color:var(--brand); }
+  .card .rank { font-size:12px; color:var(--muted); width:22px; }
+  .card .who { font-size:13px; color:var(--muted); }
+  .card .head .spacer { flex:1; }
+  .badges { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .badge { font-size:12px; font-weight:600; border-radius:4px; padding:1px 8px; }
+  .badge.affirmed { color:var(--ok); background:var(--ok-bg); }
+  .badge.negated { color:var(--neg); background:var(--neg-bg); }
+  .badge.family { color:var(--fam); background:var(--fam-bg); }
+  .badge.historical { color:var(--hist); background:var(--hist-bg); }
+  .badge.none { color:var(--muted); background:var(--hist-bg); font-weight:500; }
+  .badge.talk { color:var(--brand); background:var(--soft); font-weight:500; }
+  .fields { display:grid; grid-template-columns:96px 1fr; gap:2px 10px; font-size:13px; margin-top:8px; }
+  .fields dt { color:var(--muted); } .fields dd { margin:0; }
+  .code { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; background:var(--hist-bg); border-radius:4px; padding:0 5px; margin:0 4px 2px 0; display:inline-block; }
+  .snippet { font-size:14px; margin-top:8px; padding-left:10px; border-left:3px solid var(--line); color:var(--ink); }
+  mark { background:var(--mark); color:inherit; border-radius:2px; padding:0 1px; }
+
+  /* full visit drawer */
+  .scrim { position:fixed; inset:0; background:rgba(10,15,35,.45); display:none; z-index:10; }
+  .drawer { position:fixed; top:0; right:0; bottom:0; width:min(720px, 100%); background:var(--card); z-index:11; display:none; flex-direction:column; box-shadow:-8px 0 30px rgba(0,0,0,.2); }
+  body.drawer-open .scrim { display:block; } body.drawer-open #drawer { display:flex; }
+  .drawer header { padding:16px 20px; border-bottom:1px solid var(--line); display:flex; align-items:baseline; gap:12px; }
+  .drawer header h2 { margin:0; font-size:20px; color:var(--brand); }
+  .drawer header .spacer { flex:1; }
+  .tabs { display:flex; gap:4px; padding:0 20px; border-bottom:1px solid var(--line); }
+  .tabs button { border:0; background:none; padding:10px 12px; border-bottom:2px solid transparent; color:var(--muted); }
+  .tabs button[aria-selected="true"] { color:var(--brand); border-bottom-color:var(--btn); font-weight:600; }
+  .pane { overflow:auto; padding:16px 20px 40px; flex:1; }
+  .pane pre { white-space:pre-wrap; font:inherit; font-size:14px; margin:0; }
+  .line { padding:6px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  .line b { display:inline-block; min-width:64px; color:var(--brand); font-weight:600; }
+  .line.patient b { color:var(--fam); }
+
+  /* saved conversations (left panel) */
+  .drawer.left { left:0; right:auto; width:min(380px, 100%); box-shadow:8px 0 30px rgba(0,0,0,.2); }
+  body.hist-open #hist, body.coh-open #coh { display:flex; }
+  body.hist-open .scrim, body.coh-open .scrim { display:block; }
+  .saved { list-style:none; margin:0; padding:0; }
+  .saved li { border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:8px; }
+  .saved li.current { border-color:var(--btn); }
+  .saved .title { font-weight:600; color:var(--ink); word-break:break-word; }
+  .saved .meta { font-size:12px; color:var(--muted); margin:2px 0 8px; }
+  .saved .acts { display:flex; gap:6px; }
+  .saved .acts .del { color:var(--neg); }
+  .rename { display:flex; gap:6px; }
+  .rename input { flex:1; min-width:0; padding:5px 8px; border:1px solid var(--btn); border-radius:6px; background:var(--card); font-size:14px; }
+  .btn.small { padding:5px 12px; font-size:13px; }
+  label.pick { font-size:13px; color:var(--muted); display:inline-flex; align-items:center; gap:4px; cursor:pointer; }
+  label.pick input { width:16px; height:16px; accent-color:var(--btn); }
+  .savebox { background:var(--card); border:1px solid var(--btn); border-radius:10px; padding:12px 16px; margin-top:10px; }
+  .savebox .flabel { margin-top:8px; } .savebox .flabel:first-child { margin-top:0; }
+  .savebox .opts { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-top:4px; font-size:14px; }
+  .savebox select, .savebox input[name="name"] { padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); font-size:14px; }
+  .savebox input[name="name"] { flex:1; min-width:200px; } .savebox input:disabled { opacity:.5; }
+  .savebox .opts:last-child { margin-top:12px; }
+  .saved-note { background:var(--ok-bg); color:var(--ok); border-radius:8px; padding:8px 12px; margin-top:10px; font-size:14px; }
+  .saved-note .ghost { margin-left:6px; }
+  .vt-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .addto { display:inline-flex; gap:6px; align-items:center; }
+  .addto select, .addids input { padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); font-size:14px; }
+  .addids { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0 4px; }
+  .addids input { flex:0 1 320px; min-width:180px; }
+  .vt-line { display:grid; grid-template-columns:minmax(0, 1fr) 44px; border-bottom:1px solid var(--line); }
+  .vt-line .vt-row { border-bottom:0; }
+  .rm { border:0; background:var(--card); color:var(--muted); font-size:18px; line-height:1; }
+  .rm:hover { color:var(--neg); background:var(--neg-bg); }
+  .vt.editing .vt-head { padding-right:60px; }
+  .newcohort { margin-bottom:14px; }
+  .hist-note { font-size:12px; color:var(--muted); margin:0 0 12px; }
+
+  @media (max-width:900px) {
+    body.active .work { display:block; height:auto; }
+    .chat { border-right:0; }
+    .log { overflow:visible; }
+    .composer { position:sticky; bottom:0; background:var(--card); z-index:2; }
+    .visits { padding:12px 16px 40px; border-top:1px solid var(--line); }
+    .bar small, .bar .pill { display:none; }
+  }
+  @media (max-width:900px) { body:not(.active) .work { height:auto; } body:not(.active) .visits { overflow:visible; } }
+  @media (max-width:520px) {
+    .dock .btn { padding:0 14px; }
+    .bar { gap:8px; padding:0 12px; } .bar button { padding:5px 9px; font-size:13px; } .mark img { height:32px; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>Observer IR</h1>
-    <button class="ghost" id="reset" type="button">New conversation</button>
-  </header>
-  <p class="sub">Ask about de-identified Observer clinic visits. Answers cite visits as [V123]; follow-ups like "only women" or "show me more" refine the last search. Everything runs on this machine.</p>
-  <div class="status" id="status">Checking service…</div>
-  <div class="examples" id="examples"></div>
-  <div id="log"></div>
-</main>
-<form id="f">
-  <div>
-    <input id="q" placeholder="e.g. Which patients are on insulin?" required maxlength="500" autocomplete="off">
-    <button id="go">Send</button>
+<div class="bar">
+  <div class="mark"><img src="/observer-logo.png" alt="Observer" width="181" height="40"><small>visit search</small></div>
+  <div class="spacer"></div>
+  <span class="pill remote" id="where" hidden></span>
+  <button type="button" id="coh-btn">Cohorts</button>
+  <button type="button" id="hist-btn">History</button>
+  <button type="button" id="reset">New conversation</button>
+</div>
+
+<section class="work" id="work">
+  <div class="chat">
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="composer" id="composer-slot"></div>
   </div>
-</form>
+  <div class="visits" id="visits"></div>
+</section>
+
+<div class="dock" id="dock"><div class="inner">
+  <div id="dock-slot">
+    <form class="ask" id="f" autocomplete="off">
+      <input id="q" placeholder="Search for something specific, e.g. Which patients are on blood thinners?" required maxlength="500" aria-label="Question">
+      <button class="btn" id="go">Search</button>
+    </form>
+  </div>
+</div></div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer left" id="coh" aria-label="Cohorts" role="dialog" aria-modal="true">
+  <header><h2>Cohorts</h2><span class="spacer"></span><button class="ghost" type="button" id="c-close">Close</button></header>
+  <div class="pane">
+    <p class="hist-note">Save visits from search results with "Save to cohort". Cohorts keep visit IDs only, in this
+      browser on this computer.</p>
+    <form class="rename newcohort" id="c-new"><input name="name" maxlength="120" placeholder="New cohort name" aria-label="New cohort name" required>
+      <button type="submit" class="btn small">Create</button></form>
+    <ul class="saved" id="cohorts"></ul>
+  </div>
+</aside>
+<aside class="drawer left" id="hist" aria-label="Saved conversations" role="dialog" aria-modal="true">
+  <header><h2>History</h2><span class="spacer"></span><button class="ghost" type="button" id="h-close">Close</button></header>
+  <div class="pane">
+    <p class="hist-note">Conversations save automatically in this browser on this computer. Only your questions and the
+      visit IDs cited are kept, never record text. Opening one asks the questions again.</p>
+    <ul class="saved" id="saved"></ul>
+  </div>
+</aside>
+<aside class="drawer" id="drawer" aria-label="Full visit" role="dialog" aria-modal="true">
+  <header><h2 id="d-title">Visit</h2><span class="muted small" id="d-sub"></span><span class="spacer"></span>
+    <button class="ghost" type="button" id="d-close">Close</button></header>
+  <div class="tabs" id="d-tabs" role="tablist"></div>
+  <div class="pane" id="d-pane"></div>
+</aside>
+
 <script>
 const $ = id => document.getElementById(id);
+// Every value from the server goes through esc() before it reaches innerHTML (eval/redteam.py checks the templates).
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let session = null;
-const EXAMPLES = ["Which patients have HTN?", "only women", "those over 60", "show me more", "Which patients are on insulin?", "Which patients have chest pain?", "Which patients have leprosy?"];
-$("examples").innerHTML = EXAMPLES.map(e => `<button class="ghost" type="button">${esc(e)}</button>`).join("");
-$("examples").addEventListener("click", e => { if (e.target.tagName === "BUTTON") { $("q").value = e.target.textContent; $("f").requestSubmit(); } });
 
-fetch("/health").then(async r => { const h = await r.json(); if (!r.ok) throw new Error(h.detail || r.statusText); return h; }).then(h => {
-  const model = h.llm_status === "ok" ? "model " + h.llm : "no model (" + h.llm + ": " + h.llm_status + "); using rules and extractive answers";
-  $("status").textContent = h.visits.real + " visits · retrieval " + h.system + " · " + model + " · data " + h.data;
-}).catch(err => { $("status").textContent = "Service not ready: " + (err && err.message ? err.message : "not reachable"); });
+const MENTIONS = {affirmed: "Affirmed", negated: "Negated", family: "Family history", historical: "Past history"};
+const STOP = new Set("which what who whom patients patient visits visit with have having were does that this those these only from over under show more about".split(" "));
 
-function add(html, cls) { const d = document.createElement("div"); d.className = "msg " + (cls || ""); d.innerHTML = html; $("log").appendChild(d); d.scrollIntoView({block: "end"}); return d; }
+let session = null, turns = [], selected = -1, busy = false;
+let view = "browse", health = null, convId = null;
+// The browse list loads every visit at once (about 100-220), so sorting and quick filters run in the browser.
+const browse = {items: [], total: null, loading: null, error: "", sort: {key: "date", dir: -1}, filters: new Set(),
+                open: null, scroll: 0};
+const PAGE_SIZE = 500;
+let lastView = "browse";
+// Cohorts: named sets of visit IDs saved from search results (IDs only, in this browser's localStorage)
+const cohortUI = {current: null, pick: new Set(), box: false, flash: null, renaming: null, note: null};
 
-function filters(f) {
-  const out = [];
-  if (f.sex) out.push(f.sex === "F" ? "women" : "men");
-  if (f.age_min != null) out.push("age ≥ " + f.age_min);
-  if (f.age_max != null) out.push("age ≤ " + f.age_max);
-  if (f.year_from != null) out.push("from " + f.year_from);
-  if (f.year_to != null) out.push("to " + f.year_to);
-  return out;
+// ---- start: every visit, newest first; the search box is docked at the bottom ----------------------------
+
+fetch("/health").then(async r => {
+  const h = await r.json();
+  if (!r.ok) throw new Error(typeof h.detail === "string" ? h.detail : r.statusText);
+  return h;
+}).then(h => {
+  const ok = h.llm_status === "ok", remote = ok && /^(claude|databricks|openai)/.test(h.llm);
+  health = {text: h.visits.real + " visits · search " + h.system + " · " + (ok ? "model " + h.llm : "no model, so rules and extractive answers") + " · data " + h.data};
+  if (remote) { $("where").textContent = "Remote model: " + h.llm; $("where").hidden = false; }  // only shown when records leave the machine
+  if (view === "browse") render();
+}).catch(err => {
+  health = {bad: true, text: "The service is not ready: " + (err && err.message ? err.message : "not reachable")};
+  if (view === "browse") render();
+});
+
+function loadMore() {
+  if (browse.loading) return browse.loading;
+  if (browse.total != null && browse.items.length >= browse.total) return Promise.resolve();
+  browse.error = "";
+  browse.loading = fetchAll().finally(() => { browse.loading = null; if (view === "browse") render(); });
+  if (view === "browse") render();
+  return browse.loading;
 }
 
-$("reset").addEventListener("click", () => {
-  if (session) fetch("/chat/" + encodeURIComponent(session), {method: "DELETE"});
-  session = null; $("log").innerHTML = "";
-});
-
-// "Full visit": fetch the whole visit (redacted by the service) and show it in a row under the result.
-$("log").addEventListener("click", async e => {
-  const b = e.target.closest("button.open"); if (!b || !session) return;
-  const row = b.closest("tr"), next = row.nextElementSibling;
-  if (next && next.classList.contains("fullrow")) { next.remove(); b.textContent = "Full visit"; return; }
-  const tr = document.createElement("tr"); tr.className = "fullrow";
-  tr.innerHTML = `<td colspan="4"><div class="full meta">Loading…</div></td>`;
-  row.after(tr); b.textContent = "Hide";
+async function fetchAll() {
   try {
-    const r = await fetch("/visit/" + encodeURIComponent(b.dataset.visit) + "?session_id=" + encodeURIComponent(session));
-    const v = await r.json();
-    if (!r.ok) throw new Error(typeof v.detail === "string" ? v.detail : r.statusText);
-    tr.firstElementChild.innerHTML = `<div class="full"><strong>${esc(v.doc_id)}</strong> <span class="meta">${esc(v.visit_date)} · ${esc(v.sex)} · ${esc(v.age)} · ${esc(v.words)} words</span>
-      <div><span class="meta">Diagnoses:</span> ${esc(v.diagnosis) || "-"}</div>
-      <div><span class="meta">ICD-10:</span> ${esc(v.icd_code) || "-"}</div>
-      <div><span class="meta">Medications:</span> ${esc(v.medications) || "-"}</div>
-      <pre>${esc(v.text)}</pre></div>`;
-  } catch (err) { tr.firstElementChild.innerHTML = `<div class="note">Could not load the visit: ${esc(err.message)}</div>`; }
-});
+    do {
+      const params = new URLSearchParams({offset: browse.items.length, limit: PAGE_SIZE});
+      if (session) params.set("session_id", session);
+      const r = await fetch("/visits?" + params);
+      const d = await r.json();
+      if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : r.statusText);
+      session = d.session_id;  // the browse session carries on into the conversation, so listed visits open
+      browse.total = d.total;
+      browse.items.push(...d.results);
+      if (!d.results.length) break;
+    } while (browse.items.length < browse.total);
+  } catch (err) { browse.error = err.message || "could not load visits"; }
+}
 
-$("f").addEventListener("submit", async e => {
-  e.preventDefault();
-  const text = $("q").value.trim(); if (!text) return;
-  $("q").value = ""; $("go").disabled = true;
-  add(`<pre>${esc(text)}</pre>`, "you");
-  const wait = add(`<span class="meta">Thinking…</span>`);
+// ---- formatting for the browse table ----
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const ymd = iso => /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
+function fmtDate(iso) { const m = ymd(iso); return m ? MONTHS[+m[2] - 1].slice(0, 3) + " " + (+m[3]) + ", " + m[1] : (iso || "–"); }
+function monthOf(iso) { const m = ymd(iso); return m ? MONTHS[+m[2] - 1] + " " + m[1] : "Date unknown"; }
+function who(v) { return (v.sex === "F" || v.sex === "M" ? v.sex : "?") + " · " + (v.age == null ? "?" : v.age); }
+function titleCase(t) { return t.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase()); }
+// "AMLODIPINE BESYLATE 10 MG PO TABS" -> "Amlodipine Besylate": the words before the first dose or bracket
+function drugNames(v) {
+  const out = [];
+  String(v.medications || "").split(/;\s*/).filter(Boolean).forEach(d => {
+    const name = titleCase(d.split(/\s+(?=[\d(])/)[0].replace(/[,.\s]+$/, ""));
+    if (name && !out.includes(name)) out.push(name);
+  });
+  return out;
+}
+// transcript labels without exact repeats; the source spelling is kept
+function talkLabels(v) {
+  const seen = new Set(), out = [];
+  [v.affect, v.proficiency].join(";").split(/;\s*/).map(x => x.trim()).filter(x => x && !/^n\/?a$/i.test(x)).forEach(x => {
+    if (!seen.has(x.toLowerCase())) { seen.add(x.toLowerCase()); out.push(x); }
+  });
+  return out;
+}
+function conditions(v) {
+  if (Array.isArray(v.conditions)) return v.conditions;
+  return String(v.diagnosis || "").split(/;\s*/).filter(Boolean).map(n => [n, ""]);
+}
+function pairHtml([name, code]) { return esc(name || "Unnamed") + (code ? ` <span class="code">${esc(code)}</span>` : ""); }
+
+// ---- quick filters: a visit matches any chip on in a group (all of them for Source), and every group ----
+function filterGroups() {
+  const years = [...new Set(browse.items.map(v => (ymd(v.visit_date) || [])[1]).filter(Boolean))].sort().reverse();
+  return [
+    {label: "Sex", chips: [["F", "Female", v => v.sex === "F"], ["M", "Male", v => v.sex === "M"]]},
+    {label: "Age", chips: [["a0", "Under 50", v => v.age != null && v.age < 50],
+                           ["a50", "50–69", v => v.age != null && v.age >= 50 && v.age < 70],
+                           ["a70", "70+", v => v.age != null && v.age >= 70]]},
+    {label: "Source", all: true, chips: [["t", "Has transcript", v => v.has_transcript], ["n", "Has note", v => v.has_note]]},
+    {label: "Year", chips: years.map(y => ["y" + y, y, v => String(v.visit_date || "").startsWith(y)])},
+  ].filter(g => g.chips.length);
+}
+
+function visibleVisits(groups, items = browse.items) {
+  const on = browse.filters;
+  let list = items.filter(v => groups.every(g => {
+    const active = g.chips.filter(([key]) => on.has(key));
+    return !active.length || (g.all ? active.every(([, , test]) => test(v)) : active.some(([, , test]) => test(v)));
+  }));
+  const {key, dir} = browse.sort;
+  const val = v => key === "patient" ? (v.age == null ? (dir > 0 ? 999 : -1) : v.age) : String(v.visit_date || "") + v.doc_id.padStart(8, "0");
+  return list.sort((a, b) => (val(a) < val(b) ? -1 : val(a) > val(b) ? 1 : 0) * dir);
+}
+
+function rowHtml(v, cohortId) {
+  const pairs = conditions(v), open = browse.open === v.doc_id, meds = drugNames(v);
+  const dx = pairs.length
+    ? '<span class="names">' + pairs.slice(0, 2).map(pairHtml).join(" · ") + "</span>" + (pairs.length > 2 ? `<span class="more">+${esc(pairs.length - 2)}</span>` : "")
+    : `<span class="names muted">${esc(v.has_transcript && !v.has_note ? "Transcript only" : "No diagnoses recorded")}</span>`;
+  const src = (v.has_note ? '<span class="src">Note</span>' : "") + (v.has_transcript ? '<span class="src t">Transcript</span>' : "");
+  let row = `<button type="button" class="vt-row vt-cols" data-row="${esc(v.doc_id)}" aria-expanded="${esc(open)}">` +
+    `<span class="c-date">${esc(fmtDate(v.visit_date))}</span><span class="c-who">${esc(who(v))}</span>` +
+    `<span class="c-dx">` + dx + "</span>" +
+    `<span class="c-meds num">${esc(meds.length || "–")}</span><span class="c-src">` + src + "</span>" +
+    `<span class="c-id">${esc(v.doc_id)}</span></button>`;
+  if (cohortId) row = '<div class="vt-line">' + row +  // in a cohort, each row has its own remove button
+    `<button type="button" class="rm" data-uncohort="${esc(v.doc_id)}" aria-label="Remove ${esc(v.doc_id)} from this cohort" title="Remove from cohort">×</button></div>`;
+  if (!open) return row;
+  const labels = talkLabels(v);
+  return row + '<div class="vt-detail"><dl class="fields">' +
+    "<dt>Diagnoses</dt><dd>" + (pairs.length ? '<ul class="dxlist">' + pairs.map(x => "<li>" + pairHtml(x) + "</li>").join("") + "</ul>" : "–") + "</dd>" +
+    `<dt>Medications</dt><dd>${esc(meds.length ? meds.join(" · ") : "–")}</dd>` +
+    (labels.length ? '<dt>Transcript</dt><dd class="chiplist">' + labels.map(l => `<span>${esc(l)}</span>`).join("") + "</dd>" : "") +
+    `</dl><div class="vt-actions"><button type="button" class="btn" data-open="${esc(v.doc_id)}">Open full visit ›</button>` +
+    (cohortId ? `<button type="button" class="ghost del" data-uncohort="${esc(v.doc_id)}">Remove from cohort</button>` : addToHtml(v)) + "</div></div>";
+}
+
+function filterBarHtml(groups, shown, of) {
+  const on = browse.filters;
+  return '<div class="fbar">' +
+    groups.map(g => `<div class="fgroup" role="group" aria-label="${esc(g.label)}"><div class="flabel">${esc(g.label)}</div><div class="fchips">` +
+      g.chips.map(([key, label]) =>
+        `<button type="button" class="fchip" data-fchip="${esc(key)}" aria-pressed="${esc(on.has(key))}">${esc(label)}</button>`).join("") +
+      "</div></div>").join("") +
+    (on.size ? `<span class="fcount">${esc(shown)} of ${esc(of)} visits<button type="button" data-fclear="1">Clear</button></span>` : "") +
+    "</div>";
+}
+
+// "Add to cohort" in an expanded All visits row, and which cohorts the visit is already in
+function addToHtml(v) {
+  const cs = loadCohorts();
+  if (!cs.length) return '<span class="muted small">To group visits, create a cohort under Cohorts.</span>';
+  const inside = cs.filter(c => c.ids.includes(v.doc_id));
+  const options = cs.filter(c => !c.ids.includes(v.doc_id));
+  return (options.length
+      ? `<form class="addto" data-addto="${esc(v.doc_id)}"><select name="cohort" aria-label="Cohort">` +
+        options.map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.ids.length)})</option>`).join("") +
+        '</select><button type="submit" class="ghost">Add to cohort</button></form>'
+      : "") +
+    (inside.length ? `<span class="muted small">In: ${esc(inside.map(c => c.name).join(", "))}</span>` : "");
+}
+
+function tableHtml(list, cohortId, emptyText) {
+  const {key, dir} = browse.sort;
+  const arrow = k => k === key ? (dir > 0 ? " ▴" : " ▾") : "";
+  const sortAttr = k => k === key ? (dir > 0 ? "ascending" : "descending") : "none";
+  const th = '<div class="vt-head vt-cols" role="row">' +
+    `<button type="button" data-sort="date" aria-sort="${esc(sortAttr("date"))}" class="${esc(key === "date" ? "on" : "")}">Date${esc(arrow("date"))}</button>` +
+    `<button type="button" data-sort="patient" aria-sort="${esc(sortAttr("patient"))}" class="${esc(key === "patient" ? "on" : "")}">Patient${esc(arrow("patient"))}</button>` +
+    '<span>Diagnoses</span><span class="num">Meds</span><span class="c-src">Source</span><span class="c-id">ID</span></div>';
+  let rows = "", month = null;
+  list.forEach(v => {
+    if (key === "date" && monthOf(v.visit_date) !== month) { month = monthOf(v.visit_date); rows += `<div class="vt-month">${esc(month)}</div>`; }
+    rows += rowHtml(v, cohortId);
+  });
+  return `<div class="vt${esc(cohortId ? " editing" : "")}">` + th + (rows || `<div class="vt-empty">${esc(emptyText)}</div>`) + "</div>";
+}
+
+function browseHtml() {
+  // only a problem with the service is worth a line under the heading
+  const st = health && health.bad ? `<div class="status bad">${esc(health.text)}</div>` : "";
+  const head = '<div class="browse-head"><h1>All visits</h1>' + st + "</div>";
+  if (browse.error) return head + `<div class="callout">Could not load visits: ${esc(browse.error)}</div>`;
+  if (browse.total == null) return head + '<p class="muted">Loading…</p>';
+  const groups = filterGroups(), list = visibleVisits(groups);
+  return head + filterBarHtml(groups, list.length, browse.items.length) + tableHtml(list, null, "No visits match these filters.");
+}
+
+// one line about who is in a set of visits
+function summaryLine(list) {
+  const f = list.filter(v => v.sex === "F").length, m = list.filter(v => v.sex === "M").length;
+  const ages = list.map(v => v.age).filter(a => a != null).sort((a, b) => a - b);
+  return f + " female, " + m + " male" + (ages.length ? " · ages " + ages[0] + "–" + ages[ages.length - 1] : "") +
+    " · " + list.filter(v => v.has_transcript).length + " with a transcript";
+}
+
+function cohortHtml() {
+  const c = loadCohorts().find(x => x.id === cohortUI.current);
+  if (!c) return '<div class="browse-head"><h1>Cohort</h1></div><p class="muted">This cohort was deleted.</p>' +
+    '<button type="button" class="ghost" data-view="browse">Back to all visits</button>';
+  if (browse.total == null) return `<div class="browse-head"><div class="flabel">Cohort</div><h1>${esc(c.name)}</h1></div><p class="muted">Loading…</p>`;
+  const byId = new Map(browse.items.map(v => [v.doc_id, v]));
+  const members = c.ids.map(id => byId.get(id)).filter(Boolean), missing = c.ids.length - members.length;
+  const groups = filterGroups(), list = visibleVisits(groups, members);
+  return `<div class="browse-head"><div class="flabel">Cohort</div><h1>${esc(c.name)}</h1></div>` +
+    '<div class="cohort">' + `<div class="big">${esc(members.length)} visit${esc(members.length === 1 ? "" : "s")}</div>` +
+    `<div class="split">${esc(summaryLine(members))}${esc(c.queries && c.queries.length ? " · from “" + c.queries.join("”, “") + "”" : "")}</div></div>` +
+    (missing ? `<div class="older">${esc(missing)} visit${esc(missing === 1 ? " is" : "s are")} not in the current data and ${esc(missing === 1 ? "is" : "are")} left out.</div>` : "") +
+    '<div class="tools"><button type="button" class="ghost" data-view="browse">‹ All visits</button><span class="spacer"></span>' +
+    `<button type="button" class="ghost" data-cohort-export="${esc(c.id)}" title="Visit IDs only, no record text">Export visit IDs</button></div>` +
+    `<form class="addids" data-addids="${esc(c.id)}"><input name="ids" placeholder="Add visits by ID, e.g. V12, V40" aria-label="Visit IDs to add" autocomplete="off">` +
+    '<button type="submit" class="ghost">Add</button><span class="muted small">or expand a row in All visits and use Add to cohort. × removes a visit.</span></form>' +
+    (cohortUI.note ? `<div class="saved-note">${esc(cohortUI.note)}</div>` : "") +
+    filterBarHtml(groups, list.length, members.length) + tableHtml(list, c.id, members.length ? "No visits in this cohort match these filters." : "This cohort is empty.");
+}
+
+function render(top = false) {
+  const seg = document.body.classList.contains("active")
+    ? '<div class="seg" role="group" aria-label="Show">' +
+      `<button type="button" data-view="results" aria-pressed="${esc(view === "results")}"` + (selected < 0 ? " disabled" : "") + ">Search results</button>" +
+      `<button type="button" data-view="browse" aria-pressed="${esc(view === "browse")}">All visits${esc(browse.total != null ? " (" + browse.total + ")" : "")}</button>` +
+      (view === "cohort" ? '<button type="button" aria-pressed="true">Cohort</button>' : "") + "</div>"
+    : "";
+  const scroll = $("visits").scrollTop;
+  if (lastView === "browse") browse.scroll = scroll;  // come back to the same place in the list
+  const body = view === "results" && selected >= 0 ? resultsHtml(selected) : view === "cohort" ? cohortHtml() : browseHtml();
+  $("visits").innerHTML = '<div class="wrap">' + seg + body + "</div>";
+  $("visits").scrollTop = view === "browse" ? browse.scroll : (!top && lastView === view ? scroll : 0);
+  lastView = view;
+}
+
+$("f").addEventListener("submit", e => { e.preventDefault(); send($("q").value); });
+
+function resetAll() {
+  if (session) fetch("/chat/" + encodeURIComponent(session), {method: "DELETE"});
+  session = null; turns = []; selected = -1; view = "browse"; convId = null;
+  cohortUI.pick.clear(); cohortUI.box = false; cohortUI.flash = null;
+  browse.items = []; browse.total = null; browse.open = null; browse.scroll = 0;
+  $("log").innerHTML = "";
+  $("dock-slot").appendChild($("f"));
+  document.body.classList.remove("active");
+  $("go").textContent = "Search"; $("q").value = "";
+  $("q").placeholder = "Search for something specific, e.g. Which patients are on blood thinners?";
+  render(); loadMore(); $("q").focus();
+}
+$("reset").addEventListener("click", () => { if (!busy) resetAll(); });
+
+function startWork() {
+  if (document.body.classList.contains("active")) return;
+  document.body.classList.add("active");
+  $("composer-slot").appendChild($("f"));
+  $("go").textContent = "Send";
+  $("q").placeholder = "Ask a follow-up, e.g. only women";
+  if (!$("hint")) $("composer-slot").insertAdjacentHTML("beforeend",
+    '<div class="hint" id="hint">Follow-ups refine the last search. A new topic starts a new search.</div>');
+  render();
+}
+
+render(); loadMore();
+
+async function send(text, record = true) {
+  text = String(text || "").trim();
+  if (!text || busy) return;
+  busy = true; $("go").disabled = true; $("q").value = "";
+  if (browse.loading) await browse.loading;  // one session for the list and the chat, so listed visits stay openable
+  startWork();
+  const q = document.createElement("div"); q.className = "q"; q.textContent = text; $("log").appendChild(q);
+  const a = document.createElement("div"); a.className = "a"; $("log").appendChild(a);
+  const t0 = Date.now();
+  a.innerHTML = '<span class="typing">Searching…</span>';
+  const tick = setInterval(() => { a.innerHTML = `<span class="typing">Searching… ${esc(Math.round((Date.now() - t0) / 1000))} s</span>`; }, 1000);
+  a.scrollIntoView({block: "end"});
   try {
     const r = await fetch("/chat", {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify(session ? {message: text, session_id: session} : {message: text})});
     const raw = await r.text();
     let d;
-    try { d = JSON.parse(raw); } catch (e) { throw new Error("server returned " + r.status + ": " + raw.slice(0, 200) + " (see the uvicorn window for details)"); }
-    if (!r.ok) throw new Error(d.detail ? (typeof d.detail === "string" ? d.detail : JSON.stringify(d.detail)) : r.statusText);
+    try { d = JSON.parse(raw); } catch (_) { throw new Error("server returned " + r.status + ": " + raw.slice(0, 200) + " (see the uvicorn window)"); }
+    if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : JSON.stringify(d.detail || r.statusText));
     session = d.session_id;
-    const c = d.checks;
-    const rows = d.results.map((v, i) => {
-      const ctx = Object.entries(v.context || {}).filter(([k, n]) => n).map(([k, n]) => `<span class="tag">${esc(k)} ${esc(n)}</span>`).join("");
-      return `<tr><td>${esc(i + 1)}</td><td>${esc(v.doc_id)}<div class="meta">${esc(v.visit_date)} · ${esc(v.sex)} · ${esc(v.age)}</div><button class="ghost open" type="button" data-visit="${esc(v.doc_id)}">Full visit</button></td><td>${ctx || "-"}</td><td>${esc(v.diagnosis)}<div class="meta">${esc(v.snippet.slice(0, 200))}…</div></td></tr>`;
-    }).join("");
-    wait.innerHTML = `<div class="chips">${[d.action, ...filters(d.filters)].map(x => `<span>${esc(x)}</span>`).join("")}</div>
-      <pre>${esc(d.reply)}</pre>
-      ${d.notes.map(n => `<div class="note">${esc(n)}</div>`).join("")}
-      ${d.searches && d.searches.length ? `<div class="meta">Searches run: ${d.searches.map(s => esc(s.query) + (Object.keys(s.filters || {}).length ? " (" + esc(JSON.stringify(s.filters)) + ")" : "")).join(" · ")}${d.opened && d.opened.length ? " · opened " + esc(d.opened.join(", ")) : ""}</div>` : ""}
-      <div class="meta">${esc(d.llm)} · ${esc(d.timings.total_ms)} ms${c.citations.length ? " · cites " + esc(c.citations.join(", ")) : ""}${c.invalid_citations.length ? " · INVALID " + esc(c.invalid_citations.join(", ")) : ""}${d.fallback ? " · fallback: " + esc(d.fallback) : ""}</div>
-      ${rows ? `<details><summary>${esc(d.results.length)} visits</summary><table><tr><th>#</th><th>Visit</th><th>How it's mentioned</th><th>Diagnosis / passage</th></tr>${rows}</table></details>` : ""}`;
-  } catch (err) { wait.innerHTML = `<div class="note">Error: ${esc(err.message)}</div>`; }
-  $("go").disabled = false; $("q").focus();
+    const i = turns.push({question: text, d, el: a}) - 1;
+    a.dataset.turn = i;
+    a.innerHTML = answerHtml(d, i);
+    if (d.results && d.results.length) select(i);
+    if (record) remember(text, d);
+  } catch (err) {
+    a.innerHTML = `<div class="callout">Error: ${esc(err.message)}</div>`;
+  }
+  clearInterval(tick);
+  busy = false; $("go").disabled = false; $("q").focus();
+  a.scrollIntoView({block: "end"});
+}
+
+// The answer text with [V123] citations turned into buttons that jump to the visit card.
+function cite(text) {
+  return esc(text).replace(/\[(V\d+)\]/g, (m, id) => '<button type="button" class="cite" data-cite="' + id + '">' + id + "</button>");
+}
+
+function answerHtml(d, i) {
+  let text = String(d.reply || "");
+  let lead = "";
+  const nl = text.indexOf("\n");
+  if (/^Searched for /.test(text) && nl > 0) { lead = text.slice(0, nl); text = text.slice(nl + 1); }
+  const notes = (d.notes || []).map(n => `<div class="callout">${esc(n)}</div>`).join("");
+  const c = d.checks || {citations: [], invalid_citations: []};
+  const searches = (d.searches || []).map(s => esc(s.query) + (Object.keys(s.filters || {}).length ? " " + esc(JSON.stringify(s.filters)) : "")).join(" · ");
+  const n = (d.results || []).length;
+  return '<div class="text">' + (lead ? `<span class="lead-line">${esc(lead)}</span>` : "") + cite(text) + "</div>" + notes +
+    (d.fallback ? `<div class="callout">Answered by the fallback: ${esc(d.fallback)}</div>` : "") +
+    (c.invalid_citations && c.invalid_citations.length ? `<div class="callout">Citations not in the results: ${esc(c.invalid_citations.join(", "))}</div>` : "") +
+    '<div class="row">' + (n ? `<button type="button" class="ghost" data-select="${esc(i)}">View ${esc(n)} visits ›</button>` : "<span></span>") +
+    `<details class="more"><summary>Details</summary><div>${esc(d.llm)} · ${esc(d.timings && d.timings.total_ms)} ms · action ${esc(d.action)}` +
+    (searches ? " · searches: " + searches : "") + (d.opened && d.opened.length ? ` · opened ${esc(d.opened.join(", "))}` : "") +
+    `${esc(d.tokens && d.tokens.input ? " · tokens " + d.tokens.input + "/" + d.tokens.output : "")}</div></details></div>`;
+}
+
+$("log").addEventListener("click", e => {
+  const s = e.target.closest("[data-select]");
+  if (s) { select(+s.dataset.select); return; }
+  const c = e.target.closest("[data-cite]");
+  if (c) {
+    const i = +c.closest(".a").dataset.turn;
+    if (i !== selected) select(i);
+    const card = document.querySelector('.card[data-visit="' + CSS.escape(c.dataset.cite) + '"]');
+    if (card) {
+      card.scrollIntoView({behavior: "smooth", block: "center"});
+      card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1400);
+    }
+  }
 });
+
+// ---- visits panel ---------------------------------------------------------------------------------------
+function filterChips(f) {
+  // label, and the follow-up that removes it (core/agent.py CLEAR_CUES)
+  const out = [];
+  if (!f) return out;
+  if (f.sex) out.push([f.sex === "F" ? "Female" : "Male", "any sex"]);
+  if (f.age_min != null && f.age_max != null) out.push([f.age_min === f.age_max ? "Age " + f.age_min : "Age " + f.age_min + "–" + f.age_max, "all ages"]);
+  else if (f.age_min != null) out.push(["Age ≥ " + f.age_min, "all ages"]);
+  else if (f.age_max != null) out.push(["Age ≤ " + f.age_max, "all ages"]);
+  if (f.year_from != null && f.year_to != null) out.push([f.year_from === f.year_to ? "Year " + f.year_from : f.year_from + "–" + f.year_to, "any year"]);
+  else if (f.year_from != null) out.push(["From " + f.year_from, "any year"]);
+  else if (f.year_to != null) out.push(["Through " + f.year_to, "any year"]);
+  return out;
+}
+
+function terms(query) {
+  const words = String(query || "").toLowerCase().match(/[a-z][a-z-]{3,}/g) || [];
+  return [...new Set(words.filter(w => !STOP.has(w)))];
+}
+
+// Escape the snippet piece by piece and wrap the searched words in <mark>, so highlighting never touches markup.
+function highlight(text, words) {
+  if (!words.length) return esc(text);
+  const re = new RegExp("(" + words.map(w => w.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&")).join("|") + ")", "gi");
+  return String(text).split(re).map((part, k) => k % 2 ? "<mark>" + esc(part) + "</mark>" : esc(part)).join("");
+}
+
+function codes(s, max) {
+  const all = String(s || "").split(/;\s*/).filter(Boolean);
+  return all.slice(0, max).map(c => `<span class="code">${esc(c)}</span>`).join("") +
+    (all.length > max ? `<span class="muted small">+${esc(all.length - max)} more</span>` : "");
+}
+
+function cardHtml(v, k, words) {
+  const ctx = Object.entries(v.context || {}).filter(([, n]) => n);
+  const badges = ctx.length
+    ? ctx.map(([m, n]) => `<span class="badge ${esc(m)}">${esc(MENTIONS[m] || m)} ×${esc(n)}</span>`).join("")
+    : '<span class="badge none">Concept not mentioned directly</span>';
+  const talk = v.has_transcript ? '<span class="badge talk">Transcript</span>' : "";
+  const meds = String(v.medications || "").split(/;\s*/).filter(Boolean);
+  return `<article class="card" data-visit="${esc(v.doc_id)}"><div class="head"><span class="rank">${esc(k + 1)}</span>` +
+    `<span class="id">${esc(v.doc_id)}</span><span class="who">${esc(v.visit_date)} · ${esc(v.sex === "F" ? "Female" : v.sex === "M" ? "Male" : v.sex)} · ${esc(v.age == null ? "age unknown" : "age " + v.age)}</span>` +
+    `<span class="spacer"></span><label class="pick"><input type="checkbox" data-pick="${esc(v.doc_id)}"` + (cohortUI.pick.has(v.doc_id) ? " checked" : "") + "> Select</label>" +
+    `<button type="button" class="ghost" data-open="${esc(v.doc_id)}">Full visit ›</button></div>` +
+    '<div class="badges">' + badges + talk + "</div>" +
+    '<dl class="fields">' +
+    `<dt>Diagnoses</dt><dd>${esc(v.diagnosis || "–")}</dd>` +
+    (v.icd_code ? "<dt>ICD-10</dt><dd>" + codes(v.icd_code, 6) + "</dd>" : "") +
+    (meds.length ? `<dt>Medications</dt><dd>${esc(meds.slice(0, 3).join("; "))}${esc(meds.length > 3 ? " +" + (meds.length - 3) + " more" : "")}</dd>` : "") +
+    (talkLabels(v).length ? `<dt>Transcript labels</dt><dd>${esc(talkLabels(v).join("; "))}</dd>` : "") +
+    "</dl>" +
+    '<div class="snippet">' + highlight(String(v.snippet || "").slice(0, 300), words) + "…</div></article>";
+}
+
+function select(i) {
+  if (!turns[i]) return;
+  selected = i; view = "results";
+  cohortUI.pick.clear(); cohortUI.box = false; cohortUI.flash = null;
+  turns.forEach(x => x.el.classList.toggle("sel", x === turns[i]));
+  render(true);
+}
+
+function resultsHtml(i) {
+  const t = turns[i];
+  const d = t.d, res = d.results || [], latest = i === turns.length - 1;
+  // describe / visit follow-ups ("what medications are they on?") run no search: count the visits they show
+  const total = d.counts && d.counts.kept != null ? d.counts.kept : Math.max((d.ranked_ids || []).length, res.length);
+  const women = res.filter(v => v.sex === "F").length, men = res.filter(v => v.sex === "M").length;
+  const ages = res.map(v => v.age).filter(a => a != null).sort((a, b) => a - b);
+  const talks = res.filter(v => v.has_transcript).length;
+  const chips = filterChips(d.filters).map(([label, undo]) => latest
+    ? `<span class="chip">${esc(label)}<button type="button" data-undo="${esc(undo)}" aria-label="Remove filter ${esc(label)}" title="Remove">×</button></span>`
+    : `<span class="chip fixed">${esc(label)}</span>`).join("");
+  return '<div class="cohort">' +
+    `<div class="big">${esc(total)} matching visit${esc(total === 1 ? "" : "s")} · showing ${esc(res.length)}</div>` +
+    `<div class="split">Shown: ${esc(women)} female, ${esc(men)} male` +
+    `${esc(ages.length ? " · ages " + ages[0] + "–" + ages[ages.length - 1] : "")} · ${esc(talks)} with a transcript</div></div>` +
+    '<div class="tools">' + (chips || '<span class="muted small">No filters</span>') +
+    '<span class="spacer"></span>' +
+    (latest ? '<button type="button" class="ghost" data-send="show me more">Show more</button>' : "") +
+    `<button type="button" class="ghost" data-export="${esc(i)}" title="Visit IDs only, no record text">Export visit IDs</button>` +
+    '<button type="button" class="btn small" data-cohort-box="1">Save to cohort</button></div>' +
+    (cohortUI.flash ? `<div class="saved-note">${esc(cohortUI.flash.text)} <button type="button" class="ghost" data-view-cohort="${esc(cohortUI.flash.id)}">View cohort</button></div>` : "") +
+    (cohortUI.box ? saveBoxHtml(i) : "") +
+    (latest ? "" : `<div class="older">Earlier answer: “${esc(t.question)}”. Filters and paging apply to the latest search.</div>`) +
+    res.map((v, k) => cardHtml(v, k, terms(d.query))).join("");
+}
+
+// ---- cohorts ---------------------------------------------------------------------------------------------
+const COHORTS = "observer_ir_cohorts_v1";
+function loadCohorts() {
+  try { const v = JSON.parse(localStorage.getItem(COHORTS) || "[]"); return Array.isArray(v) ? v : []; } catch (_) { return []; }
+}
+function storeCohorts(list) { try { localStorage.setItem(COHORTS, JSON.stringify(list)); } catch (_) { /* storage off */ } }
+
+function turnIds(t) { const d = t.d; return d.ranked_ids && d.ranked_ids.length ? d.ranked_ids : (d.results || []).map(v => v.doc_id); }
+function defaultCohortName(t) { return [t.question, ...filterChips(t.d.filters).map(([label]) => label)].join(" · ").slice(0, 120); }
+
+function saveBoxHtml(i) {
+  const t = turns[i], all = turnIds(t).length, sel = cohortUI.pick.size, existing = loadCohorts();
+  const scopeAll = !sel;
+  return `<form class="savebox" data-cohort-save="${esc(i)}">` +
+    '<div class="flabel">Visits</div><div class="opts">' +
+    `<label><input type="radio" name="scope" value="all"` + (scopeAll ? " checked" : "") + `> All ${esc(all)} matching visit${esc(all === 1 ? "" : "s")}</label>` +
+    `<label><input type="radio" name="scope" value="selected"` + (scopeAll ? "" : " checked") + (sel ? "" : " disabled") + `> ${esc(sel)} selected</label></div>` +
+    '<div class="flabel">Cohort</div><div class="opts">' +
+    '<select name="target" aria-label="Cohort"><option value="new">New cohort</option>' +
+    existing.map(c => `<option value="${esc(c.id)}">Add to: ${esc(c.name)} (${esc(c.ids.length)})</option>`).join("") + "</select>" +
+    `<input name="name" maxlength="120" value="${esc(defaultCohortName(t))}" aria-label="New cohort name" placeholder="Cohort name"></div>` +
+    '<div class="opts"><button type="submit" class="btn small">Save</button><button type="button" class="ghost" data-cohort-box="0">Cancel</button></div></form>';
+}
+
+function saveCohort(form) {
+  const t = turns[+form.dataset.cohortSave];
+  if (!t) return;
+  const ids = form.scope.value === "selected" ? [...cohortUI.pick] : turnIds(t);
+  if (!ids.length) return;
+  const list = loadCohorts(), now = new Date().toISOString();
+  let c;
+  if (form.target.value === "new") {
+    c = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), name: form.name.value.trim().slice(0, 120) || defaultCohortName(t),
+         ids: [...new Set(ids)], queries: [t.question.slice(0, 200)], created: now, updated: now};
+    list.unshift(c);
+  } else {
+    c = list.find(x => x.id === form.target.value);
+    if (!c) return;
+    const before = c.ids.length;
+    c.ids = [...new Set([...c.ids, ...ids])];
+    if (!c.queries.includes(t.question)) c.queries.push(t.question.slice(0, 200));
+    c.updated = now;
+    ids.length = c.ids.length - before;  // how many were new
+  }
+  storeCohorts(list);
+  cohortUI.box = false; cohortUI.pick.clear();
+  cohortUI.flash = {id: c.id, text: (form.target.value === "new" ? "Saved " + c.ids.length : "Added " + ids.length + " new") +
+    " visit" + ((form.target.value === "new" ? c.ids.length : ids.length) === 1 ? "" : "s") + " to “" + c.name + "”."};
+  render();
+}
+
+function downloadIds(ids, name) {
+  const blob = new Blob([ids.join("\n") + "\n"], {type: "text/plain"});
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob); link.download = name; link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+const fileSlug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "cohort";
+
+function addToCohort(cid, ids) {
+  let added = 0;
+  storeCohorts(loadCohorts().map(c => {
+    if (c.id !== cid) return c;
+    const fresh = ids.filter(id => !c.ids.includes(id));
+    added = fresh.length;
+    return {...c, ids: [...c.ids, ...fresh], updated: new Date().toISOString()};
+  }));
+  return added;
+}
+
+async function viewCohort(id) {
+  cohortUI.current = id; cohortUI.note = null; view = "cohort"; closeCohorts(false);
+  render(true);
+  if (browse.total == null || browse.loading) { await loadMore(); render(true); }
+}
+
+$("visits").addEventListener("change", e => {
+  const pk = e.target.closest("[data-pick]");
+  if (pk) { pk.checked ? cohortUI.pick.add(pk.dataset.pick) : cohortUI.pick.delete(pk.dataset.pick); if (cohortUI.box) render(); return; }
+  const f = e.target.closest("[data-cohort-save]");
+  if (f && e.target.name === "target") f.name.disabled = e.target.value !== "new";
+});
+$("visits").addEventListener("submit", e => {
+  const f = e.target.closest("[data-cohort-save]");
+  if (f) { e.preventDefault(); saveCohort(f); return; }
+  const a = e.target.closest("[data-addto]");
+  if (a) { e.preventDefault(); addToCohort(a.cohort.value, [a.dataset.addto]); render(); return; }
+  const ai = e.target.closest("[data-addids]");
+  if (ai) {
+    e.preventDefault();
+    const known = new Set(browse.items.map(v => v.doc_id));
+    const asked = [...new Set((ai.ids.value.match(/v?\d+/gi) || []).map(x => "V" + x.replace(/^v/i, "").replace(/^0+(?=\d)/, "")))];
+    const ok = asked.filter(id => known.has(id)), bad = asked.filter(id => !known.has(id));
+    const added = ok.length ? addToCohort(ai.dataset.addids, ok) : 0;
+    cohortUI.note = asked.length
+      ? "Added " + added + " visit" + (added === 1 ? "" : "s") + (ok.length - added ? " (" + (ok.length - added) + " already in the cohort)" : "") +
+        (bad.length ? ". Not found: " + bad.join(", ") : "") + "."
+      : "Type visit IDs such as V12, V40.";
+    render();
+  }
+});
+
+$("visits").addEventListener("click", e => {
+  if (e.target.closest("label.pick")) return;  // the checkbox's own change event handles it
+  const cb = e.target.closest("[data-cohort-box]");
+  if (cb) { cohortUI.box = cb.dataset.cohortBox === "1"; cohortUI.flash = null; render(); return; }
+  const vc = e.target.closest("[data-view-cohort]"); if (vc) { viewCohort(vc.dataset.viewCohort); return; }
+  const ce = e.target.closest("[data-cohort-export]");
+  if (ce) { const c = loadCohorts().find(x => x.id === ce.dataset.cohortExport); if (c) downloadIds(c.ids, "observer_cohort_" + fileSlug(c.name) + ".txt"); return; }
+  const un = e.target.closest("[data-uncohort]");
+  if (un) {
+    storeCohorts(loadCohorts().map(c => c.id === cohortUI.current ? {...c, ids: c.ids.filter(x => x !== un.dataset.uncohort), updated: new Date().toISOString()} : c));
+    cohortUI.note = "Removed " + un.dataset.uncohort + "."; browse.open = null; render(); return;
+  }
+  const w = e.target.closest("[data-view]"); if (w && !w.disabled) { view = w.dataset.view; render(); return; }
+  const row = e.target.closest("[data-row]");
+  if (row) {
+    const id = row.dataset.row;
+    browse.open = browse.open === id ? null : id; render();
+    const again = document.querySelector('[data-row="' + CSS.escape(id) + '"]'); if (again) again.focus({preventScroll: true});
+    return;
+  }
+  const fc = e.target.closest("[data-fchip]");
+  if (fc) { const k = fc.dataset.fchip; browse.filters.has(k) ? browse.filters.delete(k) : browse.filters.add(k); render(); return; }
+  if (e.target.closest("[data-fclear]")) { browse.filters.clear(); render(); return; }
+  const so = e.target.closest("[data-sort]");
+  if (so) {
+    const k = so.dataset.sort;
+    browse.sort = browse.sort.key === k ? {key: k, dir: -browse.sort.dir} : {key: k, dir: k === "date" ? -1 : 1};
+    render(); return;
+  }
+  const u = e.target.closest("[data-undo]"); if (u) { send(u.dataset.undo); return; }
+  const s = e.target.closest("[data-send]"); if (s) { send(s.dataset.send); return; }
+  const o = e.target.closest("[data-open]"); if (o) { openVisit(o.dataset.open); return; }
+  const x = e.target.closest("[data-export]");
+  if (x) {
+    downloadIds(turnIds(turns[+x.dataset.export]), "observer_visit_ids.txt");
+  }
+});
+
+// ---- saved conversations ---------------------------------------------------------------------------------
+// Kept in this browser's localStorage: the questions asked and the visit IDs cited, never answer or record text.
+// Opening one replays the questions against the local service, so answers always come from the current data.
+const STORE = "observer_ir_conversations_v1", MAX_SAVED = 50;
+
+function loadSaved() {
+  try { const v = JSON.parse(localStorage.getItem(STORE) || "[]"); return Array.isArray(v) ? v : []; } catch (_) { return []; }
+}
+function storeSaved(list) {
+  try { localStorage.setItem(STORE, JSON.stringify(list.slice(0, MAX_SAVED))); } catch (_) { /* private window or storage off */ }
+}
+
+function remember(question, d) {
+  const list = loadSaved(), now = new Date().toISOString();
+  let c = list.find(x => x.id === convId);
+  if (!c) {
+    convId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    c = {id: convId, title: question.slice(0, 120), created: now, questions: [], visits: []};
+  }
+  c.questions.push(question.slice(0, 500));
+  const cited = (d.checks && d.checks.citations) || [];
+  c.visits = [...new Set([...c.visits, ...cited.filter(id => /^V\d+$/.test(id))])];
+  c.updated = now;
+  storeSaved([c, ...list.filter(x => x.id !== c.id)]);
+}
+
+function when(iso) {
+  const t = new Date(iso);
+  return isNaN(t) ? "" : t.toLocaleDateString(undefined, {month: "short", day: "numeric", year: "numeric"}) + " " +
+    t.toLocaleTimeString(undefined, {hour: "numeric", minute: "2-digit"});
+}
+
+let renaming = null;  // id of the conversation whose name is being edited
+
+function renderSaved() {
+  const list = loadSaved();
+  $("saved").innerHTML = list.length ? list.map(c =>
+    `<li class="${esc(c.id === convId ? "current" : "")}">` +
+    (c.id === renaming
+      ? `<form class="rename" data-rename-form="${esc(c.id)}"><input class="rename-input" value="${esc(c.title)}" maxlength="120" aria-label="Conversation name" required>` +
+        '<button type="submit" class="btn small">Save</button><button type="button" class="ghost" data-cancel-rename="1">Cancel</button></form>'
+      : `<div class="title">${esc(c.title)}</div>`) +
+    `<div class="meta">${esc(c.questions.length)} question${esc(c.questions.length === 1 ? "" : "s")} · ${esc(c.visits.length)} visits cited · ${esc(when(c.updated))}</div>` +
+    `<div class="acts"><button type="button" class="ghost" data-open-conv="${esc(c.id)}">Open</button>` +
+    `<button type="button" class="ghost" data-rename-conv="${esc(c.id)}">Rename</button>` +
+    `<button type="button" class="ghost del" data-del-conv="${esc(c.id)}">Delete</button></div></li>`).join("")
+    : '<li class="muted small">No saved conversations yet. Ask a question and it appears here.</li>';
+  const input = $("saved").querySelector(".rename-input");
+  if (input) { input.focus(); input.select(); }
+}
+
+function renameSaved(id, title) {
+  title = String(title || "").trim().slice(0, 120);
+  if (title) storeSaved(loadSaved().map(c => c.id === id ? {...c, title} : c));  // keeps the list order
+  renaming = null; renderSaved();
+}
+
+function openHistory() { lastFocus = document.activeElement; renderSaved(); document.body.classList.add("hist-open"); $("h-close").focus(); }
+function closeHistory() { renaming = null; document.body.classList.remove("hist-open"); if (lastFocus) lastFocus.focus(); }
+$("hist-btn").addEventListener("click", openHistory);
+$("h-close").addEventListener("click", closeHistory);
+
+$("saved").addEventListener("submit", e => {
+  const f = e.target.closest("[data-rename-form]");
+  if (f) { e.preventDefault(); renameSaved(f.dataset.renameForm, f.querySelector("input").value); }
+});
+$("saved").addEventListener("keydown", e => {
+  // Escape cancels the rename without closing the panel
+  if (e.key === "Escape" && e.target.classList.contains("rename-input")) { e.stopPropagation(); renaming = null; renderSaved(); }
+});
+
+$("saved").addEventListener("click", async e => {
+  const ren = e.target.closest("[data-rename-conv]");
+  if (ren) { renaming = ren.dataset.renameConv; renderSaved(); return; }
+  if (e.target.closest("[data-cancel-rename]")) { renaming = null; renderSaved(); return; }
+  const del = e.target.closest("[data-del-conv]");
+  if (del) {
+    storeSaved(loadSaved().filter(c => c.id !== del.dataset.delConv));
+    if (convId === del.dataset.delConv) convId = null;
+    renderSaved(); return;
+  }
+  const open = e.target.closest("[data-open-conv]");
+  if (!open || busy) return;
+  const c = loadSaved().find(x => x.id === open.dataset.openConv);
+  if (!c) return;
+  closeHistory(); resetAll();
+  convId = c.id;
+  for (const q of c.questions) await send(q, false);  // replay; the saved entry already has these questions
+  const now = loadSaved(), latest = now.find(x => x.id === c.id);  // re-read: it may have been renamed meanwhile
+  if (latest) storeSaved([{...latest, updated: new Date().toISOString()}, ...now.filter(x => x.id !== c.id)]);
+});
+
+function renderCohorts() {
+  const list = loadCohorts();
+  $("cohorts").innerHTML = list.length ? list.map(c =>
+    `<li class="${esc(view === "cohort" && c.id === cohortUI.current ? "current" : "")}">` +
+    (c.id === cohortUI.renaming
+      ? `<form class="rename" data-crename-form="${esc(c.id)}"><input class="rename-input" value="${esc(c.name)}" maxlength="120" aria-label="Cohort name" required>` +
+        '<button type="submit" class="btn small">Save</button><button type="button" class="ghost" data-ccancel="1">Cancel</button></form>'
+      : `<div class="title">${esc(c.name)}</div>`) +
+    `<div class="meta">${esc(c.ids.length)} visit${esc(c.ids.length === 1 ? "" : "s")} · ${esc(when(c.updated))}</div>` +
+    `<div class="acts"><button type="button" class="ghost" data-cview="${esc(c.id)}">View/Edit</button>` +
+    `<button type="button" class="ghost" data-crename="${esc(c.id)}">Rename</button>` +
+    `<button type="button" class="ghost" data-cexport="${esc(c.id)}">Export IDs</button>` +
+    `<button type="button" class="ghost del" data-cdel="${esc(c.id)}">Delete</button></div></li>`).join("")
+    : '<li class="muted small">No cohorts yet. Search, then use "Save to cohort" above the results.</li>';
+  const input = $("cohorts").querySelector(".rename-input");
+  if (input) { input.focus(); input.select(); }
+}
+function openCohorts() { lastFocus = document.activeElement; renderCohorts(); document.body.classList.add("coh-open"); $("c-close").focus(); }
+function closeCohorts(refocus = true) { cohortUI.renaming = null; document.body.classList.remove("coh-open"); if (refocus && lastFocus) lastFocus.focus(); }
+$("coh-btn").addEventListener("click", openCohorts);
+$("c-new").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = e.target.name.value.trim().slice(0, 120);
+  if (!name) return;
+  const now = new Date().toISOString(), id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  storeCohorts([{id, name, ids: [], queries: [], created: now, updated: now}, ...loadCohorts()]);
+  e.target.reset();
+  viewCohort(id);
+});
+$("c-close").addEventListener("click", () => closeCohorts());
+$("cohorts").addEventListener("submit", e => {
+  const f = e.target.closest("[data-crename-form]");
+  if (!f) return;
+  e.preventDefault();
+  const name = f.querySelector("input").value.trim().slice(0, 120);
+  if (name) storeCohorts(loadCohorts().map(c => c.id === f.dataset.crenameForm ? {...c, name} : c));
+  cohortUI.renaming = null; renderCohorts();
+  if (view === "cohort") render();
+});
+$("cohorts").addEventListener("keydown", e => {
+  if (e.key === "Escape" && e.target.classList.contains("rename-input")) { e.stopPropagation(); cohortUI.renaming = null; renderCohorts(); }
+});
+$("cohorts").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const id = b.dataset.cview || b.dataset.crename || b.dataset.cexport || b.dataset.cdel;
+  if (b.dataset.cview) viewCohort(id);
+  else if (b.dataset.crename) { cohortUI.renaming = id; renderCohorts(); }
+  else if (b.dataset.ccancel) { cohortUI.renaming = null; renderCohorts(); }
+  else if (b.dataset.cexport) { const c = loadCohorts().find(x => x.id === id); if (c) downloadIds(c.ids, "observer_cohort_" + fileSlug(c.name) + ".txt"); }
+  else if (b.dataset.cdel) {
+    const c = loadCohorts().find(x => x.id === id);
+    if (c && confirm("Delete the cohort “" + c.name + "”? This can't be undone.")) {
+      storeCohorts(loadCohorts().filter(x => x.id !== id));
+      renderCohorts();
+      if (view === "cohort" && cohortUI.current === id) render();
+    }
+  }
+});
+
+// ---- full visit drawer ----------------------------------------------------------------------------------
+let lastFocus = null;
+function closeDrawer() { document.body.classList.remove("drawer-open"); if (lastFocus) lastFocus.focus(); }
+$("scrim").addEventListener("click", () => {
+  if (document.body.classList.contains("hist-open")) closeHistory();
+  else if (document.body.classList.contains("coh-open")) closeCohorts();
+  else closeDrawer();
+});
+$("d-close").addEventListener("click", closeDrawer);
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (document.body.classList.contains("hist-open")) closeHistory();
+  else if (document.body.classList.contains("coh-open")) closeCohorts();
+  else if (document.body.classList.contains("drawer-open")) closeDrawer();
+});
+
+// The visit text is the notes ("[Type] text" blocks), then "[Transcript]" lines, then a "[Transcript labels]" line.
+function splitVisit(text) {
+  const s = String(text || "");
+  const at = s.search(/(^|\n\n)\[Transcript\]\n/);
+  if (at < 0) return {note: s, transcript: ""};
+  const rest = s.slice(at).replace(/^\n\n/, "").replace(/^\[Transcript\]\n/, "");
+  return {note: s.slice(0, at), transcript: rest.replace(/\n\n\[Transcript labels\][^\n]*\s*$/, "")};
+}
+
+function transcriptHtml(t) {
+  return t.split("\n").filter(Boolean).map(line => {
+    const m = line.match(/^([A-Za-z][A-Za-z ]{0,20}):\s?(.*)$/);
+    return m ? `<div class="line ${esc(m[1].toLowerCase())}"><b>${esc(m[1])}</b> ${esc(m[2])}</div>` : `<div class="line">${esc(line)}</div>`;
+  }).join("");
+}
+
+async function openVisit(id) {
+  if (!session) return;
+  lastFocus = document.activeElement;
+  document.body.classList.add("drawer-open");
+  $("d-title").textContent = id; $("d-sub").textContent = ""; $("d-tabs").innerHTML = "";
+  $("d-pane").innerHTML = '<span class="muted">Loading…</span>';
+  $("d-close").focus();
+  try {
+    const r = await fetch("/visit/" + encodeURIComponent(id) + "?session_id=" + encodeURIComponent(session));
+    const v = await r.json();
+    if (!r.ok) throw new Error(typeof v.detail === "string" ? v.detail : r.statusText);
+    $("d-sub").textContent = [v.visit_date, v.sex, v.age == null ? "" : "age " + v.age, v.words + " words"].filter(Boolean).join(" · ");
+    const parts = splitVisit(v.text);
+    const views = {
+      Summary: '<dl class="fields">' + `<dt>Diagnoses</dt><dd>${esc(v.diagnosis || "–")}</dd>` +
+        "<dt>ICD-10</dt><dd>" + (v.icd_code ? codes(v.icd_code, 40) : "–") + "</dd>" +
+        `<dt>Medications</dt><dd>${esc(v.medications || "–")}</dd></dl>`,
+      Note: parts.note.trim() ? `<pre>${esc(parts.note.trim())}</pre>` : '<span class="muted">This visit has no note.</span>',
+    };
+    if (parts.transcript.trim()) views.Transcript = transcriptHtml(parts.transcript);
+    const names = Object.keys(views);
+    $("d-tabs").innerHTML = names.map(n => `<button type="button" role="tab" data-tab="${esc(n)}">${esc(n)}</button>`).join("");
+    const show = n => {
+      $("d-pane").innerHTML = views[n];
+      $("d-tabs").querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === n));
+    };
+    $("d-tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) show(b.dataset.tab); };
+    show(names.includes("Note") && parts.note.trim() ? "Note" : names[names.length - 1]);
+  } catch (err) {
+    $("d-pane").innerHTML = `<div class="callout">Could not load the visit: ${esc(err.message)}</div>`;
+  }
+}
 </script>
 </body>
 </html>

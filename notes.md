@@ -155,6 +155,11 @@ embeddings are cached so the service starts in seconds after the first time. The
 `pip install -r requirements-dense.txt`. Still to run: retrieval, cutoff, red team, bias, and Rachel's silver
 standard (Colab `STEPS = "setup retrieval silver cutoff redteam bias agent"`).
 
+**Rachel's UI merged into `claude-updates` (26 Nov):** browse all visits first, two-pane chat with visit cards,
+removable filter chips ("any sex" / "all ages" / "any year"), History and Cohorts (visit IDs only, in the browser),
+`/visits` endpoint and the Observer logo. Works with the chat memory: "what medications are they on?" and
+"tell me more about V12" show their visits in the results pane.
+
 ## Final submission timeline (Fri 20 Nov – Sat 28 Nov)
 
 Professor's feedback (before he knew Qwen writes the agent's searches): **silver labels are fine, but the project

@@ -38,7 +38,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from fastapi import FastAPI, HTTPException, Query as Param, Request  # noqa: E402
-from fastapi.responses import HTMLResponse, JSONResponse  # noqa: E402
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 from starlette.middleware.trustedhost import TrustedHostMiddleware  # noqa: E402
 
@@ -120,11 +120,23 @@ def agent():
     return STATE["agent"]
 
 
+def browse_summary(v):
+    """One visit for the browse list: the structured fields only (no note text), redacted like search results."""
+    return {"doc_id": v["doc_id"], "visit_date": v["visit_date"], "sex": v["sex"], "age": v["age"],
+            "diagnosis": generate.redact(v["diagnosis"])[:200], "icd_code": generate.redact(v.get("icd_code", ""))[:120],
+            "medications": generate.redact(v.get("medications", "")), "has_transcript": bool(v.get("has_transcript")),
+            "has_note": bool(v.get("has_note")), "affect": v.get("affect", ""), "proficiency": v.get("proficiency", ""),
+            "conditions": [[generate.redact(name), code] for name, code in v.get("conditions", [])]}
+
+
 def visit_summary(r):
     v = visits()[r["doc_id"]]
     body = r["chunk"].split("\n", 1)[-1]
     return {"doc_id": r["doc_id"], "score": round(r["score"], 4), "visit_date": v["visit_date"], "sex": v["sex"],
-            "age": v["age"], "diagnosis": v["diagnosis"][:200], "context": r["context"], "snippet": generate.redact(body[:300])}
+            "age": v["age"], "diagnosis": v["diagnosis"][:200], "context": r["context"], "snippet": generate.redact(body[:300]),
+            # for the result cards: codes, medications and transcript labels (structured fields, redacted like the rest)
+            "icd_code": generate.redact(v.get("icd_code", ""))[:120], "medications": generate.redact(v.get("medications", ""))[:200],
+            "has_transcript": bool(v.get("has_transcript")), "affect": v.get("affect", ""), "proficiency": v.get("proficiency", "")}
 
 
 def session_for(sid):
@@ -186,6 +198,21 @@ def forget(session_id: str):
     return {"status": "forgotten"}
 
 
+@app.get("/visits")
+def browse(offset: int = Param(0, ge=0), limit: int = Param(50, ge=1, le=500),
+           session_id: str | None = Param(None, pattern="^[0-9a-f]{32}$")):
+    """Every searchable visit, newest first, one page at a time, so a researcher can scroll before searching. The
+    listed visits count as shown in this conversation, so "Full visit" opens them like search results. The session
+    it returns (new when none is given) is the one the page then uses for /chat."""
+    session = session_for(session_id)
+    ids = sorted(visits(), key=lambda vid: (visits()[vid]["visit_date"], vid), reverse=True)
+    page = ids[offset: offset + limit]
+    session.setdefault("shown", set()).update(page)
+    log("browse", session=session["id"][:8], offset=offset, n=len(page))
+    return {"session_id": session["id"], "total": len(ids), "offset": offset,
+            "results": [browse_summary(visits()[vid]) for vid in page]}
+
+
 @app.get("/visit/{visit_id}")
 def visit(visit_id: str, session_id: str = Param(pattern="^[0-9a-f]{32}$")):
     """One visit in full, redacted. Only visits this conversation has already shown, so the page can't be used to
@@ -224,6 +251,12 @@ def answer(q: Query):
         retrieval_ms=retrieval_ms, abstained=out["checks"]["abstained"], pii_flags=out["checks"]["pii_flags"])
     return {"query": q.query, "source": q.source, "system": STATE["system"], "retrieval_ms": retrieval_ms, **out,
             "results": [visit_summary(r) for r in results[: q.k]]}
+
+
+@app.get("/observer-logo.png", include_in_schema=False)
+def logo():
+    """The Observer logo for the page's top bar (the only file served besides the page)."""
+    return FileResponse(Path(__file__).parent / "observer-logo.png", media_type="image/png")
 
 
 @app.get("/", response_class=HTMLResponse)
