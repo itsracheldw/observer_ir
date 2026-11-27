@@ -178,6 +178,8 @@ def _load(kind, name):
 
 
 _EMBEDDED = {}  # (model, hash of the chunk texts) -> embeddings, so systems sharing chunks embed them once per process
+_CHUNK_VECS = {}  # (model name, hash of one chunk) -> its vector: a corpus with a few changed or added visits (the red
+                  # team's planted visits) embeds only those, not every visit again
 EMBED_MAX_TOKENS = 1024  # longer inputs are cut: a 512-word chunk + header fits; whole visits would be very slow
 
 
@@ -198,13 +200,35 @@ def _cached_encode(model, name, texts):
         # use the file only if this model still embeds the first chunk the same way (a different or updated model
         # under the same name gives different vectors, and then everything is embedded again)
         if cached.shape == (len(texts), probe.shape[1]) and np.allclose(cached[0], probe[0], atol=1e-3):
+            _remember(name, texts, cached)
             return cached
-    progress = {"show_progress_bar": True} if os.getenv("OBSERVER_PROGRESS") == "1" else {}  # scripts/warm_index.py
-    emb = model.encode(texts, normalize_embeddings=True, batch_size=16, **progress)
+        for k in [k for k in _CHUNK_VECS if k[0] == name]:  # the model changed: forget its old vectors too
+            del _CHUNK_VECS[k]
+    emb = _encode_missing(model, name, texts)
     if (TABLES / "note.csv").exists():
         folder.mkdir(parents=True, exist_ok=True)
         np.save(path, np.asarray(emb, dtype=np.float32))
     return emb
+
+
+def _chunk_key(name, text):
+    import hashlib
+    return name, hashlib.sha1(text.encode("utf-8")).hexdigest()
+
+
+def _remember(name, texts, emb):
+    for t, e in zip(texts, emb):
+        _CHUNK_VECS[_chunk_key(name, t)] = e
+
+
+def _encode_missing(model, name, texts):
+    """Embed only the chunks this process hasn't embedded with this model yet; reuse the rest."""
+    missing = list(dict.fromkeys(t for t in texts if _chunk_key(name, t) not in _CHUNK_VECS))
+    if missing:
+        progress = {"show_progress_bar": True} if os.getenv("OBSERVER_PROGRESS") == "1" else {}  # warm_index.py
+        _remember(name, missing, np.asarray(model.encode(missing, normalize_embeddings=True, batch_size=16, **progress),
+                                            dtype=np.float32))
+    return np.stack([_CHUNK_VECS[_chunk_key(name, t)] for t in texts]) if texts else np.zeros((0, 0), dtype=np.float32)
 
 
 class _Dense:

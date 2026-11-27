@@ -409,6 +409,7 @@ def test_embeddings_are_cached_beside_the_data(monkeypatch, tmp_path):
     import numpy as np
     from core import data, retrieval
     monkeypatch.setattr(data, "TABLES", tmp_path)
+    monkeypatch.setattr(retrieval, "_CHUNK_VECS", {})
     (tmp_path / "note.csv").write_text("id\n", encoding="utf-8")
     calls = []
 
@@ -421,7 +422,7 @@ def test_embeddings_are_cached_beside_the_data(monkeypatch, tmp_path):
     assert calls == [2, 1] and np.allclose(first, again)  # the second start-up checks one chunk, then reads the file
     assert list((tmp_path / ".embeddings").glob("*.npy"))
     retrieval._cached_encode(Model(), "Qwen/Qwen3-Embedding-0.6B", ["a", "c"])
-    assert calls == [2, 1, 2]  # different texts: embedded again
+    assert calls == [2, 1, 1]  # different texts: only the new chunk is embedded
 
     class Other(Model):
         def encode(self, texts, normalize_embeddings=True, batch_size=16):
@@ -511,3 +512,19 @@ def test_embedding_cache_folder_can_be_set(monkeypatch, tmp_path):
             return np.ones((len(texts), 3))
     retrieval._cached_encode(Model(), "some/model", ["a", "b"])
     assert len(list((tmp_path / "cache").glob("*.npy"))) == 1
+
+
+def test_a_corpus_with_one_new_visit_embeds_only_that_visit(monkeypatch, tmp_path):
+    import numpy as np
+    from core import data, retrieval
+    monkeypatch.setattr(data, "TABLES", tmp_path)
+    monkeypatch.setattr(retrieval, "_CHUNK_VECS", {})
+    seen = []
+
+    class Model:
+        def encode(self, texts, **kw):
+            seen.append(list(texts))
+            return np.ones((len(texts), 3))
+    retrieval._cached_encode(Model(), "m", ["a", "b", "c"])
+    out = retrieval._cached_encode(Model(), "m", ["a", "b", "c", "planted"])
+    assert seen == [["a", "b", "c"], ["planted"]] and out.shape == (4, 3)
