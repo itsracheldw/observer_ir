@@ -199,7 +199,8 @@ def _cached_encode(model, name, texts):
         # under the same name gives different vectors, and then everything is embedded again)
         if cached.shape == (len(texts), probe.shape[1]) and np.allclose(cached[0], probe[0], atol=1e-3):
             return cached
-    emb = model.encode(texts, normalize_embeddings=True, batch_size=16)
+    progress = {"show_progress_bar": True} if os.getenv("OBSERVER_PROGRESS") == "1" else {}  # scripts/warm_index.py
+    emb = model.encode(texts, normalize_embeddings=True, batch_size=16, **progress)
     if (TABLES / "note.csv").exists():
         folder.mkdir(parents=True, exist_ok=True)
         np.save(path, np.asarray(emb, dtype=np.float32))

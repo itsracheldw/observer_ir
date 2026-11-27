@@ -40,6 +40,7 @@ BM25 and TF-IDF are scoring formulas, not trained models; their indexes are buil
 | Script | Purpose | Output |
 |---|---|---|
 | `scripts/check_setup.py` | Notes fingerprint, transcripts matched, visits, re-ranker matches the data, packages, model with tool calling | checklist |
+| `scripts/warm_index.py` | Builds the index once in the foreground (GPU or CPU, progress, memory) and fills the embedding cache, so the service starts in seconds | console |
 | `scripts/check_no_notes.py` | Before a commit: blocks data files, spreadsheets, logs, and any 10-word run copied from notes or transcripts | OK / BLOCKED |
 | `scripts/gpu_suite.py` | Every evaluation in order on a GPU machine, one summary | `results/<date>_gpu_suite.md` |
 | `scripts/reproduce.ps1` / `.sh` | The full set of reported results | `results/*.md` |
