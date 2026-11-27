@@ -214,7 +214,8 @@ def test_learned_ranker_guard_puts_denials_first_for_denial_questions():
              toy_visit(2, "Cough", "Cough for a week. Patient denies chest pain."),
              toy_visit(3, "Chest pain", "Chest pain at rest. Started aspirin for chest pain.")]
     guarded = Searcher(chest, SYSTEMS["observer_ltr"])
-    assert guarded.search("patients who denied chest pain", k=3)[0]["doc_id"] == "V2"
+    denied = guarded.search("patients who denied chest pain", k=3)
+    assert [r["doc_id"] for r in denied] == ["V2"]  # only the visit that records the denial, no padding
     plain = guarded.search("patients with chest pain", k=3)  # no guard for an ordinary question
     assert plain[0]["doc_id"] in ("V1", "V3")
 

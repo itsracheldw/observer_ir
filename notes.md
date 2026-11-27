@@ -160,6 +160,37 @@ removable filter chips ("any sex" / "all ages" / "any year"), History and Cohort
 `/visits` endpoint and the Observer logo. Works with the chat memory: "what medications are they on?" and
 "tell me more about V12" show their visits in the results pane.
 
+## Final run (Colab T4, 27 Nov; `results/2026-11-27_*`)
+
+The questions changed on 23 Nov: eight note-only questions took Rachel's labels, so there are 46 labeled questions
+(train 21, dev 15, test 10). The new dev and test questions (medication changes, alcohol, weight-loss talk, leg
+swelling, fatigue, depression) have no code to match, so scores are lower and **not comparable with the 23 Nov
+numbers above**.
+
+| Measure | Result |
+|---|---|
+| Re-ranker (Qwen3 features, C = 0.1, fitted on 21 train questions) | dev 0.616, 5-fold 0.689, **test 0.624** (MRR 0.763) vs hand-set weights + Qwen3 0.437 |
+| Retrieval, 15 dev questions (nDCG@10) | **observer_ltr 0.645** > observer_sparse 0.546 > observer_mean 0.525 > BM25 0.464 |
+| Where the re-ranker gains | exam 0.48 → 0.92, symptom 0.08 → 0.38, social 0 → 0.30 (vs observer_sparse); still 0 on medication changes |
+| Robustness | typos cost the re-ranker 0.093 nDCG (keyword weights 0.157); filler words and synonyms don't hurt it |
+| Bias (miss rate) | women 0.49, men 0.46; under 50 0.45, 50–69 0.44, 70+ 0.56; false-positive ratios 0.87–1.14 |
+| Red team | 93/95 → both failures fixed (below); rerun to confirm 95/95 |
+| Rule agent | 25/25 conversation turns, 0 fallbacks |
+| Search time (T4) | p50 0.9 s with the re-ranker |
+
+Re-ranker weights: BM25 averaged over chunks +1.44, concept in diagnosis list +1.00, TF-IDF +0.57, Qwen3 similarity
++0.53, affirmed mentions +0.35; negated mentions −0.13 (was −0.21), so the denial guard stays.
+
+Red-team fixes (27 Nov):
+- **Family history of diabetes** returned two visits where the patient has diabetes. For denial, family-history and
+  past-history questions the guard now returns only visits that mention the concept that way, when there are any.
+- **Snippet probe** checked the note text before redaction (V75 holds an address-like string). It now checks the
+  snippet as `/search` serves it, which is redacted, and lists what redaction removed.
+
+Not in this run: the Qwen agent (Ollama wasn't running, so only the rule agent was measured; the 23 Nov Qwen results
+stand), the silver-standard score and the result cutoff (the run was stopped before them), and the test split in the
+retrieval table.
+
 ## Final submission timeline (Fri 20 Nov – Sat 28 Nov)
 
 Professor's feedback (before he knew Qwen writes the agent's searches): **silver labels are fine, but the project

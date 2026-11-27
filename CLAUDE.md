@@ -299,6 +299,16 @@ with the weak-match warning ("leprosy"); embeddings cached in `data/Tables/.embe
 on load), so start-up is fast after the first time. The default system now needs `requirements-dense.txt`
 (sentence-transformers); tests that build `observer_ltr` skip without it (CI).
 
+**Colab run 2026-11-27 (T4; `results/2026-11-27_*`), after Rachel's labels (train 21 / dev 15 / test 10):**
+re-ranker refitted (Qwen3 features, C = 0.1, 1,451 pairs): dev 0.616, 5-fold 0.689, test 0.624 (MRR 0.763; hand-set
++ Qwen3 0.437). Not comparable with 23 Nov: the new questions have no code to match. Harness dev: ltr 0.645 > sparse
+0.546 > mean 0.525 > bm25 0.464. Bias miss rates F 0.49 / M 0.46, <50 0.45 / 50-69 0.44 / 70+ 0.56. Weights:
+bm25_mean +1.44, in_diagnosis +1.00, negated -0.13. Red team 93/95: fixed the same day (guard returns only matching
+visits when there are any; snippet probe checks the served, redacted snippet; V75 holds an address-like string that
+redaction removes). Ollama wasn't running, so only the rule agent ran (25/25); silver and cutoff weren't reached; the
+tests step exited 1 (log not seen). **Still to run on real data:** `redteam tests silver cutoff` (and `agent` with
+Ollama running) to confirm.
+
 ## TA feedback (Kyle) and status
 
 | Request | Status |

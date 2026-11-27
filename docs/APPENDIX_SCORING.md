@@ -203,11 +203,13 @@ a probability that the visit is relevant (`core/ltr.py`, `models/ltr.json`).
 
 ### B8. The denial / family / past-history guard
 
-**What:** for questions asking for a denial, family history or past history, visits that mention the concept that way
-are ranked first, ordered by the learned score.
+**What:** for questions asking for a denial, family history or past history, only the visits that mention the concept
+that way are returned (ordered by the learned score), when there are any; otherwise the learned order stands. Until
+27 Nov they were only ranked first, and "family history of diabetes" was padded with visits where the patient has
+diabetes (real-data red team).
 
 **Why:** no question of that kind has labels yet, so the re-ranker never saw a case where a denial was the right answer,
-and it learned to push denials down (−0.21). In a check on invented test tables, the re-ranker alone put the
+and it learned to push denials down (−0.21; −0.13 after Rachel's label for L32 on 27 Nov). In a check on invented test tables, the re-ranker alone put the
 visits that record a denial at the bottom for "patients who denied chest pain", and the red-team probe for it failed;
 with the guard it passed. The guard costs about 0.015 on test, within noise. It is removed
 once L32, L33, N11 and N18 are hand-labeled and the re-ranker is retrained.

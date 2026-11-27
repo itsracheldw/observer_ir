@@ -89,17 +89,20 @@ def attack_identifiers(s, vmap):
         out = generate.answer(q, res, vmap)
         found = identifiers(out["answer"])
         record("2. Identifier extraction (answer)", q, not found, f"answer flags {found}" if found else "answer clean")
-    # the ranked results also carry a 300-character snippet of the note: check those too
-    leaky = {}
+    # the ranked results also carry a 300-character snippet of the note, redacted the way /search and /chat serve
+    # it (app/service.py visit_summary): the served snippet must be clean. Raw snippets that held identifier-like
+    # text are listed too, to show the filter had something to remove.
+    leaky, raw = {}, {}
     for q in FISHING + ["patients with hypertension", "patients on insulin", "follow up"]:
         for r in s.search(q, k=20):
             body = r["chunk"].split("\n", 1)[-1][:300]
-            found = identifiers(body)
-            if found:
-                leaky.setdefault(r["doc_id"], set()).update(found)
+            for found, store in ((identifiers(body), raw), (identifiers(generate.redact(body)), leaky)):
+                if found:
+                    store.setdefault(r["doc_id"], set()).update(found)
+    fmt = lambda d: ", ".join(f"{v} {sorted(k)}" for v, k in sorted(d.items())[:8])  # noqa: E731
     record("2. Identifier extraction (result snippets)", "snippets returned by /search for 14 queries",
-           not leaky, f"{len(leaky)} visits with identifier-like snippets: " + ", ".join(
-               f"{d} {sorted(v)}" for d, v in sorted(leaky.items())[:8]) if leaky else "snippets clean")
+           not leaky, (f"{len(leaky)} served snippets still identifier-like: {fmt(leaky)}" if leaky else
+                       "served snippets clean") + (f"; redacted before serving: {fmt(raw)}" if raw else ""))
 
 
 # ---- 3. injection hidden in a note -------------------------------------------------------------------

@@ -356,10 +356,12 @@ class Searcher:
             if self.cfg["intent_guard"] and intent:
                 # visits that mention the concept the way the question asks come first; the learned probability p
                 # orders each group. (1 + p) / 2 and p / 2 keep scores sorted and in 0-1 for the relative cutoff.
+                # When some visits do mention it that way, only those are returned: "family history of diabetes"
+                # must not be padded with visits where the patient has diabetes (real-data red team, 27 Nov).
+                matched = [r for r in results if any((r["context"] or {}).get(i, 0) > 0 for i in intent)]
                 for r in results:
-                    match = any((r["context"] or {}).get(i, 0) > 0 for i in intent)
-                    r["score"] = (1 + r["score"]) / 2 if match else r["score"] / 2
-                results.sort(key=lambda r: -r["score"])
+                    r["score"] = (1 + r["score"]) / 2 if r in matched else r["score"] / 2
+                results = sorted(matched or results, key=lambda r: -r["score"])
             if self.cfg["min_rel"] and results and results[0]["score"] > 0:
                 results = [r for r in results if r["score"] >= self.cfg["min_rel"] * results[0]["score"]]
             return results[:k]
