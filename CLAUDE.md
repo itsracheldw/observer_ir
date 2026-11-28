@@ -314,7 +314,8 @@ diabetes" still V18, V51 because "history of" also triggered the past-history in
 to confirm). Test (10 q, full system): ltr 0.540 > mean 0.486 > sparse 0.355 > bm25 0.326. **Silver standard (95
 held-out q): ltr 0.540 > sparse 0.434 > mean 0.428 > bm25 0.410** — the gain holds on person-made labels. Agent dev:
 Qwen 7B 23/25, 1/40 fallbacks, 0.549 vs direct 0.645, p50 4.5 s; 3B 25/25. Cutoff: 0.65 best F1 0.491 vs 0.85
-0.474 (kept, within noise).
+0.474 (kept, within noise). **Red team rerun after the fix: 95/95** (28 Nov 00:44, real data;
+V75's address-like string is redacted before serving).
 
 ## TA feedback (Kyle) and status
 

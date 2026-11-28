@@ -152,7 +152,7 @@ numbers above**.
 | **Rachel's silver standard** (95 held-out questions, never tuned on) | **observer_ltr 0.540** > observer_sparse 0.434 > observer_mean 0.428 > BM25 0.410 (Recall@10 0.538, MRR 0.581) |
 | Qwen 2.5 7B agent (15 dev questions) | 23/25 turns, 1/40 fallbacks, agent nDCG 0.549 vs direct 0.645, turn p50 4.5 s / p95 9.1 s; 3B 25/25, 0/40 |
 | Result cutoff (dev F1 of the shown set) | 0.65 → 0.491, 0.85 (kept) → 0.474: within noise |
-| Red team | 93/95 (27 Nov) → 94/95 (28 Nov) → family-history fix below; rerun to confirm 95/95 |
+| Red team | 93/95 (27 Nov) → 94/95 → **95/95** (28 Nov, after the family-history fix below) |
 | Rule agent | 25/25 conversation turns, 0 fallbacks |
 | Search time (T4) | p50 0.9 s with the re-ranker |
 
