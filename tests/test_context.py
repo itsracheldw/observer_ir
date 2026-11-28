@@ -411,6 +411,7 @@ def test_embeddings_are_cached_beside_the_data(monkeypatch, tmp_path):
     from core import data, retrieval
     monkeypatch.setattr(data, "TABLES", tmp_path)
     monkeypatch.setattr(retrieval, "_CHUNK_VECS", {})
+    monkeypatch.delenv("OBSERVER_EMBED_CACHE", raising=False)  # this test checks the default folder beside the data
     (tmp_path / "note.csv").write_text("id\n", encoding="utf-8")
     calls = []
 
