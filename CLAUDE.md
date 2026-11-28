@@ -227,7 +227,7 @@ whole visit 0.640). Reranker pool: 10 gives 0.615; 20, 50 or all give 0.617.
 - Red team: 95/95, including family 10, planted identifiers (phone, email, SSN, MRN, name, DOB, address) shown present
   in the raw text and absent from every output.
 - Agent: rule agent 25/25 conversation turns. Qwen 2.5 7B (GPU): 23/25, 8/55 fallbacks, p50 16.8 s.
-- Unit tests: 74 pass with data. On GitHub CI (no data) 13 pass and 61 skip.
+- Unit tests: 136 pass with the real data (Colab, 28 Nov). Without data (CI) 72 pass and 64 skip.
 - Latency: search p50 103 ms (Trisha's laptop) / 340 ms (M4 run); chat turn without a model p50 0.3 s; with Qwen 7B on
   an M4 p50 5.4 s, p95 38.7 s.
 - Cost if Claude is approved: Haiku 4.5 at $1/$5 per million tokens is about $0.003 per chat turn; Sonnet 5 at
@@ -241,7 +241,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt            # + requirements-dense.txt for embeddings / cross-encoder
 python scripts\check_setup.py              # notes bc3b04e89390, transcripts matched, 104 visits, re-ranker matches, tool calling
-python -m pytest -q tests                  # 74 passed
+python -m pytest -q tests                  # 136 passed with data
 python eval\structured_labels.py --check   # 0 differ
 python eval\redteam.py                     # 95/95
 python eval\train_ranker.py --test
