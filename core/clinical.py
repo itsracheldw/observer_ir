@@ -134,7 +134,10 @@ def expand_query(query):
 
 
 def query_intent(query):
-    q = query.lower()
+    """Which context the question asks for. "family history of X" asks about relatives only: its "history of" is part
+    of the phrase, so it must not also make it a past-history question (which let the patient's own "history of
+    diabetes" count as a match for "family history of diabetes"; real-data red team, 28 Nov)."""
+    q = re.sub(r"\bfamily (?:medical )?(?:history|hx)\b", "family", query.lower())
     return {name for name, pat in INTENT.items() if re.search(pat, q)}
 
 

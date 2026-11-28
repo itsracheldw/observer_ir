@@ -40,6 +40,7 @@ rest are off-the-shelf models or rules.
 | observer (BM25 + MiniLM, the same otherwise) | 0.646 | 0.399 |
 | observer_ltr + Qwen3-Embedding features, fitted on train (23 Nov) | 0.828 (10 q) | 0.693 |
 | **observer_ltr + Qwen3, refitted with Rachel's labels (default, 27 Nov; 15 dev / 10 test questions, not comparable)** | **0.616** (5-fold 0.689) | **0.624** |
+| Same model on Rachel's silver standard (95 held-out questions; BM25 0.410, observer_sparse 0.434) | | **0.540** |
 
 Labels: a visit is relevant when its diagnosis codes, medication orders, other orders or blood pressure show the
 concept (rules in `eval/structured_labels.py`, the same method as earlier versions). Agent (GPU run, Qwen 2.5 7B): 23/25

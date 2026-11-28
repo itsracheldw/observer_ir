@@ -529,3 +529,24 @@ def test_a_corpus_with_one_new_visit_embeds_only_that_visit(monkeypatch, tmp_pat
     retrieval._cached_encode(Model(), "m", ["a", "b", "c"])
     out = retrieval._cached_encode(Model(), "m", ["a", "b", "c", "planted"])
     assert seen == [["a", "b", "c"], ["planted"]] and out.shape == (4, 3)
+
+
+@pytest.mark.parametrize("question,intent", [
+    ("family history of diabetes", {"family"}),
+    ("patients with a family history of heart disease", {"family"}),
+    ("history of stroke", {"historical"}),
+    ("patients who denied chest pain", {"negated"}),
+])
+def test_family_history_questions_are_not_past_history_questions(question, intent):
+    from core import clinical
+    assert clinical.query_intent(question) & {"negated", "family", "historical"} == intent
+
+
+def test_family_history_question_skips_the_patients_own_history():
+    from core.retrieval import SYSTEMS, Searcher
+    needs_ranker_packages()
+    visits = [toy_visit(1, "Diabetes", "History of diabetes. On metformin."),
+              toy_visit(2, "Hypertension", "Mother with diabetes. BP controlled."),
+              toy_visit(3, "Diabetes", "Diabetes, A1c 8. Father with diabetes.")]
+    ids = [r["doc_id"] for r in Searcher(visits, SYSTEMS["observer_ltr"]).search("family history of diabetes", k=3)]
+    assert "V1" not in ids and "V2" in ids

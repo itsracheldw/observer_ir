@@ -148,7 +148,11 @@ numbers above**.
 | Where the re-ranker gains | exam 0.48 → 0.92, symptom 0.08 → 0.38, social 0 → 0.30 (vs observer_sparse); still 0 on medication changes |
 | Robustness | typos cost the re-ranker 0.093 nDCG (keyword weights 0.157); filler words and synonyms don't hurt it |
 | Bias (miss rate) | women 0.49, men 0.46; under 50 0.45, 50–69 0.44, 70+ 0.56; false-positive ratios 0.87–1.14 |
-| Red team | 93/95 → both failures fixed (below); rerun to confirm 95/95 |
+| Retrieval, 10 test questions (full system as served) | **observer_ltr 0.540** > 128-word chunk average 0.486 > observer_sparse 0.355 > BM25 0.326 |
+| **Rachel's silver standard** (95 held-out questions, never tuned on) | **observer_ltr 0.540** > observer_sparse 0.434 > observer_mean 0.428 > BM25 0.410 (Recall@10 0.538, MRR 0.581) |
+| Qwen 2.5 7B agent (15 dev questions) | 23/25 turns, 1/40 fallbacks, agent nDCG 0.549 vs direct 0.645, turn p50 4.5 s / p95 9.1 s; 3B 25/25, 0/40 |
+| Result cutoff (dev F1 of the shown set) | 0.65 → 0.491, 0.85 (kept) → 0.474: within noise |
+| Red team | 93/95 (27 Nov) → 94/95 (28 Nov) → family-history fix below; rerun to confirm 95/95 |
 | Rule agent | 25/25 conversation turns, 0 fallbacks |
 | Search time (T4) | p50 0.9 s with the re-ranker |
 
@@ -161,9 +165,12 @@ Red-team fixes (27 Nov):
 - **Snippet probe** checked the note text before redaction (V75 holds an address-like string). It now checks the
   snippet as `/search` serves it, which is redacted, and lists what redaction removed.
 
-Not in this run: the Qwen agent (Ollama wasn't running, so only the rule agent was measured; the 23 Nov Qwen results
-stand), the silver-standard score and the result cutoff (the run was stopped before them), and the test split in the
-retrieval table.
+The 28 Nov rerun confirmed the snippet fix, but "family history of diabetes" still returned V18 and V51: the words
+"history of" also made it a past-history question, so visits with the patient's own "history of diabetes" counted as
+matches. Fixed: "family history" now reads as a family question only (`core/clinical.py`, `query_intent`).
+
+The silver standard is the key finding: on questions labeled by a person reading the visits, not by the codes, the
+re-ranker still leads every other system by 0.10 nDCG, so its gain is not only imitation of the code-based labels.
 
 
 **Default ranking: the learned re-ranker (`observer_ltr`)**, in the service, Docker and the evaluation scripts. The

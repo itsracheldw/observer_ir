@@ -309,6 +309,13 @@ redaction removes). Ollama wasn't running, so only the rule agent ran (25/25); s
 tests step exited 1 (log not seen). **Still to run on real data:** `redteam tests silver cutoff` (and `agent` with
 Ollama running) to confirm.
 
+**Colab rerun 2026-11-28 (`results/2026-11-28_*`):** red team 94/95 (snippet fix confirmed; "family history of
+diabetes" still V18, V51 because "history of" also triggered the past-history intent; fixed in `query_intent`, rerun
+to confirm). Test (10 q, full system): ltr 0.540 > mean 0.486 > sparse 0.355 > bm25 0.326. **Silver standard (95
+held-out q): ltr 0.540 > sparse 0.434 > mean 0.428 > bm25 0.410** — the gain holds on person-made labels. Agent dev:
+Qwen 7B 23/25, 1/40 fallbacks, 0.549 vs direct 0.645, p50 4.5 s; 3B 25/25. Cutoff: 0.65 best F1 0.491 vs 0.85
+0.474 (kept, within noise).
+
 ## TA feedback (Kyle) and status
 
 | Request | Status |
