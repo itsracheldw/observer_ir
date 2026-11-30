@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from core.data import GOLDEN, TABLES, clean, load_jsonl, load_visits, read_table  # noqa: E402
+from core.data import STRUCTURED as GOLDEN, TABLES, clean, load_jsonl, load_visits, read_table  # noqa: E402
 
 # medication name lists used by the order rules (generic and brand names as they appear in orders).
 # Supplies (pen needles, syringes, lancets) never count as the drug. Loop diuretics (furosemide etc.) are not counted

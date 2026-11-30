@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from core.data import GOLDEN, load_jsonl  # noqa: E402
+from core.data import STRUCTURED as GOLDEN, load_jsonl  # noqa: E402
 
 
 def read(path):
@@ -76,7 +76,7 @@ def main():
     by_query = {}
     for (qid, doc), v in final.items():
         by_query.setdefault(qid, {})[doc] = v
-    golden = load_jsonl()
+    golden = load_jsonl(GOLDEN)
     updated = []
     for e in golden:
         labels = by_query.get(e["id"])

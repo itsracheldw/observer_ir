@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from core.data import GOLDEN, load_jsonl  # noqa: E402
+from core.data import STRUCTURED as GOLDEN, load_jsonl  # noqa: E402
 
 SEED = 5980
 TO_TRAIN = {"L32", "L33", "N11"}  # waiting for hand labels; the re-ranker must see denials and family history
@@ -53,7 +53,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--write", action="store_true")
     a = p.parse_args()
-    questions = load_jsonl()
+    questions = load_jsonl(GOLDEN)
     new = split(questions)
     labeled = {q["id"] for q in questions if q["expected_output"]}
     for s in ("train", "dev", "test"):

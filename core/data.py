@@ -20,7 +20,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLES = ROOT / "data" / "Tables"
-GOLDEN = ROOT / "data" / "golden_set.jsonl"
+# The answer key every evaluation script scores against by default: Rachel's LLM-assisted relevance labels (since
+# 30 Nov, the main source of truth; eval/import_llm_labels.py). OBSERVER_GOLDEN=<path> picks another file, e.g. the
+# code-based key: OBSERVER_GOLDEN=data/golden_set.jsonl. STRUCTURED is that code-based key, which the label scripts
+# (structured_labels, make_split, import_labels, import_silver_standard) read and write.
+STRUCTURED = ROOT / "data" / "golden_set.jsonl"
+GOLDEN = Path(os.getenv("OBSERVER_GOLDEN") or ROOT / "data" / "golden_llm.jsonl")
+if not GOLDEN.is_absolute():
+    GOLDEN = ROOT / GOLDEN
 NOTE_ORDER = {"Progress Notes": 0, "Result Encounter Note": 1, "Patient Instructions": 2, "Addendum Note": 3}
 TRANSCRIPT_DIR = "transcripts"
 
@@ -200,8 +207,33 @@ def transcript_block(t):
 
 
 def load_jsonl(path=GOLDEN):
+    """Records of a .jsonl file. Answer-key records marked restrict_to_export (the LLM-assisted labels, which cover 226
+    visit numbers) keep only labels for visits in the local export, and a question left with no relevant visit is
+    dropped, so recall is measured over visits the system can actually find. Without the data (CI) nothing changes."""
     with open(path, encoding="utf-8") as f:
-        return [json.loads(line) for line in f if line.strip()]
+        rows = [json.loads(line) for line in f if line.strip()]
+    if any(r.get("restrict_to_export") for r in rows) and (TABLES / "note.csv").exists():
+        ids = _export_ids(TABLES)
+        if ids:
+            for r in rows:
+                if r.get("restrict_to_export"):
+                    r["expected_output"] = {v: x for v, x in r["expected_output"].items() if v in ids}
+            rows = [r for r in rows if not r.get("restrict_to_export") or any(r["expected_output"].values())]
+    return rows
+
+
+_EXPORT_IDS = {}
+
+
+def _export_ids(tables):
+    """Visit IDs the system can search in this export (cached per folder)."""
+    key = str(tables)
+    if key not in _EXPORT_IDS:
+        try:
+            _EXPORT_IDS[key] = {v["doc_id"] for v in load_visits(tables)}
+        except (DataError, OSError, ValueError):
+            _EXPORT_IDS[key] = set()
+    return _EXPORT_IDS[key]
 
 
 CONTENT_FIELDS = ("doc_id", "visit_date", "sex", "age", "diagnosis", "icd_code", "medications", "text", "affect",

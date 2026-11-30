@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from core.data import GOLDEN, load_jsonl  # noqa: E402
+from core.data import STRUCTURED as GOLDEN, load_jsonl  # noqa: E402
 
 SILVER = ROOT / "data" / "silver_standard.jsonl"
 # golden question -> silver questions with the same meaning (statuses confirmed or partial)

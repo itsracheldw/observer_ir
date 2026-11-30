@@ -56,3 +56,41 @@ def test_make_split_does_not_reshuffle():
     import make_split
     golden = [json.loads(l) for l in open(ROOT / "data" / "golden_set.jsonl", encoding="utf-8")]
     assert make_split.split(golden) == {e["id"]: e["split"] for e in golden}
+
+
+def test_llm_labels_import_keeps_part_a_and_groups_reworded_queries(tmp_path):
+    from openpyxl import Workbook
+    import import_llm_labels as imp
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["query_id", "query", "category", "visit_1", "visit_2", "visit_3"])
+    ws.append([1, "hypertension", "Query Form", "1", "0", "-1"])
+    ws.append([2, "htn", "Query Form", "1", "0", "-1"])          # same relevant set: must share a split
+    ws.append([3, "leprosy", "Query Form", "0", "0", "-1"])      # no relevant visit: left out
+    ws.append([141, "Ambient visits", "Plain Lookup (Part B)", "1", "1", "1"])  # Part B: left out
+    wb.save(tmp_path / "s.xlsx")
+    out = imp.build(imp.read_sheet(tmp_path / "s.xlsx"))
+    assert [e["id"] for e in out] == ["R001", "R002"]
+    assert out[0]["split"] == out[1]["split"] and out[0]["expected_output"] == {"V1": 1, "V2": 0}  # unsure dropped
+    assert out[0]["restrict_to_export"] and out[0]["unsure"] == 1
+
+
+def test_committed_llm_key_holds_ids_and_wording_only():
+    rows = [json.loads(l) for l in open(ROOT / "data" / "golden_llm.jsonl", encoding="utf-8")]
+    assert len(rows) == 127 and {r["split"] for r in rows} == {"train", "dev", "test"}
+    for r in rows:
+        assert all(re.fullmatch(r"V\d{1,3}", v) and x in (0, 1) for v, x in r["expected_output"].items())
+        assert any(r["expected_output"].values())
+
+
+def test_labels_are_restricted_to_the_export(monkeypatch, tmp_path):
+    from core import data
+    f = tmp_path / "k.jsonl"
+    f.write_text(json.dumps({"id": "R1", "expected_output": {"V1": 1, "V500": 1}, "restrict_to_export": True}) + "\n"
+                 + json.dumps({"id": "R2", "expected_output": {"V500": 1}, "restrict_to_export": True}) + "\n",
+                 encoding="utf-8")
+    monkeypatch.setattr(data, "TABLES", tmp_path)
+    (tmp_path / "note.csv").write_text("id\n", encoding="utf-8")
+    monkeypatch.setitem(data._EXPORT_IDS, str(tmp_path), {"V1", "V2"})
+    rows = data.load_jsonl(f)
+    assert [r["id"] for r in rows] == ["R1"] and rows[0]["expected_output"] == {"V1": 1}

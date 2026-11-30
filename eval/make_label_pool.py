@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT))
 
 from core import clinical  # noqa: E402
 from core.agent import passage  # noqa: E402
-from core.data import load_jsonl, load_visits  # noqa: E402
+from core.data import STRUCTURED as GOLDEN, load_jsonl, load_visits  # noqa: E402
 from core.retrieval import SYSTEMS, Searcher  # noqa: E402
 
 GUIDE = ("1 = the visit is a correct answer to the query for this patient at this visit (affirmed, or the context the "
@@ -39,7 +39,7 @@ def main():
     a = p.parse_args()
     visits = load_visits()
     vmap = {v["doc_id"]: v for v in visits}
-    golden = load_jsonl()
+    golden = load_jsonl(GOLDEN)
     searchers = {}
     for name in a.systems:
         try:

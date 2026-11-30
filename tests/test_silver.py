@@ -48,7 +48,7 @@ def test_judge_report_write_flow(tmp_path, monkeypatch, capsys):
     judges = {"fake:lenient": FakeJudge(False), "fake:strict": FakeJudge(True)}
     monkeypatch.setattr(sl, "make_judge", lambda spec, t: (judges[spec], spec, (1.0, 5.0)))
     visits = sl.load_visits()
-    examples = [e for e in sl.load_jsonl() if e["id"] in ("L16", "N09")]
+    examples = [e for e in sl.load_jsonl(sl.GOLDEN) if e["id"] in ("L16", "N09")]
     sl.cmd_judge(SimpleNamespace(judges=list(judges), passes=1, all=False, yes=True), examples, visits)
     lines = (tmp_path / "judgments.jsonl").read_text(encoding="utf-8").splitlines()
     assert len(lines) > 20 and all(json.loads(l)["label"] in (0, 1) for l in lines)

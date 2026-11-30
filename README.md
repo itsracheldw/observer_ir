@@ -97,6 +97,19 @@ python eval/structured_labels.py --write     # write them (hand labels, when imp
   dev chooses every pipeline setting, test is scored once. Eight of the note-only questions took the visits Rachel
   confirmed in her silver standard (`eval/import_silver_standard.py`). (Before 23 Nov: 38, train 20 / dev 10 / test 8;
   Milestone 4 used 30 dev / 8 test.)
+- **Main answer key since 30 Nov: Rachel's LLM-assisted relevance labels** (`data/golden_llm.jsonl`, the default
+  `core.data.GOLDEN`; `eval/import_llm_labels.py <sheet> --write`). Her sheet: 154 queries x 226 visit numbers, each
+  1 / 0 / unsure, made by giving a labeling model each visit's structured records and transcript with a fixed prompt
+  (1 = clearly supported, 0 = clearly absent or contradicted, unsure = can't tell; read negations, temporal wording and
+  lay terms carefully). Kept: 127 Part A queries with at least one relevant visit (train 75 / dev 28 / test 24, ~60/20/20
+  per category, seed 5980; queries with the same relevant set, e.g. "hypertension" / "htn" / "I10 OR high BP", share a
+  split). Left out: Part B (14 study-tracker queries the system can't answer), 13 with no relevant visit, and every
+  "unsure" (treated as unjudged = not relevant). `load_jsonl` drops labels for visits not in the local export (her
+  sheet covers 226 visit numbers, 118 judged; the export has 104). Mapping check: her "I10" query vs our I10 labels
+  Jaccard 0.97. `OBSERVER_GOLDEN=data/golden_set.jsonl` scores against the code-based key instead; the label scripts
+  (structured_labels, make_split, import_labels, import_silver_standard) always use that file (`STRUCTURED`).
+  **Needs a Colab run:** retrain the re-ranker on it and rerun the evaluations (results before 30 Nov used the
+  code-based key).
 - **Second answer key:** Rachel's silver standard, 140 questions (102 with confirmed visits) in
   `data/silver_standard.jsonl`, scored by `eval/silver_eval.py` and never tuned on.
 

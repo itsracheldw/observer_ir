@@ -162,7 +162,23 @@ Read this first. It records everything decided so far, so a new session can cont
   Penn Drive, so a new runtime skips the ~15-minute embedding. The service builds the index once under a lock
   (`BUILD` in `app/service.py`): before 26 Nov, `/health` polling during start-up started parallel builds.
 
-## Labels (decided: structured-field silver labels, the same method as earlier versions)
+## Labels
+
+- **Main answer key since 30 Nov: Rachel's LLM-assisted relevance labels** (`data/golden_llm.jsonl`, the default
+  `core.data.GOLDEN`; `eval/import_llm_labels.py <sheet> --write`). Her sheet: 154 queries x 226 visit numbers, each
+  1 / 0 / unsure, made by giving a labeling model each visit's structured records and transcript with a fixed prompt
+  (1 = clearly supported, 0 = clearly absent or contradicted, unsure = can't tell; read negations, temporal wording and
+  lay terms carefully). Kept: 127 Part A queries with at least one relevant visit (train 75 / dev 28 / test 24, ~60/20/20
+  per category, seed 5980; queries with the same relevant set, e.g. "hypertension" / "htn" / "I10 OR high BP", share a
+  split). Left out: Part B (14 study-tracker queries the system can't answer), 13 with no relevant visit, and every
+  "unsure" (treated as unjudged = not relevant). `load_jsonl` drops labels for visits not in the local export (her
+  sheet covers 226 visit numbers, 118 judged; the export has 104). Mapping check: her "I10" query vs our I10 labels
+  Jaccard 0.97. `OBSERVER_GOLDEN=data/golden_set.jsonl` scores against the code-based key instead; the label scripts
+  (structured_labels, make_split, import_labels, import_silver_standard) always use that file (`STRUCTURED`).
+  **Needs a Colab run:** retrain the re-ranker on it and rerun the evaluations (results before 30 Nov used the
+  code-based key).
+
+**Code-based key (the main key until 30 Nov):**
 
 - **Golden set:** `data/golden_set.jsonl` has 51 questions (L01–L33, N01–N18). Each has `split` (train / dev / test,
   `eval/make_split.py`, seed 5980; since 2026-11-22)

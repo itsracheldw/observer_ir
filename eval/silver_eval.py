@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "eval"))
 
-from core.data import GOLDEN, TABLES, fingerprint, load_jsonl, load_visits  # noqa: E402
+from core.data import STRUCTURED, TABLES, fingerprint, load_jsonl, load_visits  # noqa: E402
 from harness import evaluate, md_table  # noqa: E402
 from import_silver_standard import used_for  # noqa: E402
 
@@ -96,7 +96,7 @@ def main():
     categories = sorted({e["category"] for e in examples})
     counts = {c: sum(e["category"] == c for e in examples) for c in categories}
     cat_rows = {f"{c} ({counts[c]})": {s: by_category[s][c] for s in overall} for c in categories}
-    agree = agreement(silver, load_jsonl(GOLDEN))
+    agree = agreement(silver, load_jsonl(STRUCTURED))
     print(md_table(overall, metrics), "\n", md_table(cat_rows, list(overall), "category (questions)"), sep="")
 
     stamp = datetime.now().strftime("%Y-%m-%d")

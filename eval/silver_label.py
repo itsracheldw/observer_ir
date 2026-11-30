@@ -42,7 +42,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from core.data import GOLDEN, fingerprint, load_jsonl, load_visits  # noqa: E402
+from core.data import STRUCTURED as GOLDEN, fingerprint, load_jsonl, load_visits  # noqa: E402
 from core.llm import extract_json  # noqa: E402
 from core.retrieval import SYSTEMS, Searcher  # noqa: E402
 
@@ -242,7 +242,7 @@ def cmd_report(a, examples, visits):
     lines.append(f"\n{len(disagree)} pairs where judge-passes disagree ({len(ties)} exact ties, counted as 0).")
     SILVER.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
-    q_text = {e["id"]: e["input"] for e in load_jsonl()}
+    q_text = {e["id"]: e["input"] for e in load_jsonl(GOLDEN)}
     vmap = {v["doc_id"]: v for v in visits}
     cols = ["query_id", "query", "doc_id", "silver", "votes", "evidence", "diagnosis", "label", "labeler", "notes"]
 
@@ -295,7 +295,7 @@ def cmd_write(a, examples, visits):
     human = read_human(a.human) if a.human else {}
     judges = sorted({k.split("#")[0] for v in by_item.values() for k in v})
     alpha = krippendorff_alpha([list(v.values()) for v in by_item.values()])
-    golden = load_jsonl()
+    golden = load_jsonl(GOLDEN)
     updated = []
     for e in golden:
         items = {d: v for (q, d), v in by_item.items() if q == e["id"]}
@@ -335,7 +335,7 @@ def main():
     w.add_argument("--dry-run", action="store_true")
     a = p.parse_args()
     visits = load_visits()
-    examples = [e for e in load_jsonl() if not getattr(a, "queries", None) or e["id"] in a.queries]
+    examples = [e for e in load_jsonl(GOLDEN) if not getattr(a, "queries", None) or e["id"] in a.queries]
     {"judge": cmd_judge, "report": cmd_report, "write": cmd_write}[a.cmd](a, examples, visits)
 
 

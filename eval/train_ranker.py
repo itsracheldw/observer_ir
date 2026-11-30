@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "eval"))
 
 from core import ltr  # noqa: E402
-from core.data import content_fingerprint, fingerprint, load_jsonl, load_visits  # noqa: E402
+from core.data import GOLDEN, content_fingerprint, fingerprint, load_jsonl, load_visits  # noqa: E402
 from core.retrieval import SYSTEMS, Searcher  # noqa: E402
 from metrics import aggregate, score_example  # noqa: E402
 
@@ -81,8 +81,9 @@ def main():
     print(f"features for {len(golden)} questions in {time.time() - t0:.0f} s")
     labels = {e["id"]: e["expected_output"] for e in golden}
     tr, dv, te = ([e["id"] for e in split[s]] for s in ("train", "dev", "test"))
-    hand = sum("hand" in e.get("label_source", "") for e in split["train"])
-    print(f"train {len(tr)} questions ({hand} hand-labeled), dev {len(dv)}, test {len(te)}")
+    # code-based = labels from diagnosis codes / orders (data/golden_set.jsonl); hand / LLM-assisted labels are not
+    hand = sum(e.get("bucket") == "llm_labels" or "hand" in e.get("label_source", "") for e in split["train"])
+    print(f"answer key {GOLDEN.name}: train {len(tr)} questions ({len(tr) - hand} code-based), dev {len(dv)}, test {len(te)}")
 
     options = [None] + ([a.dense] if a.dense else [])
     sweep = {}
@@ -100,7 +101,7 @@ def main():
                           for e in split["dev"]])
 
     spec.update({"data": fingerprint(), "content": content_fingerprint(visits), "trained_on": "train", "C": best_C,
-                 "label_sources": {"hand": hand, "structured": len(tr) - hand},
+                 "answer_key": GOLDEN.name, "label_sources": {"hand_or_llm": hand, "structured": len(tr) - hand},
                  "dev_ndcg10": round(dev_scores["nDCG@10"], 4), "cv5_ndcg10": round(cv["nDCG@10"], 4)})
     ltr.MODEL_PATH.parent.mkdir(exist_ok=True)
     ltr.MODEL_PATH.write_text(json.dumps(spec, indent=1), encoding="utf-8")
