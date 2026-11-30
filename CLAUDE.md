@@ -333,6 +333,13 @@ Qwen 7B 23/25, 1/40 fallbacks, 0.549 vs direct 0.645, p50 4.5 s; 3B 25/25. Cutof
 0.474 (kept, within noise). **Red team rerun after the fix: 95/95** (28 Nov 00:44, real data;
 V75's address-like string is redacted before serving).
 
+**Colab run 2026-11-30 on the main (LLM-assisted) key (`results/2026-11-30_*`):** re-ranker refitted (5,479 pairs,
+962 relevant, Qwen3, C = 0.03): dev 0.652, 5-fold 0.613, test 0.615 vs hand-set + Qwen3 0.633 (tie; dev 0.662). Served
+system: dev ltr 0.658 > sparse 0.557 > bm25 0.554 > mean 0.427; test ltr 0.625 > sparse 0.577 > bm25 0.506 > mean 0.473.
+Weights: qwen3 sim +0.41, tfidf +0.40, intent_match +0.37, in_diagnosis +0.11 (was +1.00), negated +0.04. Bias: men FP
+ratio 1.24. Cutoff best 0.80 (0.399 vs 0.370). Red team 95/95, tests pass. Silver: ltr 0.520 vs 0.434. Ollama off:
+rule agent only (25/25).
+
 ## TA feedback (Kyle) and status
 
 | Request | Status |

@@ -173,6 +173,36 @@ removable filter chips ("any sex" / "all ages" / "any year"), History and Cohort
 `/visits` endpoint and the Observer logo. Works with the chat memory: "what medications are they on?" and
 "tell me more about V12" show their visits in the results pane.
 
+## Results on the main answer key (Rachel's LLM-assisted labels, 30 Nov; `results/2026-11-30_*`)
+
+127 questions, train 75 / dev 28 / test 24. These are the headline numbers from 30 Nov on; earlier tables use the
+code-based key.
+
+| System (full search as served) | Dev nDCG@10 (28 q) | Test nDCG@10 (24 q) | Test MRR |
+|---|---|---|---|
+| BM25 | 0.554 | 0.506 | 0.663 |
+| 128-word chunk average | 0.427 | 0.473 | 0.647 |
+| Synonyms + hand-set context weights | 0.557 | 0.577 | 0.767 |
+| **Learned re-ranker + Qwen3 features (default)** | **0.658** | **0.625** | **0.785** |
+
+- **Re-ranker refitted on these labels** (5,479 pairs, 962 relevant; Qwen3 features, C = 0.03): dev 0.652, 5-fold
+  0.613. Against hand-set weights *with the same Qwen3 embeddings*: dev 0.662 vs 0.652, test 0.633 vs 0.615, i.e. a
+  tie within noise. **The gain over keyword search comes mainly from the Qwen3 embeddings**; learning the weights adds
+  little once they are in.
+- **What changed in the weights:** "concept in diagnosis list" fell from +1.00 (code-based labels) to +0.11, and Qwen3
+  similarity is now the largest (+0.41), then TF-IDF (+0.40) and "has the context the question asks for" (+0.37).
+  So part of the earlier gain was imitation of the code-based labels, as A1 warned. Negated mentions are now +0.04
+  (were −0.13).
+- **Where it gains / loses (dev):** lay vs clinical wording 0.57 → 0.76, long visits 0.83 → 0.96, hybrid questions
+  0.44 → 0.58; loses on temporal (1.00 → 0.69) and plain conditions (0.93 → 0.64).
+- **Robustness:** typos cost the re-ranker 0.116 (keyword weights 0.167, BM25 0.144).
+- **Bias:** miss rates women 0.81 / men 0.66, under 50 0.64 / 50–69 0.75 / 70+ 0.81 (questions have many relevant
+  visits, and only 10 are shown). Men are over-represented among false positives (ratio 1.24, women 0.79): flagged.
+- **Cutoff:** best F1 on dev at 80% of the top score (0.399) vs 85% (0.370); 85% kept, within noise.
+- **Red team 95/95, unit tests pass.** Rachel's reviewed silver standard (independent): re-ranker 0.520 vs 0.434.
+- **Agent:** Ollama was not running, so only the rule agent was scored (25/25 turns); the Qwen agent results are from
+  28 Nov (code-based key).
+
 ## Final run (Colab T4, 27 Nov; `results/2026-11-27_*`)
 
 The questions changed on 23 Nov: eight note-only questions took Rachel's labels, so there are 46 labeled questions

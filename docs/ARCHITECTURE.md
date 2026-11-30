@@ -26,7 +26,7 @@ Each layer uses only the layers below it. The evaluation scripts call the same c
 
 | Model | Role | Runs where | Status |
 |---|---|---|---|
-| `models/ltr.json` | Learned re-ranker: logistic regression on 16 keyword/context features + 2 Qwen3-Embedding features (weights only, no record text) | in the service | **default**; fitted on train with Rachel's labels (27 Nov): dev 0.616, 5-fold 0.689, test 0.624 |
+| `models/ltr.json` | Learned re-ranker: logistic regression on 16 keyword/context features + 2 Qwen3-Embedding features (weights only, no record text) | in the service | **default**; refitted on the main key, Rachel's LLM-assisted labels (30 Nov): dev 0.658, test 0.625 as served (BM25 0.506) |
 | Qwen 2.5 7B / 3B (Ollama) | Agent: search words, query expansion, cited answers | locally through Ollama (GPU if available) | default `ollama:qwen2.5:7b`; full evaluation on a GPU machine (`docs/GPU_TESTING.md`) |
 | Qwen3-Embedding 0.6B | Meaning-based search (embeddings) | locally, downloaded once | **replacing MiniLM** wherever embeddings are used; comparison run pending |
 | MiniLM (all-MiniLM-L6-v2) | Earlier embedding model | locally | to be replaced by Qwen3-Embedding; no longer in the default path |

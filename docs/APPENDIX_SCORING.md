@@ -47,6 +47,10 @@ carefully (`data/golden_llm.jsonl`, `eval/import_llm_labels.py`).
   so the re-ranker is never tested on a reworded copy of a training question.
 - Labels for visits not in the local export are dropped when loaded, so recall counts only visits the system can find.
 
+**What it showed (30 Nov):** with these labels, the learned weights tie hand-set weights once both use the Qwen3
+embeddings (test 0.615 vs 0.633), and "concept in diagnosis list" drops from the largest weight to +0.11. So most of
+the re-ranker's advantage on the code-based key was learning the codes; the gain that holds is from the embeddings.
+
 **Limits:** a language model, not a clinician, made the labels (PennChat is approved by Penn for this data), so they can be wrong in either direction; spot checks against the
 code-based key agree where both apply (I10: Jaccard 0.97) and differ where judgment is needed.
 
