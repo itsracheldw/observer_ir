@@ -82,7 +82,7 @@ and the lab.
   their split. Still unlabeled: L33, N02, N04, N11, N18. Results before 23 Nov used 38 (train 20 / dev 10 / test 8).
 - **Main answer key since 30 Nov: Rachel's LLM-assisted relevance labels** (`data/golden_llm.jsonl`, the default
   `core.data.GOLDEN`; `eval/import_llm_labels.py <sheet> --write`). Her sheet: 154 queries x 226 visit numbers, each
-  1 / 0 / unsure, made by giving a labeling model each visit's structured records and transcript with a fixed prompt
+  1 / 0 / unsure, made with PennChat (Penn's approved LLM) by giving it each visit's structured records and transcript with a fixed prompt
   (1 = clearly supported, 0 = clearly absent or contradicted, unsure = can't tell; read negations, temporal wording and
   lay terms carefully). Kept: 127 Part A queries with at least one relevant visit (train 75 / dev 28 / test 24, ~60/20/20
   per category, seed 5980; queries with the same relevant set, e.g. "hypertension" / "htn" / "I10 OR high BP", share a

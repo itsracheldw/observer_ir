@@ -30,7 +30,7 @@ prefix, a medication order, a referral / immunization / mammogram order, or bloo
 ### A1c. The main answer key (since 30 Nov): Rachel's LLM-assisted labels
 
 **What:** for 140 questions and every visit, a label of 1 (the records or transcript clearly support a match), 0 (they
-clearly show no match) or "unsure" (the data can't settle it), made by giving a labeling model one visit's structured
+clearly show no match) or "unsure" (the data can't settle it), made with PennChat (Penn's approved LLM) by giving it one visit's structured
 records and transcript at a time with a fixed prompt that asks it to read negations, temporal wording and lay terms
 carefully (`data/golden_llm.jsonl`, `eval/import_llm_labels.py`).
 
@@ -47,9 +47,8 @@ carefully (`data/golden_llm.jsonl`, `eval/import_llm_labels.py`).
   so the re-ranker is never tested on a reworded copy of a training question.
 - Labels for visits not in the local export are dropped when loaded, so recall counts only visits the system can find.
 
-**Limits:** a model, not a clinician, made the labels, so they can be wrong in either direction; spot checks against the
-code-based key agree where both apply (I10: Jaccard 0.97) and differ where judgment is needed. The tool used must be
-one the lab approved for the records.
+**Limits:** a language model, not a clinician, made the labels (PennChat is approved by Penn for this data), so they can be wrong in either direction; spot checks against the
+code-based key agree where both apply (I10: Jaccard 0.97) and differ where judgment is needed.
 
 ### A1b. A second answer key: Rachel's reviewed silver standard
 

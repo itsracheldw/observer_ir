@@ -4,8 +4,8 @@
     python eval/import_llm_labels.py path/to/query_labels_llm.xlsx --write    # write data/golden_llm.jsonl
 
 The sheet has one row per query (query_id, query, category) and one column per visit (visit_<n> = our V<n>), each cell
-1 (relevant), 0 (not relevant) or -1 ("unsure": the records and transcript can't settle it). Rachel made it by giving a
-labeling model each visit's structured records and transcript with a fixed prompt (docs/APPENDIX_SCORING.md A1c).
+1 (relevant), 0 (not relevant) or -1 ("unsure": the records and transcript can't settle it). Rachel made it with PennChat (Penn's
+approved LLM), giving it each visit's structured records and transcript with a fixed prompt (docs/APPENDIX_SCORING.md A1c).
 
 What is kept:
 - Part A queries (1-140). Part B (141-154) asks about study-tracker metadata (provider, clinic, consent, surveys) that
