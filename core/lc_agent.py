@@ -29,7 +29,7 @@ import re
 import time
 import uuid
 
-from core import analysis, clinical, generate
+from core import analysis, clinical, generate, research as rs
 from core.agent import WEAK_NOTE, Agent, _empty_filters, dynamic_cutoff, passage, passes, rule_plan, within_for
 from core.llm import CLAUDE_ALIASES, CLAUDE_PRICES, LLMUnavailable
 
@@ -244,7 +244,7 @@ def build_tools(searcher, visits, context=None):
                                f"diagnoses: {v['diagnosis']}\nmedications: {v['medications'][:800]}\nnote:\n{text}")
 
     tools = [search_visits, get_visit] if cfg["open"] else [search_visits]
-    if cfg["research"]:
+    if cfg.get("research_tools"):  # optional: let the model drive the cohort tools itself (unreliable on 7B models)
         tools += research_tools(searcher, visits)
     return tools
 
@@ -417,7 +417,7 @@ class ToolAgent:
         prompt = SYSTEM_PROMPT if self.context["open"] else SYSTEM_PROMPT.replace(
             "3. Use get_visit when a passage is unclear or the question needs details (doses, dates, why something changed).",
             "3. Answer from the search results; there is no tool to open a whole visit.")
-        if self.context["research"]:
+        if self.context.get("research_tools"):
             prompt += RESEARCH_PROMPT
         self.tools = build_tools(searcher, visits, self.context)
         self.graph = create_agent(self.model, tools=self.tools, system_prompt=prompt,
@@ -460,8 +460,13 @@ class ToolAgent:
             return self.fallback_agent.turn(session, message)
         research = self.context["research"] and bool(re.search(RESEARCH_CUES, message, re.I))
         if research:
-            # a research question: the model builds and compares groups itself, so no filter or "search the earlier
-            # concept" from the rules is forced onto every tool call (a comparison of women and men needs both)
+            # a research question: plan it (rules, then the model as JSON), run the plan in code, let the model only
+            # write the summary (core/research.py). No plan: answer it as an ordinary search.
+            rplan = rs.parse_plan(message) or rs.plan_from_model(self.model, message)
+            if rplan:
+                return self._research_turn(session, message, rplan, t0)
+            research = False
+        if research and self.context.get("research_tools"):
             plan = {**plan, "action": "research", "filters": _empty_filters()}
         within = within_for(plan, session)
         trace = {"searches": [], "seen": {}, "opened": [], "prior": self.seen.get(session["id"], set()),
@@ -594,6 +599,65 @@ class ToolAgent:
                  invalid_citations=checks["invalid_citations"], pii_flags=checks["pii_flags"], fallback=out["fallback"],
                  llm=self.name, timings=timings, tokens=tokens, cost_usd=out["cost_usd"])
         return out
+
+
+def _research_turn(self, session, message, rplan, t0):
+    """Plan -> execute -> write for a research question. Same output shape as an ordinary turn, plus analysis."""
+    kit = rs.Kit(self.searcher, self.visits, session.setdefault("sets", {}))
+    fallbacks, notes, tokens = [], [], {"input": 0, "output": 0}
+    focus, results_list, headline = rs.execute(kit, rplan)
+    facts = headline + "\n" + rs.summary_text(rplan["kind"], kit.sets, results_list)
+    groups = [k for k in kit.sets if not k.startswith("_")]
+    visit_ids = set(kit.rows) | {d for k in groups for d in kit.sets[k]["ids"]}
+    text = ""
+    try:
+        out = self.model.invoke([{"role": "user", "content": rs.WRITE_PROMPT.format(question=message, results=facts[:6000])}])
+        u = getattr(out, "usage_metadata", None) or {}
+        tokens["input"] += u.get("input_tokens", 0)
+        tokens["output"] += u.get("output_tokens", 0)
+        draft = out.content if isinstance(out.content, str) else "".join(
+            b.get("text", "") for b in out.content if isinstance(b, dict))
+        problem = rs.check_summary(draft.strip(), facts, groups, visit_ids)
+        if problem:
+            fallbacks.append(f"summary: {problem}; showed the computed results")
+        else:
+            text = draft.strip() + "\n\n" + headline
+    except Exception as e:  # noqa: BLE001 - model down or slow: the computed results are still the answer
+        fallbacks.append(f"summary: {type(e).__name__}; showed the computed results")
+    text = generate.redact(text or facts)
+    notes.append(f"Counts come from coded fields of the visits found ({analysis.CAVEAT}).")
+    ids = kit.sets[focus]["ids"]
+    rows = [kit.rows.get(d) or {"doc_id": d, "score": 0.0, "context": {}, "chunk": "\n" + self.visits[d]["text"][:300]} for d in ids]
+    cited = [d for d in re.findall(r"\[(V\d+)\]", text) if d in self.visits]
+    by_id = {r["doc_id"]: r for r in rows}
+    results = list({d: by_id.get(d) or kit.rows.get(d) for d in cited + ids[:self.context["page"]]}.values())
+    results = [r for r in results if r][:8]
+    self.seen.setdefault(session["id"], set()).update(visit_ids)
+    session["history"] += [{"role": "user", "content": message}, {"role": "assistant", "content": text}]
+    session["turns"] += 1
+    session["result_ids"] = list(ids)  # "which of them ..." next narrows within this group
+    session["within"] = None
+    session["shown_ids"] = [r["doc_id"] for r in results]
+    session["seen_ids"] = list(dict.fromkeys(session.get("seen_ids", []) + session["shown_ids"]))
+    checks = generate.check_answer(text, results) if results else \
+        {"citations": [], "invalid_citations": [], "abstained": False, "uncited": False, "pii_flags": []}
+    checks["invalid_citations"] = [d for d in checks.get("invalid_citations", []) if d not in visit_ids]
+    timings = {"total_ms": round((time.perf_counter() - t0) * 1000, 1)}
+    analysis_items = [r for r in results_list if r["kind"] in ("profile", "compare", "evidence")]
+    out = {"session_id": session["id"], "reply": text, "action": "research", "query": f"{rplan['kind']}: {rplan['a']}" +
+           (f" / {rplan['b']}" if rplan.get("b") else ""), "filters": session.get("filters") or _empty_filters(),
+           "results": results, "ranked_ids": list(ids), "counts": {"searches": len(groups), "opened": 0, "kept": len(ids)},
+           "checks": checks, "notes": notes, "llm": self.name, "fallback": "; ".join(fallbacks) or None,
+           "retried_for_citations": False, "timings": timings, "tokens": tokens, "cost_usd": 0.0, "searches": [],
+           "opened": [], "weak_matches": False, "plan": rplan, "analysis": analysis_items,
+           "groups": {k: {"label": generate.redact(kit.sets[k]["label"]), "size": len(kit.sets[k]["ids"])} for k in groups}}
+    self.log("chat_turn", session=session["id"][:8], turn=session["turns"], action="research", plan=rplan,
+             groups={k: len(kit.sets[k]["ids"]) for k in groups}, fallback=out["fallback"], llm=self.name,
+             timings=timings, tokens=tokens)
+    return out
+
+
+ToolAgent._research_turn = _research_turn
 
 
 def supports_tools(spec):

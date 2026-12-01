@@ -64,49 +64,62 @@ def _agent(script):
     return lc.ToolAgent(Searcher(VISITS, SYSTEMS["observer_sparse"]), VMAP, "test", chat_model=model), model
 
 
-def test_research_turn_builds_groups_and_reports_tool_numbers():
-    from tests.test_lc_agent import call, say
-    agent, model = _agent([call("find_cohort", query="type 2 diabetes"), call("find_cohort", query="metformin"),
-                           call("combine_cohorts", first="S1", second="S2", operation="minus"),
-                           call("compare_cohorts", first="S2", second="S3"),
-                           say("Among diabetic visits, those without metformin [S3] are more often on insulin than "
-                               "those on metformin [S2], e.g. [V2].")])
-    s = agent.new_session()
-    out = agent.turn(s, "Compare diabetic patients on metformin with those without metformin")
-    assert out["fallback"] is None and "[S3]" in out["reply"]
-    assert set(out["groups"]) == {"S1", "S2", "S3"} and out["groups"]["S3"]["size"] == 1
-    assert out["analysis"][0]["kind"] == "compare" and out["analysis"][0]["comparison"]["a"]["visits"] == 2
-    assert sorted(out["ranked_ids"]) == ["V1", "V4"]  # the focus group (S2), whole, for export / save as cohort
-    assert any("population" in n for n in out["notes"])
-    assert "Research questions" in model.seen[0][0].content  # the research prompt is in the system message
+@pytest.mark.parametrize("question,plan", [
+    ("Compare patients on a GLP-1 drug with diabetic patients who are not", ("compare_rest", "GLP-1 drug", "diabetes")),
+    ("Among patients with hypertension, which are not on any blood pressure medication?",
+     ("exclude", "hypertension", "blood pressure medication")),
+    ("Why were statins changed or stopped across visits?", ("evidence", "statin", None)),
+    ("What other conditions are most common among patients with depression?", ("profile", "depression", None)),
+    ("Compare women and men with hypertension", ("sexes", "hypertension", None)),
+    ("Profile the patients who denied chest pain", ("profile", "denied chest pain", None)),
+    ("Compare patients with diabetes and patients with hypertension", ("compare", "diabetes", "hypertension")),
+])
+def test_research_questions_become_plans(question, plan):
+    from core import research
+    p = research.parse_plan(question)
+    assert (p["kind"], p["a"], p["b"]) == plan
 
 
-def test_answer_citing_an_unknown_group_falls_back_to_the_tool_numbers():
-    from tests.test_lc_agent import call, say
-    agent, _ = _agent([call("find_cohort", query="type 2 diabetes"), call("profile_cohort", cohort="S1"),
-                       say("Most are women [S9].")])
-    out = agent.turn(agent.new_session(), "Profile the patients with type 2 diabetes")
-    assert "S9" in out["fallback"] and out["reply"].startswith("[S1]") and "3 visits" in out["reply"]
+def test_drug_class_groups_use_medication_orders():
+    from core import research
+    from core.agent import _empty_filters, passes
+    assert research.class_group(VMAP, "statin", _empty_filters(), passes) == ["V1"]
+    bp = research.class_group(VMAP, "blood pressure medication", _empty_filters(), passes)
+    assert bp == ["V2", "V3"]
 
 
-def test_model_cannot_add_filters_the_researcher_did_not_state():
-    from tests.test_lc_agent import call, say
-    agent, _ = _agent([call("find_cohort", query="type 2 diabetes", sex="F", age_min=60), say("[S1] found.")])
-    out = agent.turn(agent.new_session(), "What do patients with type 2 diabetes have in common?")
-    assert out["groups"]["S1"]["size"] == 3  # sex and age ignored: the question named neither
-    agent, _ = _agent([call("find_cohort", query="type 2 diabetes", sex="F"), say("[S1] found.")])
-    out = agent.turn(agent.new_session(), "Profile women with type 2 diabetes")
-    assert out["groups"]["S1"]["size"] == 1
+def test_research_turn_runs_the_plan_and_keeps_a_checked_summary():
+    from tests.test_lc_agent import say
+    agent, model = _agent([say("Among diabetic visits [S1], 2 are on metformin [S2] and 1 is not [S3], e.g. [V2].")])
+    out = agent.turn(agent.new_session(), "Compare diabetic patients on metformin with diabetic patients who are not")
+    assert out["action"] == "research" and out["fallback"] is None
+    assert out["plan"]["kind"] == "compare_rest" and out["analysis"][0]["kind"] == "compare"
+    assert "[S3]" in out["reply"] and out["groups"]["S3"]["size"] == 1
+    assert len(model.seen) == 1  # one model call: the summary; the plan came from rules
 
 
-def test_evidence_tool_returns_redacted_passages_per_visit():
-    from tests.test_lc_agent import call, say
-    agent, model = _agent([call("find_cohort", query="metformin"),
-                           call("cohort_evidence", cohort="S1", question="why was metformin stopped"),
-                           say("Metformin was stopped for diarrhea in [V1] [S1].")])
+def test_summary_with_a_number_not_in_the_results_is_replaced():
+    from tests.test_lc_agent import say
+    agent, _ = _agent([say("Most patients with diabetes [S1] are women (87%).")])
+    out = agent.turn(agent.new_session(), "Profile patients with type 2 diabetes")
+    assert "numbers not in the results" in out["fallback"] and "87%" not in out["reply"]
+    assert out["reply"].startswith("[S1]") and out["analysis"][0]["kind"] == "profile"
+
+
+def test_evidence_turn_collects_reasons():
+    from tests.test_lc_agent import say
+    agent, _ = _agent([say("Metformin was stopped for diarrhea in [V1] [S1].")])
     out = agent.turn(agent.new_session(), "Why was metformin stopped across visits?")
-    tool_text = [m.content for m in model.seen[-1] if m.type == "tool"][-1]
-    assert "[V1]" in tool_text and "diarrhea" in tool_text and out["fallback"] is None
+    ev = next(a for a in out["analysis"] if a["kind"] == "evidence")
+    assert ev["items"][0]["id"] == "V1" and "diarrhea" in ev["items"][0]["passages"][0].lower()
+    assert out["fallback"] is None
+
+
+def test_unrecognised_research_question_falls_back_to_search():
+    from tests.test_lc_agent import call, cite_from_last_tool, say
+    agent, _ = _agent([say("not json"), call("search_visits", query="knee pain"), cite_from_last_tool(1)])
+    out = agent.turn(agent.new_session(), "What patterns do you see across visits?")
+    assert out["action"] == "agent"
 
 
 def test_cross_encoder_blend_reorders_the_top_only(monkeypatch):

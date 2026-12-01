@@ -4,29 +4,36 @@ Questions that one search can't answer: comparisons, co-occurrence, "A but not B
 The Qwen agent works with **groups of visits** (S1, S2, ...) and asks deterministic code for every number, so it never
 does arithmetic itself. A cross-encoder can re-score the learned re-ranker's top results.
 
-## What the agent can do now
+## How a research question is answered: plan -> execute -> write
 
-| Tool | What it does | Example question it serves |
-|---|---|---|
-| `search_visits`, `get_visit` | As before: one page of visits; one visit in full | "Which patients are on blood thinners?" |
-| `find_cohort(query, sex?, age_min?, age_max?)` | Every visit that mentions a concept (as a current or past fact, or in its coded diagnoses / medication orders) becomes group S1, S2, ... | "patients with type 2 diabetes" |
-| `combine_cohorts(first, second, and/or/minus)` | Set logic on groups | "diabetic patients **not** on metformin" |
-| `profile_cohort(group)` | Sex, age bands, years, transcripts, most common coded diagnoses and medications | "What do patients with heart failure have in common?" |
-| `compare_cohorts(a, b)` | Both profiles plus the diagnoses / medications whose share differs most | "Compare women and men with hypertension" |
-| `cohort_evidence(group, question)` | The passage from each visit (up to 8) that bears on a question | "Why was metformin stopped across visits?" |
+The first version let Qwen 2.5 7B drive five extra tools. On the real data it didn't: it ran one plain search for
+"Compare patients on a GLP-1 drug with diabetic patients who are not" and looped on "Why were statins changed or
+stopped" until the step limit. So research questions now go through `core/research.py`:
 
-Example research questions:
-- "Compare patients on a GLP-1 drug with diabetic patients who are not: how do their diagnoses differ?"
-- "What other conditions are most common among patients with depression?"
-- "Among patients with hypertension, which are not on any blood-pressure medication?"
-- "Why were statins changed or stopped across visits?"
-- "Profile the patients who denied chest pain."
+1. **Plan.** Rules read the common question shapes; only if none matches is the model asked for the same plan as one
+   JSON object, which is validated. No plan: the question is answered as an ordinary search.
 
-**Guardrails kept:** filters the model sets on a group are dropped unless the researcher's own message states them
-(sex words, age numbers); groups hold visit IDs only; numbers come from `core/analysis.py` (coded fields only, no note
-text) and are labeled "counts among the visits found in this export, not rates in a population"; answers must cite
-groups `[S1]` or visits `[V12]` that exist, otherwise the tool's own numbers are shown; identifiers are redacted;
-the agent has no web access. `OBSERVER_AGENT_CONTEXT=basic` (or `fast`) turns research mode off.
+   | Kind | Example | What runs |
+   |---|---|---|
+   | compare | "Compare patients with diabetes and patients with hypertension" | S1 = A, S2 = B, compare |
+   | compare_rest | "Compare patients on a GLP-1 drug with diabetic patients who are not" | S1 = A, S3 = B minus A, compare S1 with S3 |
+   | sexes | "Compare women and men with hypertension" | S1 = A women, S2 = A men, compare |
+   | exclude | "Among patients with hypertension, which are not on any blood pressure medication?" | S3 = A minus B, profile |
+   | both | "Among patients with diabetes, which are on a statin?" | S3 = A and B, profile |
+   | profile | "What other conditions are most common among patients with depression?" | S1 = A, profile |
+   | evidence | "Why were statins changed or stopped across visits?" | S1 = A, passages that state a change or reason, profile |
+
+2. **Execute.** Code builds the groups and computes every number (`core/analysis.py`, coded fields only).
+   - Drug classes (GLP-1 drug, blood pressure medication, statin, blood thinner, SSRI, beta blocker, PPI, insulin) match
+     the drug names in medication orders and text.
+   - Other concepts use the search plus the mention labels and coded diagnoses / medications.
+   - "diabetic patients on metformin" becomes diabetes + metformin (visits in both).
+3. **Write.** Qwen writes 2-5 sentences from the computed results (one model call). The summary is kept only if
+   every number in it appears in the results and every [S#] / [V#] it cites exists; otherwise the computed results
+   are shown as the answer, and the reason is in "Details".
+
+The original agent tools still exist (`research_tools`, `OBSERVER_AGENT_CONTEXT` with `research_tools: true`) but are
+off by default.
 
 ## The page
 
