@@ -76,6 +76,35 @@
   .cite { border:0; background:var(--soft); color:var(--brand); border-radius:4px; padding:0 5px; font-size:13px; font-weight:600; }
   .cite:hover { background:var(--btn); color:#fff; }
   .callout { background:var(--warn-bg); color:var(--warn); border-radius:6px; padding:6px 10px; font-size:13px; margin-top:8px; }
+  .gtag { display:inline-block; background:var(--brand); color:#fff; border-radius:4px; padding:0 6px; font-size:12px; font-weight:700; }
+
+  /* research insights: tiles, bar charts, comparisons (numbers come from core/analysis.py, coded fields only) */
+  .insights { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:14px;
+              box-shadow:0 1px 2px rgba(31,49,117,.06); }
+  .insights h3 { margin:0 0 2px; font-size:16px; display:flex; align-items:center; gap:8px; }
+  .insights .sub { font-size:12.5px; color:var(--muted); margin-bottom:12px; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(108px, 1fr)); gap:10px; margin-bottom:14px; }
+  .tile { background:var(--soft); border-radius:10px; padding:10px 12px; }
+  .tile b { display:block; font-size:22px; line-height:1.15; color:var(--brand); font-variant-numeric:tabular-nums; }
+  .tile span { font-size:12px; color:var(--muted); }
+  .charts { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:16px 22px; }
+  .chart h4 { margin:0 0 6px; font-size:12.5px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .bar-row { display:grid; grid-template-columns:minmax(90px, 44%) 1fr 34px; align-items:center; gap:8px; font-size:13px; margin:3px 0; }
+  .bar-row .lbl { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bar-row .val { text-align:right; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .track { display:block; height:10px; background:var(--soft); border-radius:5px; overflow:hidden; }
+  .fill { height:100%; background:var(--brand-2); border-radius:5px; }
+  .fill.b { background:var(--fam); }
+  .pair .track { height:6px; margin:1px 0; }
+  .sexbar { display:flex; height:12px; border-radius:6px; overflow:hidden; background:var(--soft); margin:6px 0 4px; }
+  .sexbar i { display:block; height:100%; } .sexbar .f { background:var(--brand-2); } .sexbar .m { background:var(--fam); }
+  .legend { display:flex; gap:12px; font-size:12px; color:var(--muted); } .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+  .cmp-head { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+  .cmp-head .side { border-radius:10px; padding:10px 12px; background:var(--soft); }
+  .cmp-head .side.b { background:var(--fam-bg); }
+  .cmp-head .side b { font-size:20px; color:var(--brand); } .cmp-head .side.b b { color:var(--fam); }
+  .next { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; padding-top:12px; border-top:1px dashed var(--line); }
+  .next .ghost { border-radius:999px; }
   .a .row { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap; }
   details.more summary { cursor:pointer; font-size:12px; color:var(--muted); }
   details.more div { font-size:12px; color:var(--muted); margin-top:4px; word-break:break-word; }
@@ -586,7 +615,75 @@ async function send(text, record = true) {
 
 // The answer text with [V123] citations turned into buttons that jump to the visit card.
 function cite(text) {
-  return esc(text).replace(/\[(V\d+)\]/g, (m, id) => '<button type="button" class="cite" data-cite="' + id + '">' + id + "</button>");
+  return esc(text).replace(/\[(V\d+)\]/g, (m, id) => '<button type="button" class="cite" data-cite="' + id + '">' + id + "</button>")
+    .replace(/\[(S\d+)\]/g, (m, id) => '<span class="gtag" title="Group of visits built for this question">' + id + "</span>");
+}
+
+// ---- research insights ------------------------------------------------------------------------------------
+function pct(x) { return Math.round((+x || 0) * 100); }
+function barRows(items, total, cls) {
+  const max = Math.max(1, ...items.map(it => it.count));
+  return items.map(it => '<div class="bar-row">' +
+    `<span class="lbl" title="${esc(it.name)}">${esc(it.name)}</span>` +
+    `<span class="track"><span class="fill ${esc(cls || "")}" style="display:block;width:${esc(Math.round(it.count / max * 100))}%"></span></span>` +
+    `<span class="val">${esc(it.count)}</span></div>`).join("");
+}
+function sexBar(sex, n) {
+  const f = sex.F || 0, m = sex.M || 0;
+  return `<div class="sexbar"><i class="f" style="width:${esc(pct(f / n))}%"></i><i class="m" style="width:${esc(pct(m / n))}%"></i></div>` +
+    `<div class="legend"><span><i style="background:var(--brand-2)"></i>Female ${esc(f)}</span><span><i style="background:var(--fam)"></i>Male ${esc(m)}</span></div>`;
+}
+function profileTiles(p) {
+  const n = p.visits || 0, f = (p.sex || {}).F || 0;
+  return '<div class="tiles">' +
+    `<div class="tile"><b>${esc(n)}</b><span>visits</span></div>` +
+    `<div class="tile"><b>${esc(p.patients)}</b><span>patients</span></div>` +
+    `<div class="tile"><b>${esc(n ? pct(f / n) : 0)}%</b><span>women</span></div>` +
+    `<div class="tile"><b>${esc(p.age && p.age.median != null ? p.age.median : "–")}</b><span>median age</span></div>` +
+    `<div class="tile"><b>${esc(p.transcripts)}</b><span>with a transcript</span></div></div>`;
+}
+function profileHtml(a) {
+  const p = a.profile, n = p.visits || 0;
+  if (!n) return `<div class="insights"><h3><span class="gtag">${esc(a.id)}</span> ${esc(a.label)}</h3><div class="sub">No visits.</div></div>`;
+  const bands = Object.entries(p.age.bands || {}).map(([name, count]) => ({name, count}));
+  const dx = (p.top_diagnoses || []).slice(0, 6), meds = (p.top_medications || []).slice(0, 6);
+  const own = String(a.label || "").toLowerCase();
+  const next = dx.map(d => d.name.replace(/\s*\([^)]*\)\s*$/, "")).filter(name => !own.includes(name.toLowerCase())).slice(0, 2)
+    .map(name => `<button type="button" class="ghost" data-send="${esc("Which of them have " + name + "?")}">Which of them have ${esc(name)}?</button>`).join("") +
+    `<button type="button" class="ghost" data-send="${esc("Compare women and men in " + a.id)}">Compare women and men</button>` +
+    (meds.length ? `<button type="button" class="ghost" data-send="${esc("Why was " + meds[0].name + " changed or stopped across these visits?")}">Why was ${esc(meds[0].name)} changed or stopped?</button>` : "");
+  return '<div class="insights">' +
+    `<h3><span class="gtag">${esc(a.id)}</span> ${esc(a.label)}</h3><div class="sub">${esc(p.caveat)}</div>` +
+    profileTiles(p) + '<div class="charts">' +
+    '<div class="chart"><h4>Sex</h4>' + sexBar(p.sex || {}, n) + '<h4 style="margin-top:14px">Age</h4>' + barRows(bands, n) + "</div>" +
+    '<div class="chart"><h4>Most common coded diagnoses</h4>' + barRows(dx, n) + "</div>" +
+    '<div class="chart"><h4>Most common medications</h4>' + barRows(meds, n, "b") + "</div></div>" +
+    '<div class="next">' + next + "</div></div>";
+}
+function pairRows(items) {
+  return items.map(d => '<div class="bar-row pair">' +
+    `<span class="lbl" title="${esc(d.name)}">${esc(d.name)}</span>` +
+    `<span><span class="track"><span class="fill" style="display:block;width:${esc(pct(d.a))}%"></span></span>` +
+    `<span class="track"><span class="fill b" style="display:block;width:${esc(pct(d.b))}%"></span></span></span>` +
+    `<span class="val">${esc((d.diff > 0 ? "+" : "") + pct(d.diff))}</span></div>`).join("");
+}
+function compareHtml(a) {
+  const c = a.comparison, A = c.a, B = c.b;
+  const side = (g, p, cls) => `<div class="side ${esc(cls)}"><span class="gtag">${esc(g.id)}</span> ${esc(g.label)}<br>` +
+    `<b>${esc(p.visits || 0)}</b> visits · ${esc(p.visits ? pct(((p.sex || {}).F || 0) / p.visits) : 0)}% women · median age ${esc(p.age && p.age.median != null ? p.age.median : "–")}</div>`;
+  return '<div class="insights">' +
+    `<h3>Comparison: <span class="gtag">${esc(a.a.id)}</span> vs <span class="gtag">${esc(a.b.id)}</span></h3>` +
+    `<div class="sub">${esc(c.caveat)} · ${esc(c.overlap)} visits in both</div>` +
+    '<div class="cmp-head">' + side(a.a, A, "a") + side(a.b, B, "b") + "</div>" +
+    '<div class="legend" style="margin-bottom:8px"><span><i style="background:var(--brand-2)"></i>' + `${esc(a.a.id)}</span>` +
+    '<span><i style="background:var(--fam)"></i>' + `${esc(a.b.id)}</span><span>difference in percentage points</span></div>` +
+    '<div class="charts">' +
+    '<div class="chart"><h4>Diagnoses that differ most</h4>' + pairRows((c.differences.top_diagnoses || []).slice(0, 6)) + "</div>" +
+    '<div class="chart"><h4>Medications that differ most</h4>' + pairRows((c.differences.top_medications || []).slice(0, 6)) + "</div></div>" +
+    `<div class="next"><button type="button" class="ghost" data-send="${esc("What explains the difference between " + a.a.id + " and " + a.b.id + "? Show evidence from the visits")}">What explains the difference?</button></div></div>`;
+}
+function insightsHtml(d) {
+  return (d.analysis || []).slice(-2).map(a => a.kind === "compare" ? compareHtml(a) : profileHtml(a)).join("");
 }
 
 function answerHtml(d, i) {
@@ -695,7 +792,7 @@ function resultsHtml(i) {
   const chips = filterChips(d.filters).map(([label, undo]) => latest
     ? `<span class="chip">${esc(label)}<button type="button" data-undo="${esc(undo)}" aria-label="Remove filter ${esc(label)}" title="Remove">×</button></span>`
     : `<span class="chip fixed">${esc(label)}</span>`).join("");
-  return '<div class="cohort">' +
+  return insightsHtml(d) + '<div class="cohort">' +
     `<div class="big">${esc(total)} matching visit${esc(total === 1 ? "" : "s")} · showing ${esc(res.length)}</div>` +
     `<div class="split">Shown: ${esc(women)} female, ${esc(men)} male` +
     `${esc(ages.length ? " · ages " + ages[0] + "–" + ages[ages.length - 1] : "")} · ${esc(talks)} with a transcript</div></div>` +

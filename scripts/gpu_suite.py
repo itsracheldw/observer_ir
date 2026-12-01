@@ -19,6 +19,7 @@ Steps (in order)
     ranker      retrain the re-ranker on train; dev picks C and whether to add Qwen3-Embedding features; test once
                 (rewrites models/ltr.json: commit it only when the docs are updated to match)
     faithfulness  a local LLM judge checks each cited claim against its visit
+    cross_encoder MedCPT / Qwen3-Reranker re-scoring the re-ranker's top 20; weight chosen on dev, test once
     agent       full agent evaluation (all dev questions, all 25 conversation turns), default settings,
                 no model vs the main model vs the small model
     context     snippets vs full visits for the agent (context_eval)
@@ -62,6 +63,8 @@ def steps(model, small):
           ["eval/harness.py", "--split", "test", "--systems", "minilm", "qwen3", "hybrid", "hybrid_qwen3", "observer",
            "observer_qwen3"]]),
         ("embed_sweep", "chunk sizes for Qwen3-Embedding (optional, slow)", [["eval/chunk_sweep.py", "--dense", "qwen3"]]),
+        ("cross_encoder", "cross-encoder (MedCPT, Qwen3-Reranker) on top of the re-ranker: model and weight on dev, test once",
+         [["eval/cross_encoder_eval.py"]]),
         ("ranker", "re-ranker: train on train, choose C and the Qwen3 features on dev, score test",
          [["eval/train_ranker.py", "--dense", "qwen3", "--test"]]),
         ("agent", "full agent evaluation", [["eval/agent_eval.py", "--llm", "none", model, small]]),

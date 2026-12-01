@@ -15,6 +15,10 @@ Read this first. It records everything decided so far, so a new session can cont
 - **User environment:** Windows + PowerShell. Give PowerShell commands, one command per line. `Set-ExecutionPolicy`
   and `Activate.ps1` are separate commands.
 
+**Branch `advanced-agent` (1 Dec, off `claude-updates`):** research mode (cohort tools, analytics, Insights panel)
+and a cross-encoder option; see `docs/RESEARCH_MODE.md`. Not yet measured on real data: run
+`eval/cross_encoder_eval.py` and try research questions in the page before merging.
+
 ## Hard rules (privacy and data) — never break these
 
 1. **Real data stays local.**

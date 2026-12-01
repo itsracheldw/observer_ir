@@ -73,8 +73,10 @@ def test_tools_without_get_visit():
     from core import lc_agent as lc
     s = Searcher(TOY, SYSTEMS["observer_sparse"])
     vmap = {v["doc_id"]: v for v in TOY}
-    assert [t.name for t in lc.build_tools(s, vmap)] == ["search_visits", "get_visit"]
-    assert [t.name for t in lc.build_tools(s, vmap, {"open": False})] == ["search_visits"]
+    assert [t.name for t in lc.build_tools(s, vmap, "basic")] == ["search_visits", "get_visit"]
+    assert [t.name for t in lc.build_tools(s, vmap, {"open": False, "research": False})] == ["search_visits"]
+    assert [t.name for t in lc.build_tools(s, vmap)][2:] == ["find_cohort", "combine_cohorts", "profile_cohort",
+                                                              "compare_cohorts", "cohort_evidence"]
 
 
 @pytest.fixture

@@ -45,10 +45,14 @@ DENSE_MODELS = {
     "qwen3": ("Qwen/Qwen3-Embedding-0.6B",
               "Instruct: Given a researcher's question, retrieve clinic visit notes that answer it\nQuery: ", ""),
 }
-CROSS_ENCODERS = {"msmarco": "cross-encoder/ms-marco-MiniLM-L-6-v2"}
+# Cross-encoders read the question and a passage together (better at denials, family history, paraphrase than scores
+# computed separately). msmarco: general web search; medcpt: NCBI MedCPT, trained on PubMed search logs; qwen3rr:
+# Qwen3-Reranker-0.6B converted to a sentence-transformers sequence classifier (qwen3rr4b: the 4B model, GPU only).
+CROSS_ENCODERS = {"msmarco": "cross-encoder/ms-marco-MiniLM-L-6-v2", "medcpt": "ncbi/MedCPT-Cross-Encoder",
+                  "qwen3rr": "tomaarsen/Qwen3-Reranker-0.6B-seq-cls", "qwen3rr4b": "tomaarsen/Qwen3-Reranker-4B-seq-cls"}
 
 BASE = {"methods": ["bm25"], "chunk_words": 512, "dense_chunk_words": 512, "expand": False, "rerank": False, "pool": 50,
-        "cross_encoder": None, "min_rel": None, "ltr": None, "agg": "max", "depth": None,
+        "cross_encoder": None, "ce_weight": 0.5, "ce_top": 20, "min_rel": None, "ltr": None, "agg": "max", "depth": None,
         "intent_guard": False}
 AGGREGATIONS = ("max", "mean", "max_mean", "top75")
 SYSTEMS = {
@@ -66,6 +70,12 @@ SYSTEMS = {
     "e5": {**BASE, "methods": ["e5"], "dense_chunk_words": 180},
     "observer_bge": {**BASE, "methods": ["bm25", "bge"], "dense_chunk_words": 180, "expand": True, "rerank": True},
     "observer_ce": {**BASE, "methods": ["bm25", "tfidf"], "expand": True, "cross_encoder": "msmarco", "rerank": True},
+    # the learned re-ranker, then a cross-encoder re-scores its top ce_top visits: score = (1 - w) p + w ce
+    # (w = ce_weight, chosen on dev by eval/cross_encoder_eval.py)
+    "observer_ltr_ce": {**BASE, "methods": ["bm25", "tfidf"], "expand": True, "ltr": "models/ltr.json",
+                        "intent_guard": True, "cross_encoder": "medcpt"},
+    "observer_ltr_qrr": {**BASE, "methods": ["bm25", "tfidf"], "expand": True, "ltr": "models/ltr.json",
+                         "intent_guard": True, "cross_encoder": "qwen3rr"},
     # learned ranker over the same keyword candidates (train first: python eval/train_ranker.py)
     "observer_ltr": {**BASE, "methods": ["bm25", "tfidf"], "expand": True, "ltr": "models/ltr.json", "intent_guard": True},
     # Qwen3 embeddings (TA recommendation): alone, fused with BM25, and in the full pipeline
@@ -266,6 +276,19 @@ def cross_encode(query, results, key, words=256):
     return 1 / (1 + np.exp(-logits))
 
 
+def blend_cross_encoder(query, results, key, weight, top):
+    """Re-score the top `top` results: (1 - weight) * learned probability + weight * cross-encoder score. The rest keep
+    (1 - weight) * probability, so they stay below any re-scored visit the cross-encoder rates at all. weight 0 = the
+    learned re-ranker alone, 1 = the cross-encoder alone (over the same candidates)."""
+    head, tail = results[:top], results[top:]
+    for r, ce in zip(head, cross_encode(query, head, key)):
+        r["ce"] = float(ce)
+        r["score"] = (1 - weight) * r["score"] + weight * float(ce)
+    for r in tail:
+        r["score"] = (1 - weight) * r["score"]
+    return sorted(head, key=lambda r: -r["score"]) + tail
+
+
 class RankerMismatch(ValueError):
     """models/ltr.json was trained on different data than the data on this machine."""
 
@@ -352,6 +375,9 @@ class Searcher:
         if self.ltr is not None:
             from core.ltr import candidates
             results = self.ltr.rank(candidates(self, query, max(k, self.cfg["pool"]), self.ltr.spec.get("dense")))
+            if self.cfg["cross_encoder"] and results:
+                results = blend_cross_encoder(query, results, self.cfg["cross_encoder"], self.cfg["ce_weight"],
+                                              self.cfg["ce_top"])
             intent = clinical.query_intent(query) & {"negated", "family", "historical"}
             if self.cfg["intent_guard"] and intent:
                 # visits that mention the concept the way the question asks come first; the learned probability p
