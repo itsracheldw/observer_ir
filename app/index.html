@@ -194,6 +194,7 @@
   .badge.negated { color:var(--neg); background:var(--neg-bg); }
   .badge.family { color:var(--fam); background:var(--fam-bg); }
   .badge.historical { color:var(--hist); background:var(--hist-bg); }
+  .badge .by { font-weight:500; opacity:.7; font-size:10.5px; margin-left:2px; }
   .badge.none { color:var(--muted); background:var(--hist-bg); font-weight:500; }
   .badge.talk { color:var(--brand); background:var(--soft); font-weight:500; }
   .fields { display:grid; grid-template-columns:96px 1fr; gap:2px 10px; font-size:13px; margin-top:8px; }
@@ -347,6 +348,15 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const MENTIONS = {affirmed: "Affirmed", negated: "Negated", family: "Family history", historical: "Past history"};
+// the model's label of how a visit mentions the concept (research mode, structured output): one chip, not rule counts
+const TAGS = {current: ["affirmed", "Current"], past: ["historical", "Past"], negated: ["negated", "Negated"],
+              family: ["family", "Family history"], hypothetical: ["none", "Hypothetical"], unrelated: ["none", "Unrelated"]};
+function tagHtml(t) {
+  if (!t || !TAGS[t.status]) return "";
+  const [cls, label] = TAGS[t.status];
+  return '<span class="badge ' + esc(cls) + '" title="' + esc("Labelled by the model: " + (t.why || label)) + '">' +
+    esc(label) + ' <span class="by">model</span></span>';
+}
 const STOP = new Set("which what who whom patients patient visits visit with have having were does that this those these only from over under show more about".split(" "));
 
 let session = null, turns = [], selected = -1, busy = false;
@@ -708,7 +718,8 @@ function evidenceHtml(a) {
     `<h3><span class="gtag">${esc(a.id)}</span> Evidence: ${esc(a.question)}</h3>` +
     `<div class="sub">${esc(items.length)} visits with a relevant passage (changes and reasons first)</div>` +
     (items.length ? items.map(e => '<div class="ev">' +
-      `<button type="button" class="cite" data-cite="${esc(e.id)}">${esc(e.id)}</button> <span class="muted small">${esc(e.date)}</span>` +
+      `<button type="button" class="cite" data-cite="${esc(e.id)}">${esc(e.id)}</button> <span class="muted small">${esc(e.date)}</span> ` +
+      tagHtml(e.tag) + (e.tag && e.tag.why ? ' <span class="muted small">' + esc(e.tag.why) + "</span>" : "") +
       (e.passages || []).map(p => `<div class="ev-p">${esc(p)}</div>`).join("") + "</div>").join("")
       : '<div class="muted small">No visit in this group has a passage about it.</div>') + "</div>";
 }
@@ -739,7 +750,13 @@ function answerHtml(d, i) {
     '<div class="row">' + (n || (d.analysis && d.analysis.length) ? `<button type="button" class="ghost" data-select="${esc(i)}">${esc(d.analysis && d.analysis.length ? "View insights" : "View " + n + " visits")} ›</button>` : "<span></span>") +
     `<details class="more"><summary>Details</summary><div>${esc(d.llm)} · ${esc(d.timings && d.timings.total_ms)} ms · action ${esc(d.action)}` +
     (d.plan ? " · plan by " + esc(d.plan.planned_by) + ": " + esc(d.plan.intent) + " " + esc((d.plan.groups || []).map(g => g.name + "=" + g.concept + (g.terms && g.terms.length ? " [" + g.terms.slice(0, 6).join(", ") + "]" : "")).join("; ")) +
-      esc((d.plan.ops || []).map(o => " · " + o.result + " = " + o.left + " " + o.op + " " + o.right).join("")) : "") +
+      esc((d.plan.ops || []).map(o => " · " + o.result + " = " + o.left + " " + o.op + " " + o.right).join("")) +
+      (d.plan.previous ? " · about the previous answer (P)" : "") +
+      esc((d.plan.groups || []).filter(g => g.knowledge_terms && g.knowledge_terms.length).map(g =>
+        " · " + g.name + " +" + g.knowledge_terms.length + " from RxNorm (" + g.knowledge_terms.slice(0, 5).join(", ") + ")").join("")) : "") +
+    (d.mention_tags && d.mention_tags.length ? esc(" · model read " + d.mention_tags.reduce((n, t) => n + t.tagged, 0) +
+      " text-only mentions, removed " + (d.mention_tags.flatMap(t => t.removed || []).map(r => r.id + " (" + r.status + ")").join(", ") || "none")) : "") +
+    (d.knowledge ? " · vocabularies: " + esc(d.knowledge) : "") +
     (searches ? " · searches: " + searches : "") + (d.opened && d.opened.length ? ` · opened ${esc(d.opened.join(", "))}` : "") +
     `${esc(d.tokens && d.tokens.input ? " · tokens " + d.tokens.input + "/" + d.tokens.output : "")}</div></details></div>`;
 }
@@ -794,7 +811,7 @@ function codes(s, max) {
 
 function cardHtml(v, k, words) {
   const ctx = Object.entries(v.context || {}).filter(([, n]) => n);
-  const badges = ctx.length
+  const badges = v.tag ? tagHtml(v.tag) : ctx.length
     ? ctx.map(([m, n]) => `<span class="badge ${esc(m)}">${esc(MENTIONS[m] || m)} ×${esc(n)}</span>`).join("")
     : '<span class="badge none">Concept not mentioned directly</span>';
   const talk = v.has_transcript ? '<span class="badge talk">Transcript</span>' : "";

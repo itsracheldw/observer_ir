@@ -14,13 +14,27 @@ does arithmetic itself. A cross-encoder can re-score the learned re-ranker's top
      `profile`, `compare`, `evidence` and `catalog` (what the dataset covers).
    - Groups can be combined with `and`, `or`, `minus`, limited by sex / age / year, or limited to the previous
      answer ("which of them").
+   - **Follow-ups about the previous answer.** "What other drugs are these patients using?" or "why did they stop
+     it?" are about the previous answer's group, called `P`: the model can set `"previous": true`, and a clear
+     back-reference ("these", "those", "of them") keeps every new group inside `P` even when the model plans a fresh
+     group. "What are they on?" after a research answer profiles the whole group, not only the cards shown.
+   - A group the model writes as "not X" is turned into X, so the `minus` op isn't applied twice.
+   - **Abbreviations:** the abbreviations in the question are looked up in a public inventory (below), and their
+     possible senses go into the prompt; the model picks the one that fits ("DM" in a diabetes question).
    - The plan is checked: unknown intents and undefined groups are refused, one repair attempt is allowed, and sex /
      age / year limits the question doesn't state are dropped (small models invent them).
    - If the model's plan is still unusable, a rule parser is the fallback; "Details" says which one planned.
 2. **Execute (code).** Each group is the visits that name the concept or one of the model's terms in coded diagnoses
-   (or an ICD prefix), medication orders, or an affirmed mention in the text (NegEx-style; denials, relatives and
-   questions don't count). A knowledge base of drug classes and synonym groups (`DRUG_CLASSES`, `clinical.SYNONYMS`) is
-   added to the model's terms. Every number comes from `core/analysis.py` (coded fields only).
+   (or an ICD prefix), medication orders, or a mention in the text. When the model names a drug class (it is asked to
+   include the FDA class name, e.g. "HMG-CoA Reductase Inhibitor"), the class's drugs and every drug's brand names are
+   added from RxNorm. Every number comes from `core/analysis.py` (coded fields only).
+   - **The model reads text-only mentions (structured output).** A visit that is in a group only because its text
+     names the concept (no order, no coded diagnosis) is shown to the model as a short passage, and the model labels it
+     with one fixed status: `current`, `past`, `negated`, `family`, `hypothetical` or `unrelated`, plus a reason of
+     a few words (`TAG_PROMPT`, JSON). Labels outside the set are ignored. Visits whose label doesn't fit the question
+     are removed (a question about denials keeps `negated` ones). The NegEx-style rule still runs first, and decides
+     for any visit the model didn't label. Cards and evidence passages show the label as one chip ("Current · model")
+     instead of rule counts; "Details" lists which visits the labels removed. Off in the `fast` preset.
 3. **Write (LLM).** Qwen writes 2-5 sentences from the computed results; kept only if every number and citation in it
    appears in the results, otherwise the computed results are shown and "Details" says why.
 
@@ -31,6 +45,26 @@ does arithmetic itself. A cross-encoder can re-score the learned re-ranker's top
 | compare | "Compare patients on a GLP-1 drug with diabetic patients who are not" |
 | evidence | "Why were statins changed or stopped across visits?" |
 | catalog | "What conditions are in this dataset?" |
+
+## Vocabularies from public sources (not hand-written)
+
+`python scripts/update_vocab.py` downloads them into `data/vocab/` (git-ignored; `OBSERVER_VOCAB_DIR` to put them
+elsewhere, e.g. on the Penn Drive in Colab). Rerun it to refresh, e.g. monthly.
+
+| File | Source | Used for |
+|---|---|---|
+| `drug_classes.json` | NLM RxClass: FDA Established Pharmacologic Classes and their ingredients | the drugs of a class the model names |
+| `brands.json` | NLM RxNorm: brand names of each ingredient | brand names in notes and transcripts ("Lipitor") |
+| `abbreviations.json` | Medical Abbreviation and Acronym Meta-Inventory (Grossman Liu et al., 2021) | senses offered to the planner |
+
+Only public class and concept IDs are sent to NLM, never anything from the visits. Without the files nothing is added
+and the small built-in list in `core/research.py` (`DRUG_CLASSES`) is the fallback. `/health` and "Details" say
+which is in use.
+
+## Tracing
+
+Optional Langfuse or LangSmith tracing of every model call, with inputs and outputs hidden by default: see
+`docs/TRACING.md`.
 
 ## The page
 
@@ -58,6 +92,7 @@ If it wins on dev, run the service with `OBSERVER_SYSTEM=observer_ltr_ce` (set t
 
 ## Files
 
-`core/analysis.py` (profiles, comparisons, set logic), `core/lc_agent.py` (`research_tools`, `RESEARCH_PROMPT`,
-`RESEARCH_CUES`), `core/retrieval.py` (`blend_cross_encoder`, `CROSS_ENCODERS`), `eval/cross_encoder_eval.py`,
-`app/index.html` (`insightsHtml`), `tests/test_research.py`.
+`core/research.py` (planner, `validate_plan`, `run`, `Kit`, `tag_mentions`), `core/analysis.py` (profiles,
+comparisons, set logic), `core/knowledge.py` and `scripts/update_vocab.py` (vocabularies), `core/tracing.py`,
+`core/lc_agent.py` (`_research_turn`), `core/retrieval.py` (`blend_cross_encoder`, `CROSS_ENCODERS`),
+`eval/cross_encoder_eval.py`, `app/index.html` (`insightsHtml`, `tagHtml`), `tests/test_research.py`.

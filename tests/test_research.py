@@ -55,13 +55,15 @@ def test_compare_and_combine():
         analysis.combine(["V1"], ["V2"], "xor")
 
 
-def _agent(script):
+def _agent(script, tags=False, visits=None):
     pytest.importorskip("langchain")
     from core import lc_agent as lc
     from core.retrieval import SYSTEMS, Searcher
     from tests.test_lc_agent import FakeToolModel
     model = FakeToolModel(script=script, seen=[])
-    return lc.ToolAgent(Searcher(VISITS, SYSTEMS["observer_sparse"]), VMAP, "test", chat_model=model), model
+    vs = visits or VISITS
+    return lc.ToolAgent(Searcher(vs, SYSTEMS["observer_sparse"]), {x["doc_id"]: x for x in vs}, "test", chat_model=model,
+                        context={"tag_mentions": tags}), model
 
 
 @pytest.mark.parametrize("question,plan", [
@@ -266,3 +268,132 @@ def test_they_in_a_new_question_does_not_limit_it():
     from core import research
     raw = {"intent": "list", "groups": [{"name": "A", "concept": "fatigue"}]}
     assert research.validate_plan(raw, "patients who say they feel tired", has_previous=True)["previous"] is False
+
+
+# ---- the model's mention tags (structured output) ----------------------------------------------------------------
+TAGGED = VISITS + [
+    # the NegEx-style rule reads this as a mention; only reading it shows it's an option discussed, not a statin taken
+    v(6, "Fatigue", "", "M", 50, "We talked about a statin as an option if lipids rise next year.", "R53.83"),
+    v(7, "Hyperlipidemia", "", "F", 66, "Started atorvastatin last month, tolerating it well.", "E78.5"),
+]
+
+
+def test_model_tags_remove_a_mention_the_rule_misses():
+    from tests.test_lc_agent import say
+    tags = say('{"tags": [{"id": "V6", "status": "hypothetical", "why": "statin discussed as a future option"},'
+               ' {"id": "V7", "status": "current", "why": "started atorvastatin"}]}')
+    agent, _ = _agent([plan(intent="list", groups=[{"name": "A", "concept": "statin",
+                                                    "terms": ["statin", "atorvastatin"]}]), tags, say("[S1] visits.")],
+                      tags=True, visits=TAGGED)
+    out = agent.turn(agent.new_session(), "Which patients are on a statin?")
+    ids = set(out["ranked_ids"])
+    assert "V6" not in ids and {"V1", "V7"} <= ids  # V1 has an order: no reading needed; V7 read and kept
+    rep = out["mention_tags"][0]
+    assert rep["read"] == 2 and [(r["id"], r["status"]) for r in rep["removed"]] == [("V6", "hypothetical")]
+    card = next(r for r in out["results"] if r["doc_id"] == "V7")
+    assert card["tag"]["status"] == "current"
+
+
+def test_tags_outside_the_fixed_set_are_ignored():
+    from core import research
+    from tests.test_lc_agent import FakeToolModel, say
+    m = FakeToolModel(script=[say('{"tags": [{"id": "V6", "status": "maybe"}, {"id": "V99", "status": "negated"},'
+                                  ' {"id": "V7", "status": "past", "why": "stopped it"}]}')], seen=[])
+    got = research.tag_mentions(m, "statin", [("V6", "…"), ("V7", "…")])
+    assert got == {"V7": {"status": "past", "why": "stopped it"}}
+    bad = FakeToolModel(script=[say("not json")], seen=[])
+    assert research.tag_mentions(bad, "statin", [("V6", "…")]) == {}  # the rule's decision stands
+
+
+# ---- vocabularies pulled from public sources -----------------------------------------------------------------------
+@pytest.fixture
+def vocab(tmp_path, monkeypatch):
+    import json
+    from core import knowledge
+    (tmp_path / "drug_classes.json").write_text(json.dumps({
+        "HMG-CoA Reductase Inhibitor": ["atorvastatin", "rosuvastatin"], "GLP-1 Receptor Agonist": ["semaglutide"]}))
+    (tmp_path / "brands.json").write_text(json.dumps({"atorvastatin": ["Lipitor"], "semaglutide": ["Ozempic", "Wegovy"]}))
+    (tmp_path / "abbreviations.json").write_text(json.dumps({"HTN": ["hypertension", "hantaan virus"],
+                                                            "DM": ["diabetes mellitus", "dextromethorphan"]}))
+    monkeypatch.setenv("OBSERVER_VOCAB_DIR", str(tmp_path))
+    knowledge.reset()
+    yield knowledge
+    monkeypatch.delenv("OBSERVER_VOCAB_DIR")
+    knowledge.reset()
+
+
+def test_drug_class_named_by_the_model_brings_its_drugs_and_brands(vocab):
+    terms, added = vocab.expand_drug_terms("statin", ["statin", "HMG-CoA reductase inhibitors"])
+    assert {"atorvastatin", "rosuvastatin", "Lipitor"} <= set(terms) and "Lipitor" in added
+    terms, _ = vocab.expand_drug_terms("GLP-1 drug", ["GLP-1 agonist"])  # all the term's words in one class name
+    assert {"semaglutide", "Ozempic", "Wegovy"} <= set(terms)
+    assert vocab.expand_drug_terms("x", ["inhibitor"])[1] == []  # one word names no class
+    assert "RxClass" in vocab.status()
+
+
+def test_abbreviation_senses_go_to_the_planner(vocab):
+    from core import research
+    from tests.test_lc_agent import FakeToolModel, say
+    assert vocab.abbreviation_hints("which DM patients have htn?").splitlines() == [
+        "DM: diabetes mellitus | dextromethorphan", "HTN: hypertension | hantaan virus"]
+    assert vocab.abbreviation_hints("who has a cough") == ""
+    m = FakeToolModel(script=[say('{"intent": "search", "groups": []}')], seen=[])
+    research.llm_plan(m, "patients with HTN", "none", ("", ""))
+    assert "HTN: hypertension" in str(m.seen[0])
+
+
+def test_without_vocabularies_nothing_is_added(tmp_path, monkeypatch):
+    from core import knowledge
+    monkeypatch.setenv("OBSERVER_VOCAB_DIR", str(tmp_path / "none"))
+    knowledge.reset()
+    assert knowledge.expand_drug_terms("statin", ["statin"]) == (["statin"], [])
+    assert "built-in" in knowledge.status() and knowledge.abbreviation_hints("HTN") == ""
+    knowledge.reset()
+
+
+def test_update_vocab_builds_abbreviations_and_classes(tmp_path, monkeypatch):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import update_vocab as uv
+    csv_text = ("GroupID|RecordID|SF|SFUI|NormSF|LF|LFUI|NormLF|Source|Modified\n"
+                "G1|R1|HTN|S1|htn|hypertension|L1|hypertension|UMLS|\n"
+                "G1|R2|HTN|S1|htn|Hypertension|L1|hypertension|Wikipedia|\n"
+                "G2|R3|HTN|S1|htn|hantaan virus|L2|hantaan virus|UMLS|\n")
+    assert uv.build_abbreviations(csv_text) == {"HTN": ["hypertension", "hantaan virus"]}
+    calls = []
+
+    def fake(path, **params):
+        calls.append(path)
+        if path.endswith("allClasses.json"):
+            return {"rxclassMinConceptList": {"rxclassMinConcept": [{"classId": "N1", "className": "HMG-CoA Reductase Inhibitor"}]}}
+        if path.endswith("classMembers.json"):
+            return {"drugMemberGroup": {"drugMember": [{"minConcept": {"rxcui": "83367", "name": "atorvastatin", "tty": "IN"}}]}}
+        return {"relatedGroup": {"conceptGroup": [{"tty": "BN", "conceptProperties": [{"name": "Lipitor"}]}]}}
+    monkeypatch.setattr(uv, "get_json", fake)
+    uv.pull_rxnorm(tmp_path, workers=1)
+    import json
+    assert json.loads((tmp_path / "drug_classes.json").read_text()) == {"HMG-CoA Reductase Inhibitor": ["atorvastatin"]}
+    assert json.loads((tmp_path / "brands.json").read_text()) == {"atorvastatin": ["Lipitor"]}
+    assert not any("V" in c and c.startswith("V") for c in calls)  # only class and concept IDs go to NLM
+
+
+# ---- tracing ---------------------------------------------------------------------------------------------------
+def test_tracing_is_off_by_default_and_hides_content(monkeypatch):
+    from core import tracing
+    monkeypatch.delenv("OBSERVER_TRACING", raising=False)
+    tracing.reset()
+    assert tracing.config("x", "abc") == {} and tracing.status() == "off"
+    assert tracing.mask({"messages": ["a visit note", {"n": 3}]}) == {"messages": ["[hidden: 12 chars]", {"n": 3}]}
+    monkeypatch.setenv("OBSERVER_TRACE_CONTENT", "on")
+    monkeypatch.setenv("LANGFUSE_HOST", "https://cloud.langfuse.com")
+    monkeypatch.delenv("OBSERVER_ALLOW_REMOTE_LLM", raising=False)
+    assert tracing.content_on("langfuse") is False  # remote tracer: content refused without approval
+    monkeypatch.setenv("LANGFUSE_HOST", "http://localhost:3000")
+    assert tracing.content_on("langfuse") is True and tracing.content_on("langsmith") is False
+    assert tracing.log_content(message="q", reply=None) == {"message": "q"}
+    monkeypatch.setenv("OBSERVER_TRACE_CONTENT", "off")
+    assert tracing.log_content(message="q") == {}
+    monkeypatch.setenv("OBSERVER_TRACING", "nonsense")
+    tracing.reset()
+    assert tracing.status().startswith("off (unknown") and tracing.config("x") == {}
+    monkeypatch.delenv("OBSERVER_TRACING")
+    tracing.reset()

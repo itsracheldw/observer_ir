@@ -17,7 +17,11 @@ Read this first. It records everything decided so far, so a new session can cont
 
 **Branch `advanced-agent` (1 Dec, off `claude-updates`):** research mode (cohort tools, analytics, Insights panel)
 and a cross-encoder option; see `docs/RESEARCH_MODE.md`. Not yet measured on real data: run
-`eval/cross_encoder_eval.py` and try research questions in the page before merging.
+`eval/cross_encoder_eval.py` and try research questions in the page before merging. Since 2 Dec (TA meeting): the LLM
+plans every research question (JSON), follow-ups about "these patients" stay in the previous answer's group, the model
+labels text-only mentions with a fixed status set (structured output), vocabularies come from RxNorm / RxClass and the
+abbreviation meta-inventory (`scripts/update_vocab.py`, files not committed), and optional Langfuse / LangSmith tracing
+with content hidden by default (`docs/TRACING.md`). K-fold was deprioritized by the team.
 
 ## Hard rules (privacy and data) — never break these
 

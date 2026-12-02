@@ -43,7 +43,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse  # noqa: 
 from pydantic import BaseModel, Field  # noqa: E402
 from starlette.middleware.trustedhost import TrustedHostMiddleware  # noqa: E402
 
-from core import generate  # noqa: E402
+from core import generate, knowledge, tracing  # noqa: E402
 from core.agent import Agent  # noqa: E402
 from core.lc_agent import make_agent  # noqa: E402
 from core.data import fingerprint, load_visits  # noqa: E402
@@ -164,7 +164,8 @@ def visit_summary(r):
             "age": v["age"], "diagnosis": v["diagnosis"][:200], "context": r["context"], "snippet": generate.redact(body[:300]),
             # for the result cards: codes, medications and transcript labels (structured fields, redacted like the rest)
             "icd_code": generate.redact(v.get("icd_code", ""))[:120], "medications": generate.redact(v.get("medications", ""))[:200],
-            "has_transcript": bool(v.get("has_transcript")), "affect": v.get("affect", ""), "proficiency": v.get("proficiency", "")}
+            "has_transcript": bool(v.get("has_transcript")), "affect": v.get("affect", ""), "proficiency": v.get("proficiency", ""),
+            "tag": r.get("tag")}  # research mode: the model's label of how the visit mentions the concept
 
 
 def session_for(sid):
@@ -185,7 +186,8 @@ def session_for(sid):
 def health():
     a = agent()
     return {"status": "ok", "system": STATE["system"], "visits": {"real": len(visits())}, "llm": a.llm.name,
-            "llm_status": a.llm_status, "agent": "tools" if type(a).__name__ == "ToolAgent" else "rules", "data": fingerprint()}
+            "llm_status": a.llm_status, "agent": "tools" if type(a).__name__ == "ToolAgent" else "rules", "data": fingerprint(),
+            "tracing": tracing.status(), "knowledge": knowledge.status()}
 
 
 def _rule_agent():

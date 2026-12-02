@@ -18,7 +18,7 @@ and text by the drug names below, because one synonym search can't cover a class
 import json
 import re
 
-from core import analysis, clinical, generate
+from core import analysis, clinical, generate, knowledge
 
 # drug class -> names (generic and brand); a class concept builds its group from medication orders and text
 DRUG_CLASSES = {
@@ -300,23 +300,109 @@ def term_match(v, terms):
     """A visit names one of the terms: a medication order, a coded diagnosis (name or ICD-10 prefix such as "E11"),
     or an affirmed mention in the text."""
     words = [t.strip() for t in terms if t and len(t.strip()) > 2 and not _CODE.match(t.strip().upper())]
+    return coded_hit(v, terms) or (bool(words) and affirmed_mention(v.get("text") or "", words))
+
+
+def coded_hit(v, terms):
+    """A medication order or coded diagnosis (name or ICD-10 prefix) names one of the terms: no reading needed."""
+    words = [t.strip() for t in terms if t and len(t.strip()) > 2 and not _CODE.match(t.strip().upper())]
     codes = [t.strip().upper() for t in terms if t and _CODE.match(t.strip().upper())]
     if codes and any(c.upper().startswith(k) for _, c in analysis.diagnoses(v) for k in codes if c):
         return True
-    if not words:
-        return False
     coded = (v.get("medications") or "") + " ; " + "; ".join(n for n, _ in analysis.diagnoses(v))
-    return _has(coded, words) or affirmed_mention(v.get("text") or "", words)
+    return bool(words) and _has(coded, words)
+
+
+TAG_STATUSES = ("current", "past", "negated", "family", "hypothetical", "unrelated")
+TAG_PROMPT = """For each passage from a clinic visit, say how it mentions "{concept}" for THIS patient. Reply with ONE
+JSON object and nothing else:
+{"tags": [{"id": "V12", "status": "current" | "past" | "negated" | "family" | "hypothetical" | "unrelated",
+           "why": "<at most 12 words>"}]}
+- current: the patient has it or takes it now (started, continued, prescribed, refilled)
+- past: the patient had it or took it before (stopped, resolved, "history of")
+- negated: denied, ruled out, absent, not taking, declined
+- family: a relative has it, not the patient
+- hypothetical: a question, a possibility, a risk, a plan to check, education, a "consider"
+- unrelated: the words appear but mean something else
+One entry per passage id.
+Passages:
+{passages}"""
+
+
+def tag_mentions(model, concept, items, config=None, batch=15):
+    """The model's label for each text mention: [(visit ID, passage)] -> {visit ID: {"status", "why"}}, with status
+    one of TAG_STATUSES (structured output, checked). IDs it skips or labels outside the set are left out, and the
+    caller keeps the rule's decision for them."""
+    out = {}
+    for i in range(0, len(items), batch):
+        part = items[i: i + batch]
+        text = "\n".join(f"[{vid}] {generate.redact(p)[:400]}" for vid, p in part)
+        try:
+            r = model.invoke([{"role": "user", "content": TAG_PROMPT.replace("{concept}", concept[:80]).replace("{passages}", text)}],
+                             config=config or None)
+            content = r.content if isinstance(r.content, str) else "".join(
+                b.get("text", "") for b in r.content if isinstance(b, dict))
+            raw = json.loads(re.search(r"\{.*\}", content, re.S).group(0))
+        except Exception:  # noqa: BLE001 - model down or not JSON: the rule's decisions stand
+            continue
+        ids = {vid for vid, _ in part}
+        for t in raw.get("tags") or [] if isinstance(raw, dict) else []:
+            if isinstance(t, dict) and t.get("id") in ids and t.get("status") in TAG_STATUSES:
+                out[t["id"]] = {"status": t["status"], "why": generate.redact(str(t.get("why") or ""))[:120]}
+    return out
 
 
 class Kit:
     """Builds and analyses groups of visits for one conversation. Groups live in session["sets"] as visit IDs only."""
 
-    def __init__(self, searcher, visits, sets, max_size=100):
+    def __init__(self, searcher, visits, sets, max_size=100, tagger=None, tag_limit=30):
         from core.agent import dynamic_cutoff, passes
         self.searcher, self.visits, self.sets, self.max = searcher, visits, sets, max_size
         self._passes, self._cutoff = passes, dynamic_cutoff
         self.rows = {}  # doc_id -> a result row (for the visit cards)
+        # tagger(concept, [(visit ID, passage)]) -> {visit ID: {"status", "why"}}: the model labels each text-only
+        # mention (current / past / negated / family / hypothetical / unrelated); None = the NegEx-style rule decides
+        self.tagger, self.tag_limit = tagger, tag_limit
+        self.tags = {}        # (concept, visit ID) -> the model's tag
+        self.tag_report = []  # per group: how many mentions were read and which visits the tags removed
+
+    def group(self, concept, sex=None, terms=None, filters=None, within=None):
+        """A group (see _group), then the model reads each visit that is in it only through a text mention and
+        labels how it is mentioned; visits whose label doesn't fit the question are removed."""
+        sid = self._group(concept, sex, terms, filters, within)
+        if self.tagger:
+            self._apply_tags(sid, concept, terms or [])
+        return sid
+
+    def _passages(self, vid, rx):
+        hits = [c for c in _clauses(self.visits[vid].get("text")) if rx.search(c)]
+        return " … ".join(_window(c, rx, 200) for c in hits[:2])
+
+    def _apply_tags(self, sid, concept, terms):
+        words = [t for part in concept.split(" + ") for t in concept_terms(part)] + [t for t in terms if t and len(t) > 2]
+        rx = _term_re(words)
+        intent = clinical.query_intent(concept) & {"negated", "family", "historical"}
+        want = ({"negated"} if "negated" in intent else {"family"} if "family" in intent else
+                {"past"} if "historical" in intent else {"current", "past"})
+        text_only = [(vid, self._passages(vid, rx)) for vid in self.sets[sid]["ids"]
+                     if not coded_hit(self.visits[vid], words + list(terms))]
+        text_only = [(vid, p) for vid, p in text_only if p]
+        todo = [(vid, p) for vid, p in text_only if (concept, vid) not in self.tags][: self.tag_limit]
+        if todo:
+            for vid, tag in self.tagger(concept, todo).items():
+                self.tags[(concept, vid)] = tag
+        dropped = [{"id": vid, **self.tags[(concept, vid)]} for vid, _ in text_only
+                   if (concept, vid) in self.tags and self.tags[(concept, vid)]["status"] not in want]
+        if dropped:
+            drop = {d["id"] for d in dropped}
+            self.sets[sid]["ids"] = [i for i in self.sets[sid]["ids"] if i not in drop]
+        self.tag_report.append({"group": sid, "concept": generate.redact(concept), "read": len(text_only),
+                                "tagged": sum((concept, vid) in self.tags for vid, _ in text_only),
+                                "removed": dropped[:20]})
+
+    def tag_for(self, vid):
+        """The model's tag for a visit in any group of this turn (the first one), or None."""
+        return next((t for (c, v), t in self.tags.items() if v == vid), None)
 
     def _new(self, ids, label):
         sid = f"S{self.sets.get('_next', 1)}"
@@ -324,7 +410,7 @@ class Kit:
         self.sets[sid] = {"ids": list(ids)[: self.max], "label": label[:160]}
         return sid
 
-    def group(self, concept, sex=None, terms=None, filters=None, within=None):
+    def _group(self, concept, sex=None, terms=None, filters=None, within=None):
         """Every visit that mentions the concept as a current or past fact, or names it in its coded diagnoses or
         medication orders; a drug class by its drug names (knowledge base). `terms` are the LLM's own expansions of the
         concept (synonyms, brand / generic names, abbreviations, ICD codes): visits whose orders, codes or text name one
@@ -334,7 +420,7 @@ class Kit:
         label = concept + ({"F": ", women", "M": ", men"}.get(sex, "")) + "".join(
             f", {k.replace('_', ' ')} {v}" for k, v in (filters or {}).items() if v is not None)
         if terms or within is not None:
-            sid = self.group(concept, sex, None, filters)
+            sid = self._group(concept, sex, None, filters)
             ids = list(self.sets[sid]["ids"])
             del self.sets[sid]
             self.sets["_next"] -= 1
@@ -351,7 +437,7 @@ class Kit:
                 ids = [i for i in ids if i in keep]
             return self._new(ids, label)
         if " + " in concept:  # "diabetes + metformin": visits in every part
-            parts = [self.group(c, sex) for c in concept.split(" + ")]
+            parts = [self._group(c, sex) for c in concept.split(" + ")]
             ids = self.sets[parts[0]]["ids"]
             for p in parts[1:]:
                 ids = analysis.combine(ids, self.sets[p]["ids"], "and")
@@ -398,9 +484,16 @@ class Kit:
                 "comparison": analysis.compare(self.visits, ga["ids"], gb["ids"])}
 
     def evidence(self, sid, concept, question, terms=()):
+        items = evidence(self.visits, self.sets[sid]["ids"], concept, question, extra_terms=terms or ())
+        if self.tagger:
+            todo = [(e["id"], " … ".join(e["passages"])) for e in items if (concept, e["id"]) not in self.tags]
+            if todo:
+                for vid, tag in self.tagger(concept, todo).items():
+                    self.tags[(concept, vid)] = tag
+            for e in items:
+                e["tag"] = self.tags.get((concept, e["id"]))
         return {"kind": "evidence", "id": sid, "label": generate.redact(self.sets[sid]["label"]),
-                "question": generate.redact(question or concept),
-                "items": evidence(self.visits, self.sets[sid]["ids"], concept, question, extra_terms=terms or ())}
+                "question": generate.redact(question or concept), "items": items}
 
 
 
@@ -467,8 +560,11 @@ Rules: use "minus" for "not", "without", "who are not on"; use "and" for "who al
 when the question states them; within_previous = true for "which of them", "among those". "previous" = true when
 the question is about the patients of the previous answer ("these patients", "they", "them", "their", "those", "this
 group"): the previous answer is then group "P", so groups may be empty (profile / evidence of P) or limited to it.
-A group's concept and terms name the thing itself, never "not X": write the negation as a "minus" op. Use the
-vocabulary below for terms when it fits.
+A group's concept and terms name the thing itself, never "not X": write the negation as a "minus" op. For a drug
+class, put its FDA Established Pharmacologic Class name among the terms (e.g. "HMG-CoA Reductase Inhibitor" for
+statins, "GLP-1 Receptor Agonist", "Angiotensin Converting Enzyme Inhibitor"): its drugs and brand names are then
+added from RxNorm. Use the vocabulary below for terms when it fits.
+{abbrev}
 
 Dataset vocabulary (coded diagnoses): {dx}
 Dataset vocabulary (medications): {meds}
@@ -578,14 +674,19 @@ def validate_plan(raw, message, has_previous=False):
             "question": str(raw.get("question") or message)[:200], "previous": previous}
 
 
-def llm_plan(model, message, history, vocab, has_previous=False):
+def llm_plan(model, message, history, vocab, has_previous=False, config=None):
     """Ask the model for a plan (one JSON object); one repair attempt if it isn't valid. None if it can't."""
     dx, meds = vocab
-    prompt = PLANNER.replace("{dx}", dx[:2500]).replace("{meds}", meds[:2000]).replace("{history}", history or "none")
+    hints = knowledge.abbreviation_hints(message)
+    abbrev = ("\nPossible meanings of the abbreviations in the question (a public medical abbreviation inventory, most "
+              "common first). Pick the meaning that fits the question and put both the abbreviation and that meaning "
+              "in the terms:\n" + hints) if hints else ""
+    prompt = (PLANNER.replace("{dx}", dx[:2500]).replace("{meds}", meds[:2000]).replace("{history}", history or "none")
+              .replace("{abbrev}", abbrev))
     msgs = [{"role": "user", "content": prompt + message}]
     for attempt in range(2):
         try:
-            out = model.invoke(msgs)
+            out = model.invoke(msgs, config=config or None)
             text = out.content if isinstance(out.content, str) else "".join(
                 b.get("text", "") for b in out.content if isinstance(b, dict))
             raw = json.loads(re.search(r"\{.*\}", text, re.S).group(0))
@@ -637,7 +738,10 @@ def run(kit, plan, previous_ids=None):
         names["_visits"] = kit._new(ids, "visits " + ", ".join(ids))
     for g in plan["groups"]:
         within = previous_ids if g["within_previous"] and previous_ids else None
-        sid = kit.group(clean_concept(g["concept"]) or g["concept"], g["sex"], g["terms"], g["filters"], within)
+        terms, added = knowledge.expand_drug_terms(g["concept"], g["terms"])
+        if added:
+            g["knowledge_terms"] = added[:40]  # shown under Details: what the vocabularies added to the model's terms
+        sid = kit.group(clean_concept(g["concept"]) or g["concept"], g["sex"], terms, g["filters"], within)
         names[g["name"]] = sid
         heads.append(f"[{sid}] {len(kit.sets[sid]['ids'])} visits: {kit.sets[sid]['label']}")
     for o in plan["ops"]:

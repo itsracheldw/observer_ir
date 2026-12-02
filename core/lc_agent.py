@@ -29,7 +29,7 @@ import re
 import time
 import uuid
 
-from core import analysis, clinical, generate, research as rs
+from core import analysis, clinical, generate, knowledge, research as rs, tracing
 from core.agent import WEAK_NOTE, Agent, _empty_filters, dynamic_cutoff, passage, passes, rule_plan, within_for
 from core.llm import CLAUDE_ALIASES, CLAUDE_PRICES, LLMUnavailable
 
@@ -92,7 +92,7 @@ FULL_VISIT_WORDS = 1500
 #   timeout        seconds one model call may take before the turn falls back to the extractive answer
 DEFAULT_CONTEXT = {"passage_chars": 600, "full_words": 0, "open": True, "tokens": CONTEXT_TOKENS, "num_ctx": 8192,
                    "page": 8, "tool_calls": TOOL_LIMIT, "model_calls": MODEL_LIMIT, "max_output": 800, "timeout": 300,
-                   "research": True}
+                   "research": True, "tag_mentions": True}
 COHORT_MAX = 100  # visits kept in one group
 # Named settings (OBSERVER_AGENT_CONTEXT, or --context in the eval scripts). "fast" is for laptops without a GPU, where
 # the model reads ~50-150 tokens a second: fewer and shorter results, no get_visit, fewer calls, a short reply.
@@ -100,7 +100,7 @@ PRESETS = {
     "default": {},
     "short": {"passage_chars": 200},
     "fast": {"passage_chars": 250, "page": 5, "open": False, "tokens": 3000, "num_ctx": 4096, "tool_calls": 3,
-             "model_calls": 4, "max_output": 300, "timeout": 180, "research": False},
+             "model_calls": 4, "max_output": 300, "timeout": 180, "research": False, "tag_mentions": False},
     "basic": {"research": False},  # the two original tools only (search_visits, get_visit)
 }
 
@@ -483,7 +483,8 @@ class ToolAgent:
             if has_prev:
                 history += f"; previous answer (group P): {session.get('research_focus') or 'the last search results'}, " \
                            f"{len(session['result_ids'])} visits"
-            rplan, source = rs.llm_plan(self.planner, message, history, self.vocab, has_prev), "model"
+            rplan, source = rs.llm_plan(self.planner, message, history, self.vocab, has_prev,
+                                         config=tracing.config("research_plan", session["id"])), "model"
             if rplan is None:
                 rplan, source = rs.from_rules(rs.parse_plan(message)), "rules (model plan unusable)"
             if rplan and rplan["intent"] != "search":
@@ -501,7 +502,8 @@ class ToolAgent:
         text, retried = "", False
         try:
             state = self.graph.invoke({"messages": [{"role": "user", "content": message + followup_note(plan)}]},
-                                      config={"configurable": {"thread_id": session["id"]}, "recursion_limit": 40})
+                                      config={**tracing.config("agent_turn", session["id"], turn=session["turns"]),
+                                              "configurable": {"thread_id": session["id"]}, "recursion_limit": 40})
             new = state["messages"]
             start = max(i for i, m in enumerate(new) if m.type == "human")
             for m in new[start:]:
@@ -515,7 +517,8 @@ class ToolAgent:
                     and generate.ABSTAIN.lower() not in text.lower()):
                 # one retry: small models often answer in prose without the IDs; ask once for the cited format
                 state = self.graph.invoke({"messages": [{"role": "user", "content": RETRY_CITATIONS}]},
-                                          config={"configurable": {"thread_id": session["id"]}, "recursion_limit": 20})
+                                          config={**tracing.config("citation_retry", session["id"]),
+                                                  "configurable": {"thread_id": session["id"]}, "recursion_limit": 20})
                 for m in state["messages"][-2:]:
                     u = getattr(m, "usage_metadata", None) or {}
                     tokens["input"] += u.get("input_tokens", 0)
@@ -618,6 +621,7 @@ class ToolAgent:
         if trace["focus"] in trace["sets"]:
             out["counts"]["kept"] = len(trace["sets"][trace["focus"]]["ids"])
         self.log("chat_turn", session=session["id"][:8], turn=session["turns"], action="agent", searches=trace["searches"],
+                 **tracing.log_content(message=message, reply=out.get("reply")),
                  opened=trace["opened"], n_results=len(results), abstained=checks["abstained"],
                  invalid_citations=checks["invalid_citations"], pii_flags=checks["pii_flags"], fallback=out["fallback"],
                  llm=self.name, timings=timings, tokens=tokens, cost_usd=out["cost_usd"])
@@ -626,7 +630,12 @@ class ToolAgent:
 
 def _research_turn(self, session, message, rplan, t0):
     """Plan -> execute -> write for a research question. Same output shape as an ordinary turn, plus analysis."""
-    kit = rs.Kit(self.searcher, self.visits, session.setdefault("sets", {}))
+    tagger = None
+    if self.context.get("tag_mentions"):
+        # structured output: the model labels each text-only mention with one of a fixed set of statuses
+        tagger = lambda concept, items: rs.tag_mentions(  # noqa: E731
+            self.planner, concept, items, config=tracing.config("mention_tags", session["id"]))
+    kit = rs.Kit(self.searcher, self.visits, session.setdefault("sets", {}), tagger=tagger)
     fallbacks, notes, tokens = [], [], {"input": 0, "output": 0}
     focus, results_list, headline = rs.run(kit, rplan, session.get("result_ids"))
     facts = headline + "\n" + rs.summary_text(rplan["intent"], kit.sets, results_list)
@@ -634,7 +643,8 @@ def _research_turn(self, session, message, rplan, t0):
     visit_ids = set(kit.rows) | {d for k in groups for d in kit.sets[k]["ids"]}
     text = ""
     try:
-        out = self.model.invoke([{"role": "user", "content": rs.WRITE_PROMPT.format(question=message, results=facts[:6000])}])
+        out = self.model.invoke([{"role": "user", "content": rs.WRITE_PROMPT.format(question=message, results=facts[:6000])}],
+                                config=tracing.config("research_summary", session["id"]))
         u = getattr(out, "usage_metadata", None) or {}
         tokens["input"] += u.get("input_tokens", 0)
         tokens["output"] += u.get("output_tokens", 0)
@@ -655,6 +665,10 @@ def _research_turn(self, session, message, rplan, t0):
     by_id = {r["doc_id"]: r for r in rows}
     results = list({d: by_id.get(d) or kit.rows.get(d) for d in cited + ids[:self.context["page"]]}.values())
     results = [r for r in results if r][:8]
+    for r in results:
+        tag = kit.tag_for(r["doc_id"])
+        if tag:
+            r["tag"] = tag  # the model's label of how this visit mentions the concept
     self.seen.setdefault(session["id"], set()).update(visit_ids)
     session["history"] += [{"role": "user", "content": message}, {"role": "assistant", "content": text}]
     session["turns"] += 1
@@ -676,8 +690,10 @@ def _research_turn(self, session, message, rplan, t0):
            "checks": checks, "notes": notes, "llm": self.name, "fallback": "; ".join(fallbacks) or None,
            "retried_for_citations": False, "timings": timings, "tokens": tokens, "cost_usd": 0.0, "searches": [],
            "opened": [], "weak_matches": False, "plan": rplan, "analysis": analysis_items,
-           "groups": {k: {"label": generate.redact(kit.sets[k]["label"]), "size": len(kit.sets[k]["ids"])} for k in groups}}
+           "groups": {k: {"label": generate.redact(kit.sets[k]["label"]), "size": len(kit.sets[k]["ids"])} for k in groups},
+           "mention_tags": kit.tag_report, "knowledge": knowledge.status()}
     self.log("chat_turn", session=session["id"][:8], turn=session["turns"], action="research", plan=rplan,
+             **tracing.log_content(message=message, reply=text),
              groups={k: len(kit.sets[k]["ids"]) for k in groups}, fallback=out["fallback"], llm=self.name,
              timings=timings, tokens=tokens)
     return out

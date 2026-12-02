@@ -30,3 +30,6 @@ logs/
 .DS_Store
 .vscode/
 .idea/
+
+# public vocabularies downloaded by scripts/update_vocab.py (not committed; rerun to refresh)
+data/vocab/
