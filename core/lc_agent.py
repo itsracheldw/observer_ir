@@ -458,14 +458,15 @@ class ToolAgent:
         plan = rule_plan(message, session)  # filters and paging by rules; the model picks search terms and answers
         if plan["action"] in ("describe", "visit"):  # about visits already shown: answered from the conversation
             return self.fallback_agent.turn(session, message)
-        research = self.context["research"] and bool(re.search(RESEARCH_CUES, message, re.I))
-        if research:
-            # a research question: plan it (rules, then the model as JSON), run the plan in code, let the model only
-            # write the summary (core/research.py). No plan: answer it as an ordinary search.
-            rplan = rs.parse_plan(message) or rs.plan_from_model(self.model, message)
+        research = False
+        if self.context["research"]:
+            # a research question: plan it (rules first; the model as JSON when the wording has research cues), run
+            # the plan in code, let the model only write the summary (core/research.py). No plan: an ordinary search.
+            rplan = rs.parse_plan(message)
+            if not rplan and re.search(RESEARCH_CUES, message, re.I):
+                rplan = rs.plan_from_model(self.model, message)
             if rplan:
                 return self._research_turn(session, message, rplan, t0)
-            research = False
         if research and self.context.get("research_tools"):
             plan = {**plan, "action": "research", "filters": _empty_filters()}
         within = within_for(plan, session)

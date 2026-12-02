@@ -132,3 +132,29 @@ def test_cross_encoder_blend_reorders_the_top_only(monkeypatch):
     same = retrieval.blend_cross_encoder("q", [dict(r) for r in results], "medcpt", 0.0, 3)
     assert [r["doc_id"] for r in same] == ["V1", "V2", "V3", "V4"]  # weight 0 = the learned re-ranker alone
     assert "medcpt" in retrieval.CROSS_ENCODERS and retrieval.SYSTEMS["observer_ltr_ce"]["cross_encoder"] == "medcpt"
+
+
+def test_drug_class_needs_an_order_or_an_affirmed_mention():
+    from core import research
+    statins = research.DRUG_CLASSES["statin"]
+    assert research.affirmed_mention("Plan: start atorvastatin 20 mg nightly.", statins)
+    assert not research.affirmed_mention("Statin: not indicated at this time.", statins)
+    assert not research.affirmed_mention("Patient is not on a statin.", statins)
+    assert not research.affirmed_mention("Mother takes simvastatin.", statins)
+    assert not research.affirmed_mention("Doctor: Are you taking your statin?", statins)
+
+
+def test_evidence_passage_is_centred_on_the_drug():
+    from core import research
+    v = {"V9": {"doc_id": "V9", "visit_date": "2024-01-01",
+                "text": "Assessment and plan. " + "Unrelated words here " * 30 + "atorvastatin stopped due to myalgia, "
+                        "switched to rosuvastatin 5 mg."}}
+    ev = research.evidence(v, ["V9"], "statin", "why stopped")
+    assert "atorvastatin stopped due to myalgia" in ev[0]["passages"][0] and len(ev[0]["passages"][0]) < 260
+
+
+def test_exclusion_question_takes_the_research_path_without_cue_words():
+    from tests.test_lc_agent import say
+    agent, _ = _agent([say("[S3] 1 of the 2 visits with hypertension have no blood pressure medication.")])
+    out = agent.turn(agent.new_session(), "Among patients with hypertension, which are not on any blood pressure medication?")
+    assert out["action"] == "research" and out["plan"]["kind"] == "exclude"

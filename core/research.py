@@ -173,23 +173,66 @@ def _has(text, terms):
     return any(re.search(r"(?<![a-z0-9])" + re.escape(term.lower()) + r"(?![a-z0-9])", t) for term in terms)
 
 
+def _term_re(terms):
+    return re.compile(r"(?<![a-z0-9])(?:" + "|".join(re.escape(t.lower()) for t in terms) + r")(?![a-z0-9])", re.I)
+
+
+def _clauses(text):
+    """Clauses of a note or transcript, whitespace collapsed; questions dropped (asking is not a mention)."""
+    out = []
+    for s in re.split(r"(?<=[.;!?])\s+|\n+|\s{3,}|\t+", text or ""):
+        s = re.sub(r"\s+", " ", s).strip()
+        if s and not s.endswith("?"):
+            out.append(s)
+    return out
+
+
+def affirmed_mention(text, terms):
+    """True if some clause names a term without a denial or a relative before it ("not on a statin", "statin: not
+    indicated", "mother takes warfarin" don't count)."""
+    rx = _term_re(terms)
+    for c in _clauses(text):
+        m = rx.search(c)
+        if not m:
+            continue
+        before, low = c[: m.start()].lower()[-60:], c.lower()
+        if re.search(clinical.NEGATION, before) or re.search(clinical.FAMILY, low):
+            continue
+        if re.search(r"\bnot (?:indicated|taking|on|started|tolerated)\b|\bdeclin\w*|\bnever\b", low):
+            continue
+        return True
+    return False
+
+
 def class_group(visits, concept, filters, passes):
-    """Visits whose medication orders or text name a drug of the class."""
+    """Visits with a medication order of the class, or an affirmed mention of one of its drugs in the text."""
     terms = class_terms(concept)
     return [vid for vid, v in visits.items() if passes(v, filters) and
-            (_has(v.get("medications") or "", terms) or _has(v.get("text") or "", terms))]
+            (_has(v.get("medications") or "", terms) or affirmed_mention(v.get("text") or "", terms))]
+
+
+def _window(clause, rx, width=240):
+    """The part of a clause around the first term match, so the drug is always in the passage."""
+    m = rx.search(clause)
+    if not m or len(clause) <= width:
+        return clause[:width]
+    start = max(0, m.start() - width // 3)
+    piece = clause[start: start + width]
+    return ("… " if start else "") + piece + (" …" if start + width < len(clause) else "")
 
 
 def evidence(visits, ids, concept, question, limit=8):
     """For up to `limit` visits: clauses that mention the concept, preferring ones that also give a change or reason."""
     terms = [t for part in concept.split(" + ") for t in concept_terms(part)]
+    rx = _term_re(terms)
     found, plain = [], []
     for vid in ids:
         v = visits[vid]
-        segs = [s.strip() for s in re.split(r"(?<=[.;\n])\s+|\n", v.get("text") or "") if s.strip() and not s.strip().endswith("?")]
-        hits = [s for s in segs if _has(s, terms)]
-        good = [s for s in hits if re.search(CHANGE_CUES, s, re.I)]
-        item = {"id": vid, "date": v.get("visit_date"), "passages": [generate.redact(s)[:280] for s in (good or hits)[:2]]}
+        hits = [c for c in _clauses(v.get("text")) if rx.search(c)]
+        # a change or reason close to the drug (within the passage shown), not anywhere in a long clause
+        good = [c for c in hits if re.search(CHANGE_CUES, _window(c, rx), re.I)]
+        item = {"id": vid, "date": v.get("visit_date"),
+                "passages": [generate.redact(_window(c, rx)) for c in (good or hits)[:2]]}
         if good:
             found.append(item)  # visits that state a change or a reason come first
         elif hits:
@@ -211,8 +254,8 @@ def summary_text(kind, groups, results):
             meds = "; ".join(f"{d['name']} {round(d['a'] * 100)}% vs {round(d['b'] * 100)}%" for d in c["differences"]["top_medications"][:4])
             lines.append(f"Largest differences, diagnoses: {dx or '-'}. Medications: {meds or '-'}.")
         elif item["kind"] == "evidence":
-            for e in item["items"]:
-                lines.append(f"[{e['id']}] {e['date']}: " + " … ".join(e["passages"]))
+            for e in item["items"][:6]:
+                lines.append(f"[{e['id']}] {e['date']}: {e['passages'][0][:200]}")
     return "\n".join(lines) or generate.ABSTAIN
 
 
