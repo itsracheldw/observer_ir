@@ -452,7 +452,8 @@ Schema:
              "year_from": int | null, "year_to": int | null, "within_previous": true | false}],
  "ops": [{"result": "C", "op": "and" | "or" | "minus", "left": "A", "right": "B"}],
  "target": "<group name the answer is about>", "compare": ["<name>", "<name>"],
- "visits": ["V12", ...], "question": "<what to look for in the text, for evidence>"}
+ "visits": ["V12", ...], "question": "<what to look for in the text, for evidence>",
+ "previous": true | false}
 
 Intents:
 - search: a simple lookup or a follow-up that only changes filters or pages ("only women", "over 60", "show me more").
@@ -463,8 +464,11 @@ Intents:
   what patients said ("question" says what to look for).
 - catalog: what conditions or medications the dataset covers.
 Rules: use "minus" for "not", "without", "who are not on"; use "and" for "who also have"; set sex / age / year only
-when the question states them; within_previous = true for "which of them", "among those". Use the vocabulary below
-for terms when it fits.
+when the question states them; within_previous = true for "which of them", "among those". "previous" = true when
+the question is about the patients of the previous answer ("these patients", "they", "them", "their", "those", "this
+group"): the previous answer is then group "P", so groups may be empty (profile / evidence of P) or limited to it.
+A group's concept and terms name the thing itself, never "not X": write the negation as a "minus" op. Use the
+vocabulary below for terms when it fits.
 
 Dataset vocabulary (coded diagnoses): {dx}
 Dataset vocabulary (medications): {meds}
@@ -480,6 +484,10 @@ Q: Why were statins changed or stopped across visits?
 {"intent": "evidence", "groups": [{"name": "A", "concept": "statin", "terms": ["atorvastatin", "Lipitor", "rosuvastatin", "Crestor", "simvastatin", "pravastatin", "statin"]}], "target": "A", "question": "statin stopped, switched, dose changed, side effects, reasons"}
 Q: What conditions are in the dataset?
 {"intent": "catalog", "groups": []}
+Q: (after an answer about a group) what other drugs are these patients using?
+{"intent": "profile", "groups": [], "previous": true, "target": "P"}
+Q: (after an answer about a group) why did they stop metformin?
+{"intent": "evidence", "groups": [], "previous": true, "target": "P", "question": "metformin stopped, reasons, side effects"}
 Q: only women
 {"intent": "search", "groups": []}
 
@@ -496,12 +504,31 @@ def _int(x, lo, hi):
     return int(x) if isinstance(x, (int, float)) and not isinstance(x, bool) and lo <= x <= hi else None
 
 
-def validate_plan(raw, message):
+_NEG = re.compile(r"^(?:not|no|non|without|never|excluding|except)\b[\s-]*(?:on\s+|taking\s+|using\s+|any\s+)*", re.I)
+# a follow-up about the previous answer's patients ("these patients", "they", "of them")
+REFERS_BACK = re.compile(r"\b(these|those|this group|that group|same patients|of them|among them|the group|"
+                         r"the cohort|the above)\b", re.I)
+# weaker words ("they", "their") count only when the model named no new group: "what are they on?"
+REFERS_BACK_WEAK = re.compile(r"\b(they|them|their|theirs)\b", re.I)
+
+
+def _positive(text):
+    """'not metformin' -> ('metformin', True): the negation belongs in a minus op, not in the group (else 'not not')."""
+    t = str(text).strip()
+    out = _NEG.sub("", t).strip()
+    return (out, True) if out and out != t else (t, False)
+
+
+def validate_plan(raw, message, has_previous=False):
     """A checked plan from the planner's JSON, or None. Filters the question doesn't state are dropped (small models
-    invent age and year limits), names must refer to defined groups, at most 4 groups and 4 operations."""
+    invent age and year limits), names must refer to defined groups, at most 4 groups and 4 operations. A group the
+    model wrote as "not X" becomes X (and an "and" with it a "minus"). A question that refers back ("these patients")
+    to an earlier answer is about that answer's group, "P"."""
     if not isinstance(raw, dict) or raw.get("intent") not in INTENTS:
         return None
     msg = message.lower()
+    previous = has_previous and (bool(raw.get("previous")) or bool(REFERS_BACK.search(msg)) or (
+        not raw.get("groups") and bool(REFERS_BACK_WEAK.search(msg))))
     sex_ok = bool(re.search(r"\b(women|woman|female|females|men|man|male|males)\b", msg))
     nums = {int(n) for n in re.findall(r"\b\d{1,4}\b", msg)}
     groups, names = [], set()
@@ -509,25 +536,38 @@ def validate_plan(raw, message):
         if not isinstance(g, dict) or not str(g.get("concept") or "").strip():
             continue
         name = str(g.get("name") or f"G{len(groups) + 1}")[:8]
-        terms = [str(t)[:60] for t in (g.get("terms") or []) if isinstance(t, (str, int)) and str(t).strip()][:20]
+        if name == "P":
+            continue  # "P" is the previous answer, not a new group
+        concept, negated = _positive(g["concept"])
+        terms = [_positive(t)[0][:60] for t in (g.get("terms") or []) if isinstance(t, (str, int)) and str(t).strip()][:20]
         f = {k: _int(g.get(k), lo, hi) for k, lo, hi in (("age_min", 0, 120), ("age_max", 0, 120),
                                                           ("year_from", 1990, 2100), ("year_to", 1990, 2100))}
         f = {k: v for k, v in f.items() if v is not None and v in nums}  # only limits the question states
         sex = g.get("sex") if g.get("sex") in ("F", "M") and sex_ok else None
-        groups.append({"name": name, "concept": str(g["concept"]).strip()[:80], "terms": terms, "sex": sex,
-                       "filters": f, "within_previous": bool(g.get("within_previous"))})
+        groups.append({"name": name, "concept": concept[:80], "terms": [t for t in terms if t], "sex": sex,
+                       "filters": f, "within_previous": bool(g.get("within_previous")) and has_previous, "negated": negated})
         names.add(name)
+    if previous:
+        names.add("P")
+    negated = {g["name"] for g in groups if g["negated"]}
     ops = []
     for o in (raw.get("ops") or [])[:4]:
         if isinstance(o, dict) and o.get("op") in ("and", "or", "minus") and o.get("left") in names and o.get("right") in names:
             res = str(o.get("result") or f"R{len(ops) + 1}")[:8]
-            ops.append({"result": res, "op": o["op"], "left": o["left"], "right": o["right"]})
+            op = "minus" if o["op"] == "and" and o["right"] in negated else o["op"]
+            ops.append({"result": res, "op": op, "left": o["left"], "right": o["right"]})
             names.add(res)
     visits = [str(v).upper() for v in (raw.get("visits") or []) if re.fullmatch(r"V\d+", str(v).upper())][:10]
     intent = raw["intent"]
-    if intent in ("list", "count", "profile", "evidence", "compare") and not groups and not visits:
+    if previous and intent == "search":
+        intent = "profile"  # "what other drugs are these patients using?": about the whole previous group
+    if previous and intent != "compare" and "P" not in {o["left"] for o in ops} | {o["right"] for o in ops}:
+        for g in groups:  # "which of them also have ...": new groups are limited to the previous answer
+            g["within_previous"] = True
+    if intent in ("list", "count", "profile", "evidence", "compare") and not groups and not visits and not previous:
         return None
-    target = raw.get("target") if raw.get("target") in names else (ops[-1]["result"] if ops else (groups[0]["name"] if groups else None))
+    target = raw.get("target") if raw.get("target") in names else (
+        ops[-1]["result"] if ops else (groups[-1]["name"] if groups else ("P" if previous else None)))
     compare = [c for c in (raw.get("compare") or []) if c in names][:2]
     if intent == "compare" and len(compare) < 2:
         pool = [g["name"] for g in groups] + [o["result"] for o in ops]
@@ -535,10 +575,10 @@ def validate_plan(raw, message):
         if len(compare) < 2:
             return None
     return {"intent": intent, "groups": groups, "ops": ops, "target": target, "compare": compare, "visits": visits,
-            "question": str(raw.get("question") or message)[:200]}
+            "question": str(raw.get("question") or message)[:200], "previous": previous}
 
 
-def llm_plan(model, message, history, vocab):
+def llm_plan(model, message, history, vocab, has_previous=False):
     """Ask the model for a plan (one JSON object); one repair attempt if it isn't valid. None if it can't."""
     dx, meds = vocab
     prompt = PLANNER.replace("{dx}", dx[:2500]).replace("{meds}", meds[:2000]).replace("{history}", history or "none")
@@ -551,7 +591,7 @@ def llm_plan(model, message, history, vocab):
             raw = json.loads(re.search(r"\{.*\}", text, re.S).group(0))
         except Exception:  # noqa: BLE001
             raw, text = None, locals().get("text", "")
-        plan = validate_plan(raw, message)
+        plan = validate_plan(raw, message, has_previous)
         if plan:
             return plan
         msgs += [{"role": "assistant", "content": str(text)[:1500]},
@@ -587,6 +627,11 @@ def run(kit, plan, previous_ids=None):
         return None, [{"kind": "catalog", "catalog": cat}], (f"The dataset has {cat['visits']} visits from {cat['patients']} "
                                                             f"patients, {len(cat['diagnoses'])} distinct coded diagnoses.")
     names, heads = {}, []
+    if plan.get("previous") and previous_ids:
+        label = next((g["label"] for k, g in kit.sets.items() if not k.startswith("_") and g["ids"] == list(previous_ids)[:kit.max]),
+                     "the previous answer")
+        names["P"] = kit._new(previous_ids, f"the previous answer ({label})"[:160])
+        heads.append(f"[{names['P']}] {len(kit.sets[names['P']]['ids'])} visits: {kit.sets[names['P']]['label']}")
     if plan["visits"]:
         ids = [v for v in plan["visits"] if v in kit.visits]
         names["_visits"] = kit._new(ids, "visits " + ", ".join(ids))

@@ -463,6 +463,11 @@ class ToolAgent:
                 out["llm"] = f"none ({self.name}: {self.llm_status})"
             return out
         plan = rule_plan(message, session)  # filters and paging by rules; the model picks search terms and answers
+        after_research = bool(session.get("research_focus")) and self.context["research"]
+        if plan["action"] == "describe" and after_research:
+            # "what medications are they on?" after a research answer: about the whole group, not the 8 cards shown
+            rplan = rs.validate_plan({"intent": "profile", "groups": [], "previous": True, "target": "P"}, message, True)
+            return self._research_turn(session, message, {**rplan, "planned_by": "follow-up on the previous group"}, t0)
         if plan["action"] in ("describe", "visit"):  # about visits already shown: answered from the conversation
             return self.fallback_agent.turn(session, message)
         research = False
@@ -474,7 +479,11 @@ class ToolAgent:
             asked = [h["content"][:160] for h in session["history"] if h["role"] == "user"][-3:]
             groups = [f"{k} = {g['label']}" for k, g in session.get("sets", {}).items() if not k.startswith("_")][-4:]
             history = ("questions: " + " | ".join(asked) if asked else "none") + ("; groups: " + "; ".join(groups) if groups else "")
-            rplan, source = rs.llm_plan(self.planner, message, history, self.vocab), "model"
+            has_prev = bool(session.get("result_ids"))
+            if has_prev:
+                history += f"; previous answer (group P): {session.get('research_focus') or 'the last search results'}, " \
+                           f"{len(session['result_ids'])} visits"
+            rplan, source = rs.llm_plan(self.planner, message, history, self.vocab, has_prev), "model"
             if rplan is None:
                 rplan, source = rs.from_rules(rs.parse_plan(message)), "rules (model plan unusable)"
             if rplan and rplan["intent"] != "search":
@@ -587,6 +596,7 @@ class ToolAgent:
             session["within"] = within
             if plan["action"] != "more":
                 session["result_ids"] = fused or [d for s_ in trace["searches"] for d in s_["ids"]]
+                session["research_focus"] = None  # the next "they" is about these search results
         elif research and trace["focus"] in trace["sets"]:
             session["result_ids"] = list(fused)  # "which of them ..." after a research answer narrows within the group
         if results:
@@ -650,6 +660,7 @@ def _research_turn(self, session, message, rplan, t0):
     session["turns"] += 1
     if ids:
         session["result_ids"] = list(ids)  # "which of them ..." next narrows within this group
+        session["research_focus"] = f"[{focus}] {kit.sets[focus]['label']}"
     session["within"] = None
     session["shown_ids"] = [r["doc_id"] for r in results]
     session["seen_ids"] = list(dict.fromkeys(session.get("seen_ids", []) + session["shown_ids"]))

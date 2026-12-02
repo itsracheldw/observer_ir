@@ -221,3 +221,48 @@ def test_catalog_endpoint(monkeypatch):
     c = TestClient(service.app, base_url="http://127.0.0.1").get("/catalog").json()
     assert c["visits"] == 5 and {d["name"] for d in c["diagnoses"]} >= {"Type 2 diabetes", "Hypertension"}
     assert "text" not in str(c.keys())
+
+
+def test_follow_up_about_these_patients_stays_in_the_previous_group():
+    from tests.test_lc_agent import say
+    agent, _ = _agent([plan(intent="list", groups=[{"name": "A", "concept": "type 2 diabetes", "terms": ["E11"]}]),
+                       say("[S1] 3 visits."),
+                       # the model forgets the earlier question and plans a fresh group; the back-reference keeps it
+                       plan(intent="profile", groups=[{"name": "A", "concept": "statin", "terms": ["atorvastatin"]}]),
+                       say("[S2] visits.")])
+    s = agent.new_session()
+    agent.turn(s, "Which patients have type 2 diabetes?")
+    out = agent.turn(s, "what other drugs are these patients using")
+    assert out["plan"]["previous"] is True and out["groups"]["S3"]["size"] == 1  # statin within the 3 diabetic visits
+    assert set(out["ranked_ids"]) <= {"V1", "V2", "V4"}
+
+
+def test_profile_of_the_previous_group_needs_no_new_group():
+    from tests.test_lc_agent import say
+    agent, _ = _agent([plan(intent="list", groups=[{"name": "A", "concept": "type 2 diabetes", "terms": ["E11"]}]),
+                       say("[S1] 3 visits."),
+                       plan(intent="profile", groups=[], previous=True, target="P"),
+                       say("[S2] 3 visits.")])
+    s = agent.new_session()
+    agent.turn(s, "Which patients have type 2 diabetes?")
+    out = agent.turn(s, "what other drugs are they using?")
+    prof = next(a for a in out["analysis"] if a["kind"] == "profile")
+    assert prof["profile"]["visits"] == 3 and "previous answer" in out["groups"]["S2"]["label"]
+
+
+def test_not_inside_a_group_is_not_negated_twice():
+    from core import research
+    raw = {"intent": "list", "groups": [{"name": "A", "concept": "type 2 diabetes"},
+                                        {"name": "B", "concept": "not metformin", "terms": ["not metformin", "Glucophage"]}],
+           "ops": [{"result": "C", "op": "minus", "left": "A", "right": "B"}]}
+    p = research.validate_plan(raw, "diabetics not on metformin")
+    assert p["groups"][1]["concept"] == "metformin" and p["groups"][1]["terms"] == ["metformin", "Glucophage"]
+    assert p["ops"][0]["op"] == "minus"
+    raw["ops"][0]["op"] = "and"  # "A and not-B" means A minus B
+    assert research.validate_plan(raw, "diabetics not on metformin")["ops"][0]["op"] == "minus"
+
+
+def test_they_in_a_new_question_does_not_limit_it():
+    from core import research
+    raw = {"intent": "list", "groups": [{"name": "A", "concept": "fatigue"}]}
+    assert research.validate_plan(raw, "patients who say they feel tired", has_previous=True)["previous"] is False
