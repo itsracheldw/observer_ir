@@ -71,7 +71,9 @@ def setup():
 def agent(setup, script):
     s, vmap = setup
     model = FakeToolModel(script=script, seen=[])
-    return lc_agent.ToolAgent(s, vmap, spec=None, chat_model=model), model, vmap
+    # these tests script the search agent's tool calls; research mode (an extra planning call first) is tested in
+    # tests/test_research.py
+    return lc_agent.ToolAgent(s, vmap, spec=None, chat_model=model, context={"research": False}), model, vmap
 
 
 def test_agent_expands_query_with_several_searches(setup):

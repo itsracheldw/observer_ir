@@ -88,37 +88,105 @@ def test_drug_class_groups_use_medication_orders():
     assert bp == ["V2", "V3"]
 
 
-def test_research_turn_runs_the_plan_and_keeps_a_checked_summary():
+def plan(**kw):
+    import json
     from tests.test_lc_agent import say
-    agent, model = _agent([say("Among diabetic visits [S1], 2 are on metformin [S2] and 1 is not [S3], e.g. [V2].")])
+    return say(json.dumps(kw))
+
+
+METFORMIN_PLAN = dict(intent="compare", groups=[
+    {"name": "A", "concept": "diabetic patients on metformin", "terms": ["metformin", "Glucophage"]},
+    {"name": "B", "concept": "type 2 diabetes", "terms": ["type 2 diabetes", "E11"]}],
+    ops=[{"result": "C", "op": "minus", "left": "B", "right": "A"}], compare=["A", "C"], target="A")
+
+
+def test_model_plan_runs_and_a_checked_summary_is_kept():
+    from tests.test_lc_agent import say
+    agent, model = _agent([plan(**METFORMIN_PLAN),
+                           say("Of the diabetic visits, those on metformin [S1] differ from the rest [S3], e.g. [V2].")])
     out = agent.turn(agent.new_session(), "Compare diabetic patients on metformin with diabetic patients who are not")
-    assert out["action"] == "research" and out["fallback"] is None
-    assert out["plan"]["kind"] == "compare_rest" and out["analysis"][0]["kind"] == "compare"
-    assert "[S3]" in out["reply"] and out["groups"]["S3"]["size"] == 1
-    assert len(model.seen) == 1  # one model call: the summary; the plan came from rules
+    assert out["action"] == "research" and out["fallback"] is None and out["plan"]["planned_by"] == "model"
+    assert out["analysis"][0]["kind"] == "compare" and "[S3]" in out["reply"]
+    assert out["groups"]["S1"]["size"] == 2 and out["groups"]["S3"]["size"] == 1
+    assert len(model.seen) == 2  # the plan, then the summary
+
+
+def test_model_terms_expand_the_concept():
+    from tests.test_lc_agent import say
+    # "sugar pills" means nothing to the search; the model's terms (a brand name in the orders) find the visits
+    agent, _ = _agent([plan(intent="list", groups=[{"name": "A", "concept": "sugar pills", "terms": ["Glucophage", "metformin"]}]),
+                       say("[S1] 2 visits.")])
+    out = agent.turn(agent.new_session(), "Which patients take sugar pills?")
+    assert out["groups"]["S1"]["size"] == 2
 
 
 def test_summary_with_a_number_not_in_the_results_is_replaced():
     from tests.test_lc_agent import say
-    agent, _ = _agent([say("Most patients with diabetes [S1] are women (87%).")])
+    agent, _ = _agent([plan(intent="profile", groups=[{"name": "A", "concept": "type 2 diabetes", "terms": ["E11"]}]),
+                       say("Most patients with diabetes [S1] are women (87%).")])
     out = agent.turn(agent.new_session(), "Profile patients with type 2 diabetes")
     assert "numbers not in the results" in out["fallback"] and "87%" not in out["reply"]
-    assert out["reply"].startswith("[S1]") and out["analysis"][0]["kind"] == "profile"
+    assert out["analysis"][0]["kind"] == "profile"
+
+
+def test_unusable_model_plan_falls_back_to_the_rule_parser():
+    from tests.test_lc_agent import say
+    agent, _ = _agent([say("not json"), say("still not json"), say("[S3] visits with hypertension.")])
+    out = agent.turn(agent.new_session(), "Among patients with hypertension, which are not on any blood pressure medication?")
+    assert out["action"] == "research" and out["plan"]["planned_by"].startswith("rules")
+
+
+def test_invented_filters_are_dropped_and_stated_ones_kept():
+    from core import research
+    raw = {"intent": "profile", "groups": [{"name": "A", "concept": "diabetes", "sex": "F", "age_min": 60, "year_from": 2020}]}
+    p = research.validate_plan(raw, "Profile patients with diabetes")
+    assert p["groups"][0]["sex"] is None and p["groups"][0]["filters"] == {}
+    p = research.validate_plan(raw, "Profile women over 60 with diabetes")
+    assert p["groups"][0]["sex"] == "F" and p["groups"][0]["filters"] == {"age_min": 60}
+    assert research.validate_plan({"intent": "explode"}, "x") is None
+    assert research.validate_plan({"intent": "compare", "groups": [{"name": "A", "concept": "x"}]}, "x") is None
 
 
 def test_evidence_turn_collects_reasons():
     from tests.test_lc_agent import say
-    agent, _ = _agent([say("Metformin was stopped for diarrhea in [V1] [S1].")])
+    agent, _ = _agent([plan(intent="evidence", groups=[{"name": "A", "concept": "metformin", "terms": ["metformin"]}],
+                            question="why metformin was stopped"),
+                       say("Metformin was stopped for diarrhea in [V1] [S1].")])
     out = agent.turn(agent.new_session(), "Why was metformin stopped across visits?")
     ev = next(a for a in out["analysis"] if a["kind"] == "evidence")
     assert ev["items"][0]["id"] == "V1" and "diarrhea" in ev["items"][0]["passages"][0].lower()
     assert out["fallback"] is None
 
 
-def test_unrecognised_research_question_falls_back_to_search():
-    from tests.test_lc_agent import call, cite_from_last_tool, say
-    agent, _ = _agent([say("not json"), call("search_visits", query="knee pain"), cite_from_last_tool(1)])
-    out = agent.turn(agent.new_session(), "What patterns do you see across visits?")
+def test_timeline_follows_each_patient_across_visits():
+    from core import analysis
+    vm = dict(VMAP)
+    vm["V6"] = {**VMAP["V1"], "doc_id": "V6", "visit_date": "2025-06-01", "conditions": [["Type 2 diabetes", "E11.9"]]}
+    t = analysis.timeline(vm, ["V1"])
+    p1 = t["patients"][0]
+    assert p1["id"] == "P1" and [v["id"] for v in p1["visits"]] == ["V1", "V6"] or [v["id"] for v in p1["visits"]] == ["V6", "V1"]
+    assert t["multi_visit_patients"] == 1 and [v["in_group"] for v in sorted(p1["visits"], key=lambda v: v["id"])] == [True, False]
+
+
+def test_catalog_lists_every_coded_diagnosis():
+    from core import analysis
+    c = analysis.catalog(VMAP)
+    names = {d["name"]: d for d in c["diagnoses"]}
+    assert names["Type 2 diabetes"]["visits"] == 3 and names["Type 2 diabetes"]["code"] == "E11.9"
+    assert c["visits"] == 5 and c["patients"] == 5 and c["multi_visit_patients"] == 0
+
+
+def test_catalog_question_needs_no_group():
+    from tests.test_lc_agent import say
+    agent, _ = _agent([plan(intent="catalog", groups=[]), say("The dataset has 5 visits.")])
+    out = agent.turn(agent.new_session(), "What conditions are in the dataset?")
+    assert out["analysis"][0]["kind"] == "catalog" and out["results"] == []
+
+
+def test_simple_questions_still_use_the_search_agent():
+    from tests.test_lc_agent import call, cite_from_last_tool
+    agent, _ = _agent([plan(intent="search", groups=[]), call("search_visits", query="knee pain"), cite_from_last_tool(1)])
+    out = agent.turn(agent.new_session(), "Which patients have knee pain?")
     assert out["action"] == "agent"
 
 
@@ -153,8 +221,13 @@ def test_evidence_passage_is_centred_on_the_drug():
     assert "atorvastatin stopped due to myalgia" in ev[0]["passages"][0] and len(ev[0]["passages"][0]) < 260
 
 
-def test_exclusion_question_takes_the_research_path_without_cue_words():
-    from tests.test_lc_agent import say
-    agent, _ = _agent([say("[S3] 1 of the 2 visits with hypertension have no blood pressure medication.")])
-    out = agent.turn(agent.new_session(), "Among patients with hypertension, which are not on any blood pressure medication?")
-    assert out["action"] == "research" and out["plan"]["kind"] == "exclude"
+
+
+def test_catalog_endpoint(monkeypatch):
+    pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+    from app import service
+    monkeypatch.setitem(service.STATE, "visits", VMAP)
+    c = TestClient(service.app, base_url="http://127.0.0.1").get("/catalog").json()
+    assert c["visits"] == 5 and {d["name"] for d in c["diagnoses"]} >= {"Type 2 diabetes", "Hypertension"}
+    assert "text" not in str(c.keys())

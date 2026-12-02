@@ -4,38 +4,44 @@ Questions that one search can't answer: comparisons, co-occurrence, "A but not B
 The Qwen agent works with **groups of visits** (S1, S2, ...) and asks deterministic code for every number, so it never
 does arithmetic itself. A cross-encoder can re-score the learned re-ranker's top results.
 
-## How a research question is answered: plan -> execute -> write
+## How a question is answered: the model plans, code computes, the model writes
 
-The first version let Qwen 2.5 7B drive five extra tools. On the real data it didn't: it ran one plain search for
-"Compare patients on a GLP-1 drug with diabetic patients who are not" and looped on "Why were statins changed or
-stopped" until the step limit. So research questions now go through `core/research.py`:
+1. **Plan (LLM).** Every question first goes to Qwen with a planner prompt (`core/research.py`, `PLANNER`): the
+   conversation so far, the dataset's own vocabulary (its most common coded diagnoses and medications) and a JSON schema
+   with examples. Qwen chooses the intent and writes its own query expansion for each group: synonyms,
+   abbreviations, generic and brand names, lay terms, ICD-10 prefixes. With Ollama the planner runs in JSON mode.
+   - Intents: `search` (ordinary lookups and follow-ups like "only women" go to the search agent), `list`, `count`,
+     `profile`, `compare`, `evidence`, `timeline` (patient histories) and `catalog` (what the dataset covers).
+   - Groups can be combined with `and`, `or`, `minus`, limited by sex / age / year, or limited to the previous
+     answer ("which of them").
+   - The plan is checked: unknown intents and undefined groups are refused, one repair attempt is allowed, and sex /
+     age / year limits the question doesn't state are dropped (small models invent them).
+   - If the model's plan is still unusable, a rule parser is the fallback; "Details" says which one planned.
+2. **Execute (code).** Each group is the visits that name the concept or one of the model's terms in coded diagnoses
+   (or an ICD prefix), medication orders, or an affirmed mention in the text (NegEx-style; denials, relatives and
+   questions don't count). A knowledge base of drug classes and synonym groups (`DRUG_CLASSES`, `clinical.SYNONYMS`) is
+   added to the model's terms. Every number comes from `core/analysis.py` (coded fields only).
+3. **Write (LLM).** Qwen writes 2-5 sentences from the computed results; kept only if every number and citation in it
+   appears in the results, otherwise the computed results are shown and "Details" says why.
 
-1. **Plan.** Rules read the common question shapes; only if none matches is the model asked for the same plan as one
-   JSON object, which is validated. No plan: the question is answered as an ordinary search.
+| Kind of question | Example |
+|---|---|
+| list / count | "Which diabetic patients are on insulin but not metformin?" |
+| profile | "What other conditions are most common among patients with depression?" |
+| compare | "Compare patients on a GLP-1 drug with diabetic patients who are not" |
+| evidence | "Why were statins changed or stopped across visits?" |
+| timeline | "How have patients with hypertension done over time?" "Show the history of the patient in V12" |
+| catalog | "What conditions are in this dataset?" |
 
-   | Kind | Example | What runs |
-   |---|---|---|
-   | compare | "Compare patients with diabetes and patients with hypertension" | S1 = A, S2 = B, compare |
-   | compare_rest | "Compare patients on a GLP-1 drug with diabetic patients who are not" | S1 = A, S3 = B minus A, compare S1 with S3 |
-   | sexes | "Compare women and men with hypertension" | S1 = A women, S2 = A men, compare |
-   | exclude | "Among patients with hypertension, which are not on any blood pressure medication?" | S3 = A minus B, profile |
-   | both | "Among patients with diabetes, which are on a statin?" | S3 = A and B, profile |
-   | profile | "What other conditions are most common among patients with depression?" | S1 = A, profile |
-   | evidence | "Why were statins changed or stopped across visits?" | S1 = A, passages that state a change or reason, profile |
-
-2. **Execute.** Code builds the groups and computes every number (`core/analysis.py`, coded fields only).
-   - Drug classes (GLP-1 drug, blood pressure medication, statin, blood thinner, SSRI, beta blocker, PPI, insulin) match
-     the drug names in medication orders and text.
-   - Other concepts use the search plus the mention labels and coded diagnoses / medications.
-   - "diabetic patients on metformin" becomes diabetes + metformin (visits in both).
-3. **Write.** Qwen writes 2-5 sentences from the computed results (one model call). The summary is kept only if
-   every number in it appears in the results and every [S#] / [V#] it cites exists; otherwise the computed results
-   are shown as the answer, and the reason is in "Details".
-
-The original agent tools still exist (`research_tools`, `OBSERVER_AGENT_CONTEXT` with `research_tools: true`) but are
-off by default.
+**Patient history is limited by the export:** 104 visits from 101 patients, so only a few patients have more than one
+visit. The timeline says how many, and becomes richer as more visits of the same patients are exported.
 
 ## The page
+
+- **Conditions** (top bar): every coded diagnosis in the data with its ICD code and how many visits and patients have
+  it, filterable; clicking one asks which patients have it (`GET /catalog`, structured fields only).
+- **Timeline** answers draw each patient's visits on a time axis (filled = in the group, hollow = their other visits),
+  list the patients followed over time, and chart the group's visits by month.
 
 A research answer adds an **Insights** panel above the visit cards: tiles (visits, patients, % women, median age,
 transcripts), bar charts (sex, age bands, top diagnoses, top medications) and, for a comparison, both groups side by

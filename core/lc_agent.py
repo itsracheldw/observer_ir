@@ -117,7 +117,7 @@ OTHER_PRICES = {}  # e.g. {"databricks-meta-llama-3-3-70b-instruct": (0.5, 1.5)}
 _TRACE = contextvars.ContextVar("observer_trace")
 
 
-def make_chat_model(spec, num_ctx=8192, max_output=800, timeout=300):
+def make_chat_model(spec, num_ctx=8192, max_output=800, timeout=300, json_mode=False):
     """A LangChain chat model for OBSERVER_LLM. Returns (model, name, local, price per M tokens (in, out)).
     num_ctx is the Ollama context window (remote models ignore it); max_output caps the reply length; timeout (seconds)
     stops a call that hangs, so one stuck call can't stall a whole evaluation run."""
@@ -127,6 +127,8 @@ def make_chat_model(spec, num_ctx=8192, max_output=800, timeout=300):
         from langchain_ollama import ChatOllama
         host = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
         extra = {"reasoning": False} if name.startswith("qwen3") else {}  # skip qwen3's slow "thinking" step
+        if json_mode:
+            extra["format"] = "json"  # Ollama constrains the reply to valid JSON (the planner)
         return (ChatOllama(model=name, temperature=0, seed=5980, num_ctx=num_ctx, num_predict=max_output, base_url=host,
                            keep_alive="30m", client_kwargs={"timeout": timeout}, **extra), spec, True, (0.0, 0.0))
     if kind in ("claude", "anthropic"):
@@ -411,6 +413,11 @@ class ToolAgent:
             self.model, self.name, self.local, self.price = chat_model, "test-model", True, (0.0, 0.0)
         else:
             self.model, self.name, self.local, self.price = make_chat_model(spec, self.context["num_ctx"], self.context["max_output"], self.context["timeout"])
+        # the research planner: the same model, asked for JSON (Ollama can enforce it)
+        self.planner = self.model
+        if chat_model is None and str(spec).startswith("ollama:") and self.context["research"]:
+            self.planner = make_chat_model(spec, self.context["num_ctx"], 700, self.context["timeout"], json_mode=True)[0]
+        self.vocab = rs.vocabulary(visits) if self.context["research"] else ("", "")
         self.budget = float(os.getenv("OBSERVER_MAX_COST_USD", "5"))
         self.spent = 0.0
         self.fallback_agent = Agent(searcher, visits, llm="none", log=self.log)
@@ -462,11 +469,16 @@ class ToolAgent:
         if self.context["research"]:
             # a research question: plan it (rules first; the model as JSON when the wording has research cues), run
             # the plan in code, let the model only write the summary (core/research.py). No plan: an ordinary search.
-            rplan = rs.parse_plan(message)
-            if not rplan and re.search(RESEARCH_CUES, message, re.I):
-                rplan = rs.plan_from_model(self.model, message)
-            if rplan:
-                return self._research_turn(session, message, rplan, t0)
+            # the model reads the question (in context) and writes the plan, with its own query expansions; the rule
+            # parser is only a fallback when the model's plan is unusable
+            asked = [h["content"][:160] for h in session["history"] if h["role"] == "user"][-3:]
+            groups = [f"{k} = {g['label']}" for k, g in session.get("sets", {}).items() if not k.startswith("_")][-4:]
+            history = ("questions: " + " | ".join(asked) if asked else "none") + ("; groups: " + "; ".join(groups) if groups else "")
+            rplan, source = rs.llm_plan(self.planner, message, history, self.vocab), "model"
+            if rplan is None:
+                rplan, source = rs.from_rules(rs.parse_plan(message)), "rules (model plan unusable)"
+            if rplan and rplan["intent"] != "search":
+                return self._research_turn(session, message, {**rplan, "planned_by": source}, t0)
         if research and self.context.get("research_tools"):
             plan = {**plan, "action": "research", "filters": _empty_filters()}
         within = within_for(plan, session)
@@ -606,8 +618,8 @@ def _research_turn(self, session, message, rplan, t0):
     """Plan -> execute -> write for a research question. Same output shape as an ordinary turn, plus analysis."""
     kit = rs.Kit(self.searcher, self.visits, session.setdefault("sets", {}))
     fallbacks, notes, tokens = [], [], {"input": 0, "output": 0}
-    focus, results_list, headline = rs.execute(kit, rplan)
-    facts = headline + "\n" + rs.summary_text(rplan["kind"], kit.sets, results_list)
+    focus, results_list, headline = rs.run(kit, rplan, session.get("result_ids"))
+    facts = headline + "\n" + rs.summary_text(rplan["intent"], kit.sets, results_list)
     groups = [k for k in kit.sets if not k.startswith("_")]
     visit_ids = set(kit.rows) | {d for k in groups for d in kit.sets[k]["ids"]}
     text = ""
@@ -627,7 +639,7 @@ def _research_turn(self, session, message, rplan, t0):
         fallbacks.append(f"summary: {type(e).__name__}; showed the computed results")
     text = generate.redact(text or facts)
     notes.append(f"Counts come from coded fields of the visits found ({analysis.CAVEAT}).")
-    ids = kit.sets[focus]["ids"]
+    ids = kit.sets[focus]["ids"] if focus else []
     rows = [kit.rows.get(d) or {"doc_id": d, "score": 0.0, "context": {}, "chunk": "\n" + self.visits[d]["text"][:300]} for d in ids]
     cited = [d for d in re.findall(r"\[(V\d+)\]", text) if d in self.visits]
     by_id = {r["doc_id"]: r for r in rows}
@@ -636,7 +648,8 @@ def _research_turn(self, session, message, rplan, t0):
     self.seen.setdefault(session["id"], set()).update(visit_ids)
     session["history"] += [{"role": "user", "content": message}, {"role": "assistant", "content": text}]
     session["turns"] += 1
-    session["result_ids"] = list(ids)  # "which of them ..." next narrows within this group
+    if ids:
+        session["result_ids"] = list(ids)  # "which of them ..." next narrows within this group
     session["within"] = None
     session["shown_ids"] = [r["doc_id"] for r in results]
     session["seen_ids"] = list(dict.fromkeys(session.get("seen_ids", []) + session["shown_ids"]))
@@ -644,9 +657,10 @@ def _research_turn(self, session, message, rplan, t0):
         {"citations": [], "invalid_citations": [], "abstained": False, "uncited": False, "pii_flags": []}
     checks["invalid_citations"] = [d for d in checks.get("invalid_citations", []) if d not in visit_ids]
     timings = {"total_ms": round((time.perf_counter() - t0) * 1000, 1)}
-    analysis_items = [r for r in results_list if r["kind"] in ("profile", "compare", "evidence")]
-    out = {"session_id": session["id"], "reply": text, "action": "research", "query": f"{rplan['kind']}: {rplan['a']}" +
-           (f" / {rplan['b']}" if rplan.get("b") else ""), "filters": session.get("filters") or _empty_filters(),
+    analysis_items = list(results_list)
+    concepts = " / ".join(g["concept"] for g in rplan["groups"])
+    out = {"session_id": session["id"], "reply": text, "action": "research", "query": f"{rplan['intent']}: {concepts}",
+           "filters": session.get("filters") or _empty_filters(),
            "results": results, "ranked_ids": list(ids), "counts": {"searches": len(groups), "opened": 0, "kept": len(ids)},
            "checks": checks, "notes": notes, "llm": self.name, "fallback": "; ".join(fallbacks) or None,
            "retried_for_citations": False, "timings": timings, "tokens": tokens, "cost_usd": 0.0, "searches": [],

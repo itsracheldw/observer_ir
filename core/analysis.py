@@ -113,3 +113,51 @@ def profile_text(label, p, limit=6):
     return (f"{label}: {p['visits']} visits, {p['patients']} patients ({CAVEAT}). Sex: {sex}. Age median {age['median']} "
             f"(range {age['min']}-{age['max']}; {bands}). With a transcript: {p['transcripts']}. "
             f"Most common coded diagnoses: {dx}. Most common medications: {meds}.")
+
+
+def catalog(visits, top=None):
+    """Every coded diagnosis in the data with how many visits and patients have it, and the medications ordered: so a
+    researcher can see what the dataset can answer. Structured fields only."""
+    dx_visits, dx_patients, med_visits = Counter(), {}, Counter()
+    codes = {}
+    for v in visits.values():
+        pid = v.get("patient_id") or v["doc_id"]
+        seen = set()
+        for name, code in diagnoses(v):
+            key = (name or code).strip()
+            if not key or key.lower() in seen:
+                continue
+            seen.add(key.lower())
+            dx_visits[key] += 1
+            dx_patients.setdefault(key, set()).add(pid)
+            if code:
+                codes.setdefault(key, code)
+        med_visits.update(set(medications(v)))
+    dx = [{"name": generate.redact(k), "code": codes.get(k, ""), "visits": n, "patients": len(dx_patients[k])}
+          for k, n in dx_visits.most_common(top)]
+    meds = [{"name": generate.redact(k), "visits": n} for k, n in med_visits.most_common(top)]
+    by_patient = Counter(v.get("patient_id") or v["doc_id"] for v in visits.values())
+    return {"visits": len(visits), "patients": len(by_patient), "multi_visit_patients": sum(c > 1 for c in by_patient.values()),
+            "diagnoses": dx, "medications": meds}
+
+
+def timeline(visits, ids, max_patients=15):
+    """Patient histories for a group: each patient's visits in the whole export, in date order, marking the visits in
+    the group, plus the group's visits per month. Most patients here have one visit, so this says how many have more."""
+    group = set(ids)
+    by_patient = {}
+    for v in visits.values():
+        by_patient.setdefault(v.get("patient_id") or v["doc_id"], []).append(v)
+    patients = []
+    for pid in dict.fromkeys(visits[i].get("patient_id") or i for i in ids if i in visits):
+        vs = sorted(by_patient.get(pid, []), key=lambda v: v.get("visit_date") or "")
+        patients.append({"id": pid, "sex": vs[0].get("sex") if vs else "",
+                         "visits": [{"id": v["doc_id"], "date": v.get("visit_date") or "", "age": v.get("age"),
+                                     "in_group": v["doc_id"] in group,
+                                     "diagnoses": [generate.redact(n) for n, _ in diagnoses(v)][:4],
+                                     "medications": len(medications(v))} for v in vs]})
+    patients.sort(key=lambda p: (-len(p["visits"]), p["visits"][0]["date"] if p["visits"] else ""))
+    months = Counter((visits[i].get("visit_date") or "")[:7] for i in ids if i in visits)
+    return {"patients": patients[:max_patients], "shown": min(len(patients), max_patients), "total_patients": len(patients),
+            "multi_visit_patients": sum(len(p["visits"]) > 1 for p in patients),
+            "by_month": dict(sorted((k, n) for k, n in months.items() if k)), "caveat": CAVEAT}

@@ -241,6 +241,14 @@ def browse(offset: int = Param(0, ge=0), limit: int = Param(50, ge=1, le=500),
             "results": [browse_summary(visits()[vid]) for vid in page]}
 
 
+@app.get("/catalog")
+def catalog():
+    """Every coded diagnosis in the data (visits and patients with it) and the medications ordered, so researchers can
+    see which conditions the dataset covers. Structured fields only, no note text."""
+    from core import analysis
+    return analysis.catalog(visits())
+
+
 @app.get("/visit/{visit_id}")
 def visit(visit_id: str, session_id: str = Param(pattern="^[0-9a-f]{32}$")):
     """One visit in full, redacted. Only visits this conversation has already shown, so the page can't be used to

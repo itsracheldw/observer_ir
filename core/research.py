@@ -221,9 +221,9 @@ def _window(clause, rx, width=240):
     return ("… " if start else "") + piece + (" …" if start + width < len(clause) else "")
 
 
-def evidence(visits, ids, concept, question, limit=8):
+def evidence(visits, ids, concept, question, limit=8, extra_terms=()):
     """For up to `limit` visits: clauses that mention the concept, preferring ones that also give a change or reason."""
-    terms = [t for part in concept.split(" + ") for t in concept_terms(part)]
+    terms = [t for part in concept.split(" + ") for t in concept_terms(part)] + [t for t in extra_terms if len(t) > 2]
     rx = _term_re(terms)
     found, plain = [], []
     for vid in ids:
@@ -253,6 +253,19 @@ def summary_text(kind, groups, results):
             dx = "; ".join(f"{d['name']} {round(d['a'] * 100)}% vs {round(d['b'] * 100)}%" for d in c["differences"]["top_diagnoses"][:4])
             meds = "; ".join(f"{d['name']} {round(d['a'] * 100)}% vs {round(d['b'] * 100)}%" for d in c["differences"]["top_medications"][:4])
             lines.append(f"Largest differences, diagnoses: {dx or '-'}. Medications: {meds or '-'}.")
+        elif item["kind"] == "timeline":
+            t = item["timeline"]
+            lines.append(f"[{item['id']}] {item['label']}: {t['total_patients']} patients, {t['multi_visit_patients']} "
+                         "with more than one visit in this export.")
+            for p in [p for p in t["patients"] if len(p["visits"]) > 1][:5]:
+                steps = "; ".join(f"[{v['id']}] {v['date']}: {', '.join(v['diagnoses'][:2]) or '-'}" for v in p["visits"])
+                lines.append(f"{p['id']}: {steps}")
+            months = ", ".join(f"{k} {n}" for k, n in list(t["by_month"].items())[-12:])
+            lines.append(f"Visits by month: {months or '-'}.")
+        elif item["kind"] == "catalog":
+            c = item["catalog"]
+            lines.append("Most common coded diagnoses: " + "; ".join(f"{d['name']} ({d['visits']} visits)" for d in c["diagnoses"][:15]) + ".")
+            lines.append(f"{c['multi_visit_patients']} patients have more than one visit.")
         elif item["kind"] == "evidence":
             for e in item["items"][:6]:
                 lines.append(f"[{e['id']}] {e['date']}: {e['passages'][0][:200]}")
@@ -289,6 +302,22 @@ def check_summary(summary, results_text, group_ids, visit_ids):
     return None
 
 
+_CODE = re.compile(r"^[A-Z]\d{2}(?:\.\w+)?$")
+
+
+def term_match(v, terms):
+    """A visit names one of the terms: a medication order, a coded diagnosis (name or ICD-10 prefix such as "E11"),
+    or an affirmed mention in the text."""
+    words = [t.strip() for t in terms if t and len(t.strip()) > 2 and not _CODE.match(t.strip().upper())]
+    codes = [t.strip().upper() for t in terms if t and _CODE.match(t.strip().upper())]
+    if codes and any(c.upper().startswith(k) for _, c in analysis.diagnoses(v) for k in codes if c):
+        return True
+    if not words:
+        return False
+    coded = (v.get("medications") or "") + " ; " + "; ".join(n for n, _ in analysis.diagnoses(v))
+    return _has(coded, words) or affirmed_mention(v.get("text") or "", words)
+
+
 class Kit:
     """Builds and analyses groups of visits for one conversation. Groups live in session["sets"] as visit IDs only."""
 
@@ -304,12 +333,32 @@ class Kit:
         self.sets[sid] = {"ids": list(ids)[: self.max], "label": label[:160]}
         return sid
 
-    def group(self, concept, sex=None):
+    def group(self, concept, sex=None, terms=None, filters=None, within=None):
         """Every visit that mentions the concept as a current or past fact, or names it in its coded diagnoses or
-        medication orders; a drug class by its drug names. Returns the group's ID."""
+        medication orders; a drug class by its drug names (knowledge base). `terms` are the LLM's own expansions of the
+        concept (synonyms, brand / generic names, abbreviations, ICD codes): visits whose orders, codes or text name one
+        of them are added. `within` limits the group to earlier results. Returns the group's ID."""
         from core.agent import _empty_filters
-        f = {**_empty_filters(), "sex": sex}
-        label = concept + ({"F": ", women", "M": ", men"}.get(sex, ""))
+        f = {**_empty_filters(), **(filters or {}), "sex": sex}
+        label = concept + ({"F": ", women", "M": ", men"}.get(sex, "")) + "".join(
+            f", {k.replace('_', ' ')} {v}" for k, v in (filters or {}).items() if v is not None)
+        if terms or within is not None:
+            sid = self.group(concept, sex, None, filters)
+            ids = list(self.sets[sid]["ids"])
+            del self.sets[sid]
+            self.sets["_next"] -= 1
+            intent = clinical.query_intent(concept) & {"negated", "family", "historical"}
+            if terms and not intent:  # the LLM's expansions: coded orders / diagnoses, ICD prefixes, affirmed mentions
+                extra = [vid for vid, v in self.visits.items() if vid not in ids and self._passes(v, f) and
+                         term_match(v, terms)]
+                for vid in extra:
+                    self.rows.setdefault(vid, {"doc_id": vid, "score": 0.0, "context": {"affirmed": 1},
+                                               "chunk": "\n" + self.visits[vid]["text"][:300]})
+                ids += extra
+            if within is not None:
+                keep = set(within)
+                ids = [i for i in ids if i in keep]
+            return self._new(ids, label)
         if " + " in concept:  # "diabetes + metformin": visits in every part
             parts = [self.group(c, sex) for c in concept.split(" + ")]
             ids = self.sets[parts[0]]["ids"]
@@ -357,10 +406,15 @@ class Kit:
                 "b": {"id": b, "label": generate.redact(gb["label"])},
                 "comparison": analysis.compare(self.visits, ga["ids"], gb["ids"])}
 
-    def evidence(self, sid, concept, question):
+    def evidence(self, sid, concept, question, terms=()):
         return {"kind": "evidence", "id": sid, "label": generate.redact(self.sets[sid]["label"]),
                 "question": generate.redact(question or concept),
-                "items": evidence(self.visits, self.sets[sid]["ids"], concept, question)}
+                "items": evidence(self.visits, self.sets[sid]["ids"], concept, question, extra_terms=terms or ())}
+
+    def timeline(self, sid):
+        g = self.sets[sid]
+        return {"kind": "timeline", "id": sid, "label": generate.redact(g["label"]),
+                "timeline": analysis.timeline(self.visits, g["ids"])}
 
 
 def execute(kit, plan):
@@ -393,3 +447,186 @@ def execute(kit, plan):
         n3 = len(kit.sets[s3]["ids"])
         return s3, [kit.profile(s3)], f"[{s3}] {n3} of the {n1} visits with {a} also have {b} [{s1}]."
     raise ValueError(f"unknown plan kind {k!r}")
+
+
+# ---- the LLM planner ----------------------------------------------------------------------------------------------
+INTENTS = {"profile", "compare", "evidence", "timeline", "count", "list", "catalog", "search"}
+
+PLANNER = """You plan how to answer a clinical researcher's question over about 100 recorded clinic visits (coded
+diagnoses, medication orders, notes, visit transcripts; a few patients have more than one visit). Reply with ONE JSON
+object and nothing else.
+
+Schema:
+{"intent": one of "search", "list", "count", "profile", "compare", "evidence", "timeline", "catalog",
+ "groups": [{"name": "A", "concept": "<short clinical concept>",
+             "terms": [<6-15 search terms: synonyms, abbreviations, generic AND brand drug names, lay words, ICD-10
+                       prefixes like "E11">],
+             "sex": "F" | "M" | null, "age_min": int | null, "age_max": int | null,
+             "year_from": int | null, "year_to": int | null, "within_previous": true | false}],
+ "ops": [{"result": "C", "op": "and" | "or" | "minus", "left": "A", "right": "B"}],
+ "target": "<group name the answer is about>", "compare": ["<name>", "<name>"],
+ "visits": ["V12", ...], "question": "<what to look for in the text, for evidence>"}
+
+Intents:
+- search: a simple lookup or a follow-up that only changes filters or pages ("only women", "over 60", "show me more").
+- list / count: which visits or how many visits match (one or more groups, maybe combined with ops).
+- profile: who is in a group: sex, ages, other diagnoses, other medications, what they have in common.
+- compare: two groups side by side (put both names in "compare").
+- evidence: what the notes and conversations say about something across a group: reasons, side effects, changes,
+  what patients said ("question" says what to look for).
+- timeline: patient histories over time for a group, or for the patients of the visits in "visits".
+- catalog: what conditions or medications the dataset covers.
+Rules: use "minus" for "not", "without", "who are not on"; use "and" for "who also have"; set sex / age / year only
+when the question states them; within_previous = true for "which of them", "among those". Use the vocabulary below
+for terms when it fits.
+
+Dataset vocabulary (coded diagnoses): {dx}
+Dataset vocabulary (medications): {meds}
+
+Earlier in this conversation: {history}
+
+Examples:
+Q: Compare patients on a GLP-1 drug with diabetic patients who are not
+{"intent": "compare", "groups": [{"name": "A", "concept": "GLP-1 drug", "terms": ["semaglutide", "Ozempic", "Wegovy", "tirzepatide", "Mounjaro", "liraglutide", "dulaglutide", "Trulicity"]}, {"name": "B", "concept": "type 2 diabetes", "terms": ["type 2 diabetes", "T2DM", "diabetes mellitus", "E11"]}], "ops": [{"result": "C", "op": "minus", "left": "B", "right": "A"}], "compare": ["A", "C"], "target": "A"}
+Q: Among patients with hypertension, which are not on any blood pressure medication?
+{"intent": "list", "groups": [{"name": "A", "concept": "hypertension", "terms": ["hypertension", "HTN", "high blood pressure", "I10"]}, {"name": "B", "concept": "blood pressure medication", "terms": ["lisinopril", "losartan", "amlodipine", "hydrochlorothiazide", "chlorthalidone", "metoprolol", "carvedilol", "olmesartan", "valsartan", "nifedipine"]}], "ops": [{"result": "C", "op": "minus", "left": "A", "right": "B"}], "target": "C"}
+Q: Why were statins changed or stopped across visits?
+{"intent": "evidence", "groups": [{"name": "A", "concept": "statin", "terms": ["atorvastatin", "Lipitor", "rosuvastatin", "Crestor", "simvastatin", "pravastatin", "statin"]}], "target": "A", "question": "statin stopped, switched, dose changed, side effects, reasons"}
+Q: How have the patients with depression done over time?
+{"intent": "timeline", "groups": [{"name": "A", "concept": "depression", "terms": ["depression", "major depressive disorder", "MDD", "F32", "F33", "sertraline", "escitalopram"]}], "target": "A"}
+Q: What conditions are in the dataset?
+{"intent": "catalog", "groups": []}
+Q: only women
+{"intent": "search", "groups": []}
+
+Question: """
+
+
+def vocabulary(visits, n=100):
+    """The most common coded diagnoses and medications, for grounding the planner's terms in what the data holds."""
+    c = analysis.catalog(visits, top=n)
+    return ", ".join(d["name"] for d in c["diagnoses"]), ", ".join(m["name"] for m in c["medications"])
+
+
+def _int(x, lo, hi):
+    return int(x) if isinstance(x, (int, float)) and not isinstance(x, bool) and lo <= x <= hi else None
+
+
+def validate_plan(raw, message):
+    """A checked plan from the planner's JSON, or None. Filters the question doesn't state are dropped (small models
+    invent age and year limits), names must refer to defined groups, at most 4 groups and 4 operations."""
+    if not isinstance(raw, dict) or raw.get("intent") not in INTENTS:
+        return None
+    msg = message.lower()
+    sex_ok = bool(re.search(r"\b(women|woman|female|females|men|man|male|males)\b", msg))
+    nums = {int(n) for n in re.findall(r"\b\d{1,4}\b", msg)}
+    groups, names = [], set()
+    for g in (raw.get("groups") or [])[:4]:
+        if not isinstance(g, dict) or not str(g.get("concept") or "").strip():
+            continue
+        name = str(g.get("name") or f"G{len(groups) + 1}")[:8]
+        terms = [str(t)[:60] for t in (g.get("terms") or []) if isinstance(t, (str, int)) and str(t).strip()][:20]
+        f = {k: _int(g.get(k), lo, hi) for k, lo, hi in (("age_min", 0, 120), ("age_max", 0, 120),
+                                                          ("year_from", 1990, 2100), ("year_to", 1990, 2100))}
+        f = {k: v for k, v in f.items() if v is not None and v in nums}  # only limits the question states
+        sex = g.get("sex") if g.get("sex") in ("F", "M") and sex_ok else None
+        groups.append({"name": name, "concept": str(g["concept"]).strip()[:80], "terms": terms, "sex": sex,
+                       "filters": f, "within_previous": bool(g.get("within_previous"))})
+        names.add(name)
+    ops = []
+    for o in (raw.get("ops") or [])[:4]:
+        if isinstance(o, dict) and o.get("op") in ("and", "or", "minus") and o.get("left") in names and o.get("right") in names:
+            res = str(o.get("result") or f"R{len(ops) + 1}")[:8]
+            ops.append({"result": res, "op": o["op"], "left": o["left"], "right": o["right"]})
+            names.add(res)
+    visits = [str(v).upper() for v in (raw.get("visits") or []) if re.fullmatch(r"V\d+", str(v).upper())][:10]
+    intent = raw["intent"]
+    if intent in ("list", "count", "profile", "evidence", "timeline", "compare") and not groups and not visits:
+        return None
+    target = raw.get("target") if raw.get("target") in names else (ops[-1]["result"] if ops else (groups[0]["name"] if groups else None))
+    compare = [c for c in (raw.get("compare") or []) if c in names][:2]
+    if intent == "compare" and len(compare) < 2:
+        pool = [g["name"] for g in groups] + [o["result"] for o in ops]
+        compare = (pool[:1] + pool[-1:]) if len(pool) >= 2 else []
+        if len(compare) < 2:
+            return None
+    return {"intent": intent, "groups": groups, "ops": ops, "target": target, "compare": compare, "visits": visits,
+            "question": str(raw.get("question") or message)[:200]}
+
+
+def llm_plan(model, message, history, vocab):
+    """Ask the model for a plan (one JSON object); one repair attempt if it isn't valid. None if it can't."""
+    dx, meds = vocab
+    prompt = PLANNER.replace("{dx}", dx[:2500]).replace("{meds}", meds[:2000]).replace("{history}", history or "none")
+    msgs = [{"role": "user", "content": prompt + message}]
+    for attempt in range(2):
+        try:
+            out = model.invoke(msgs)
+            text = out.content if isinstance(out.content, str) else "".join(
+                b.get("text", "") for b in out.content if isinstance(b, dict))
+            raw = json.loads(re.search(r"\{.*\}", text, re.S).group(0))
+        except Exception:  # noqa: BLE001
+            raw, text = None, locals().get("text", "")
+        plan = validate_plan(raw, message)
+        if plan:
+            return plan
+        msgs += [{"role": "assistant", "content": str(text)[:1500]},
+                 {"role": "user", "content": "That was not a valid plan. Reply with ONE JSON object following the schema."}]
+    return None
+
+
+def from_rules(p):
+    """The fallback planner's output (parse_plan, used only if the model's plan is unusable) in the plan format."""
+    if not p:
+        return None
+    g = lambda name, concept, sex=None: {"name": name, "concept": concept, "terms": [], "sex": sex,  # noqa: E731
+                                         "filters": {}, "within_previous": False}
+    k, a, b = p["kind"], p["a"], p.get("b")
+    plan = {"groups": [g("A", a)], "ops": [], "target": "A", "compare": [], "visits": [], "question": p.get("question") or a}
+    if k == "sexes":
+        return {**plan, "intent": "compare", "groups": [g("A", a, "F"), g("B", a, "M")], "compare": ["A", "B"]}
+    if k in ("profile", "evidence"):
+        return {**plan, "intent": k}
+    plan["groups"].append(g("B", b))
+    if k == "compare":
+        return {**plan, "intent": "compare", "compare": ["A", "B"]}
+    if k == "compare_rest":
+        return {**plan, "intent": "compare", "ops": [{"result": "C", "op": "minus", "left": "B", "right": "A"}], "compare": ["A", "C"]}
+    op = "minus" if k == "exclude" else "and"
+    return {**plan, "intent": "list", "ops": [{"result": "C", "op": op, "left": "A", "right": "B"}], "target": "C"}
+
+
+def run(kit, plan, previous_ids=None):
+    """Execute a checked plan. Returns (focus group ID or None, results for the page and summary, headline)."""
+    if plan["intent"] == "catalog":
+        cat = analysis.catalog(kit.visits)
+        return None, [{"kind": "catalog", "catalog": cat}], (f"The dataset has {cat['visits']} visits from {cat['patients']} "
+                                                            f"patients, {len(cat['diagnoses'])} distinct coded diagnoses.")
+    names, heads = {}, []
+    if plan["visits"]:
+        ids = [v for v in plan["visits"] if v in kit.visits]
+        names["_visits"] = kit._new(ids, "visits " + ", ".join(ids))
+    for g in plan["groups"]:
+        within = previous_ids if g["within_previous"] and previous_ids else None
+        sid = kit.group(clean_concept(g["concept"]) or g["concept"], g["sex"], g["terms"], g["filters"], within)
+        names[g["name"]] = sid
+        heads.append(f"[{sid}] {len(kit.sets[sid]['ids'])} visits: {kit.sets[sid]['label']}")
+    for o in plan["ops"]:
+        sid = kit.combine(names[o["left"]], names[o["right"]], o["op"])
+        names[o["result"]] = sid
+        heads.append(f"[{sid}] {len(kit.sets[sid]['ids'])} visits: {kit.sets[sid]['label']}")
+    focus = names.get(plan["target"]) or names.get("_visits") or next(iter(names.values()), None)
+    if focus is None:
+        return None, [], "No groups."
+    intent = plan["intent"]
+    if intent == "compare":
+        out = [kit.compare(names[plan["compare"][0]], names[plan["compare"][1]])]
+    elif intent == "evidence":
+        concept = next((g["concept"] for g in plan["groups"] if names[g["name"]] == focus), plan["question"])
+        terms = next((g["terms"] for g in plan["groups"] if names[g["name"]] == focus), [])
+        out = [kit.evidence(focus, clean_concept(concept) or concept, plan["question"], terms), kit.profile(focus)]
+    elif intent == "timeline":
+        out = [kit.timeline(focus), kit.profile(focus)]
+    else:
+        out = [kit.profile(focus)]
+    return focus, out, "\n".join(heads)
