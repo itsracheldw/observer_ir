@@ -140,24 +140,3 @@ def catalog(visits, top=None):
     return {"visits": len(visits), "patients": len(by_patient), "multi_visit_patients": sum(c > 1 for c in by_patient.values()),
             "diagnoses": dx, "medications": meds}
 
-
-def timeline(visits, ids, max_patients=15):
-    """Patient histories for a group: each patient's visits in the whole export, in date order, marking the visits in
-    the group, plus the group's visits per month. Most patients here have one visit, so this says how many have more."""
-    group = set(ids)
-    by_patient = {}
-    for v in visits.values():
-        by_patient.setdefault(v.get("patient_id") or v["doc_id"], []).append(v)
-    patients = []
-    for pid in dict.fromkeys(visits[i].get("patient_id") or i for i in ids if i in visits):
-        vs = sorted(by_patient.get(pid, []), key=lambda v: v.get("visit_date") or "")
-        patients.append({"id": pid, "sex": vs[0].get("sex") if vs else "",
-                         "visits": [{"id": v["doc_id"], "date": v.get("visit_date") or "", "age": v.get("age"),
-                                     "in_group": v["doc_id"] in group,
-                                     "diagnoses": [generate.redact(n) for n, _ in diagnoses(v)][:4],
-                                     "medications": len(medications(v))} for v in vs]})
-    patients.sort(key=lambda p: (-len(p["visits"]), p["visits"][0]["date"] if p["visits"] else ""))
-    months = Counter((visits[i].get("visit_date") or "")[:7] for i in ids if i in visits)
-    return {"patients": patients[:max_patients], "shown": min(len(patients), max_patients), "total_patients": len(patients),
-            "multi_visit_patients": sum(len(p["visits"]) > 1 for p in patients),
-            "by_month": dict(sorted((k, n) for k, n in months.items() if k)), "caveat": CAVEAT}

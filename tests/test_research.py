@@ -158,16 +158,6 @@ def test_evidence_turn_collects_reasons():
     assert out["fallback"] is None
 
 
-def test_timeline_follows_each_patient_across_visits():
-    from core import analysis
-    vm = dict(VMAP)
-    vm["V6"] = {**VMAP["V1"], "doc_id": "V6", "visit_date": "2025-06-01", "conditions": [["Type 2 diabetes", "E11.9"]]}
-    t = analysis.timeline(vm, ["V1"])
-    p1 = t["patients"][0]
-    assert p1["id"] == "P1" and [v["id"] for v in p1["visits"]] == ["V1", "V6"] or [v["id"] for v in p1["visits"]] == ["V6", "V1"]
-    assert t["multi_visit_patients"] == 1 and [v["in_group"] for v in sorted(p1["visits"], key=lambda v: v["id"])] == [True, False]
-
-
 def test_catalog_lists_every_coded_diagnosis():
     from core import analysis
     c = analysis.catalog(VMAP)

@@ -253,15 +253,6 @@ def summary_text(kind, groups, results):
             dx = "; ".join(f"{d['name']} {round(d['a'] * 100)}% vs {round(d['b'] * 100)}%" for d in c["differences"]["top_diagnoses"][:4])
             meds = "; ".join(f"{d['name']} {round(d['a'] * 100)}% vs {round(d['b'] * 100)}%" for d in c["differences"]["top_medications"][:4])
             lines.append(f"Largest differences, diagnoses: {dx or '-'}. Medications: {meds or '-'}.")
-        elif item["kind"] == "timeline":
-            t = item["timeline"]
-            lines.append(f"[{item['id']}] {item['label']}: {t['total_patients']} patients, {t['multi_visit_patients']} "
-                         "with more than one visit in this export.")
-            for p in [p for p in t["patients"] if len(p["visits"]) > 1][:5]:
-                steps = "; ".join(f"[{v['id']}] {v['date']}: {', '.join(v['diagnoses'][:2]) or '-'}" for v in p["visits"])
-                lines.append(f"{p['id']}: {steps}")
-            months = ", ".join(f"{k} {n}" for k, n in list(t["by_month"].items())[-12:])
-            lines.append(f"Visits by month: {months or '-'}.")
         elif item["kind"] == "catalog":
             c = item["catalog"]
             lines.append("Most common coded diagnoses: " + "; ".join(f"{d['name']} ({d['visits']} visits)" for d in c["diagnoses"][:15]) + ".")
@@ -411,10 +402,6 @@ class Kit:
                 "question": generate.redact(question or concept),
                 "items": evidence(self.visits, self.sets[sid]["ids"], concept, question, extra_terms=terms or ())}
 
-    def timeline(self, sid):
-        g = self.sets[sid]
-        return {"kind": "timeline", "id": sid, "label": generate.redact(g["label"]),
-                "timeline": analysis.timeline(self.visits, g["ids"])}
 
 
 def execute(kit, plan):
@@ -450,14 +437,14 @@ def execute(kit, plan):
 
 
 # ---- the LLM planner ----------------------------------------------------------------------------------------------
-INTENTS = {"profile", "compare", "evidence", "timeline", "count", "list", "catalog", "search"}
+INTENTS = {"profile", "compare", "evidence", "count", "list", "catalog", "search"}
 
 PLANNER = """You plan how to answer a clinical researcher's question over about 100 recorded clinic visits (coded
 diagnoses, medication orders, notes, visit transcripts; a few patients have more than one visit). Reply with ONE JSON
 object and nothing else.
 
 Schema:
-{"intent": one of "search", "list", "count", "profile", "compare", "evidence", "timeline", "catalog",
+{"intent": one of "search", "list", "count", "profile", "compare", "evidence", "catalog",
  "groups": [{"name": "A", "concept": "<short clinical concept>",
              "terms": [<6-15 search terms: synonyms, abbreviations, generic AND brand drug names, lay words, ICD-10
                        prefixes like "E11">],
@@ -474,7 +461,6 @@ Intents:
 - compare: two groups side by side (put both names in "compare").
 - evidence: what the notes and conversations say about something across a group: reasons, side effects, changes,
   what patients said ("question" says what to look for).
-- timeline: patient histories over time for a group, or for the patients of the visits in "visits".
 - catalog: what conditions or medications the dataset covers.
 Rules: use "minus" for "not", "without", "who are not on"; use "and" for "who also have"; set sex / age / year only
 when the question states them; within_previous = true for "which of them", "among those". Use the vocabulary below
@@ -492,8 +478,6 @@ Q: Among patients with hypertension, which are not on any blood pressure medicat
 {"intent": "list", "groups": [{"name": "A", "concept": "hypertension", "terms": ["hypertension", "HTN", "high blood pressure", "I10"]}, {"name": "B", "concept": "blood pressure medication", "terms": ["lisinopril", "losartan", "amlodipine", "hydrochlorothiazide", "chlorthalidone", "metoprolol", "carvedilol", "olmesartan", "valsartan", "nifedipine"]}], "ops": [{"result": "C", "op": "minus", "left": "A", "right": "B"}], "target": "C"}
 Q: Why were statins changed or stopped across visits?
 {"intent": "evidence", "groups": [{"name": "A", "concept": "statin", "terms": ["atorvastatin", "Lipitor", "rosuvastatin", "Crestor", "simvastatin", "pravastatin", "statin"]}], "target": "A", "question": "statin stopped, switched, dose changed, side effects, reasons"}
-Q: How have the patients with depression done over time?
-{"intent": "timeline", "groups": [{"name": "A", "concept": "depression", "terms": ["depression", "major depressive disorder", "MDD", "F32", "F33", "sertraline", "escitalopram"]}], "target": "A"}
 Q: What conditions are in the dataset?
 {"intent": "catalog", "groups": []}
 Q: only women
@@ -541,7 +525,7 @@ def validate_plan(raw, message):
             names.add(res)
     visits = [str(v).upper() for v in (raw.get("visits") or []) if re.fullmatch(r"V\d+", str(v).upper())][:10]
     intent = raw["intent"]
-    if intent in ("list", "count", "profile", "evidence", "timeline", "compare") and not groups and not visits:
+    if intent in ("list", "count", "profile", "evidence", "compare") and not groups and not visits:
         return None
     target = raw.get("target") if raw.get("target") in names else (ops[-1]["result"] if ops else (groups[0]["name"] if groups else None))
     compare = [c for c in (raw.get("compare") or []) if c in names][:2]
@@ -625,8 +609,6 @@ def run(kit, plan, previous_ids=None):
         concept = next((g["concept"] for g in plan["groups"] if names[g["name"]] == focus), plan["question"])
         terms = next((g["terms"] for g in plan["groups"] if names[g["name"]] == focus), [])
         out = [kit.evidence(focus, clean_concept(concept) or concept, plan["question"], terms), kit.profile(focus)]
-    elif intent == "timeline":
-        out = [kit.timeline(focus), kit.profile(focus)]
     else:
         out = [kit.profile(focus)]
     return focus, out, "\n".join(heads)

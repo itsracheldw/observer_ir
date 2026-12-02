@@ -231,10 +231,6 @@
   .catlist .ct { grid-row:span 2; font-size:12px; color:var(--muted); text-align:right; white-space:nowrap; }
   .catlist .bar { grid-column:1; height:4px; background:var(--soft); border-radius:2px; overflow:hidden; }
   .catlist .bar i { display:block; height:100%; background:var(--brand-2); }
-  .tl { width:100%; height:auto; display:block; margin:4px 0 8px; }
-  .tl text { font-size:11px; fill:var(--muted); } .tl .pid { fill:var(--ink); font-weight:600; font-size:11.5px; }
-  .tl .axis { stroke:var(--line); } .tl .span { stroke:var(--line); stroke-width:3; stroke-linecap:round; }
-  .tl .in { fill:var(--brand-2); } .tl .out { fill:var(--card); stroke:var(--brand-2); stroke-width:2; }
   .saved { list-style:none; margin:0; padding:0; }
   .saved li { border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:8px; }
   .saved li.current { border-color:var(--btn); }
@@ -716,41 +712,6 @@ function evidenceHtml(a) {
       (e.passages || []).map(p => `<div class="ev-p">${esc(p)}</div>`).join("") + "</div>").join("")
       : '<div class="muted small">No visit in this group has a passage about it.</div>') + "</div>";
 }
-function timelineHtml(a) {
-  const t = a.timeline || {}, pts = (t.patients || []).filter(p => (p.visits || []).length);
-  const dates = pts.flatMap(p => p.visits.map(v => Date.parse(v.date))).filter(x => !isNaN(x));
-  let svg = "";
-  if (dates.length) {
-    const lo = Math.min(...dates), hi = Math.max(...dates) + 1, W = 880, L = 120, R = 20, rowH = 30, top = 28;
-    const x = d => L + (Date.parse(d) - lo) / (hi - lo) * (W - L - R);
-    const H = top + pts.length * rowH + 10;
-    const y0 = new Date(lo).getUTCFullYear(), y1 = new Date(hi).getUTCFullYear();
-    let ticks = "";
-    for (let yr = y0; yr <= y1 + 1; yr++) {
-      const d = yr + "-01-01", xx = x(d);
-      if (xx >= L && xx <= W - R) ticks += '<line class="axis" x1="' + esc(xx) + '" x2="' + esc(xx) + '" y1="' + esc(top - 6) + '" y2="' + esc(H - 6) + '"></line>' +
-        '<text x="' + esc(xx + 3) + '" y="' + esc(top - 10) + '">' + esc(yr) + "</text>";
-    }
-    const rows = pts.map((p, r) => {
-      const yy = top + r * rowH + rowH / 2, vs = p.visits;
-      const span = vs.length > 1 ? '<line class="span" x1="' + esc(x(vs[0].date)) + '" x2="' + esc(x(vs[vs.length - 1].date)) + '" y1="' + esc(yy) + '" y2="' + esc(yy) + '"></line>' : "";
-      const dots = vs.map(v => '<circle class="' + esc(v.in_group ? "in" : "out") + '" cx="' + esc(x(v.date)) + '" cy="' + esc(yy) + '" r="6"><title>' +
-        esc(v.id + " · " + v.date + (v.age != null ? " · age " + v.age : "") + (v.diagnoses && v.diagnoses.length ? " · " + v.diagnoses.join(", ") : "")) + "</title></circle>").join("");
-      return '<text class="pid" x="4" y="' + esc(yy + 4) + '">' + esc(p.id + (p.sex ? " · " + p.sex : "")) + "</text>" + span + dots;
-    }).join("");
-    svg = '<svg class="tl" viewBox="0 0 ' + esc(W) + " " + esc(H) + '" role="img" aria-label="Patient timelines">' + ticks + rows + "</svg>";
-  }
-  const months = Object.entries(t.by_month || {}).map(([name, count]) => ({name, count}));
-  const multi = pts.filter(p => p.visits.length > 1);
-  return '<div class="insights">' +
-    `<h3><span class="gtag">${esc(a.id)}</span> Timeline: ${esc(a.label)}</h3>` +
-    `<div class="sub">${esc(t.total_patients)} patients · ${esc(t.multi_visit_patients)} with more than one visit in this export · filled = visit in the group, hollow = their other visits</div>` +
-    svg +
-    (multi.length ? '<div class="chart"><h4>Patients followed over time</h4>' + multi.map(p => '<div class="ev">' + `<b>${esc(p.id)}</b> ` +
-      p.visits.map(v => `<button type="button" class="cite" data-cite="${esc(v.id)}">${esc(v.id)}</button> <span class="muted small">${esc(v.date)}${esc(v.diagnoses && v.diagnoses.length ? ": " + v.diagnoses.slice(0, 2).join(", ") : "")}</span>`).join(" → ") +
-      "</div>").join("") + "</div>" : '<div class="muted small">No patient in this group has more than one visit in this export, so there is no history to follow yet.</div>') +
-    (months.length ? '<div class="chart" style="margin-top:12px"><h4>Group visits by month</h4>' + barRows(months, months.length) + "</div>" : "") + "</div>";
-}
 function catalogHtml(a) {
   const c = a.catalog || {}, dx = (c.diagnoses || []).slice(0, 15).map(d => ({name: d.name + (d.code ? " (" + d.code + ")" : ""), count: d.visits}));
   return '<div class="insights"><h3>What this dataset covers</h3>' +
@@ -759,7 +720,7 @@ function catalogHtml(a) {
     '<div class="next"><button type="button" class="ghost" data-open-catalog="1">Browse all conditions</button></div></div>';
 }
 function insightsHtml(d) {
-  const kinds = {compare: compareHtml, evidence: evidenceHtml, profile: profileHtml, timeline: timelineHtml, catalog: catalogHtml};
+  const kinds = {compare: compareHtml, evidence: evidenceHtml, profile: profileHtml, catalog: catalogHtml};
   return (d.analysis || []).slice(0, 3).map(a => (kinds[a.kind] || profileHtml)(a)).join("");
 }
 
