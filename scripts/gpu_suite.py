@@ -12,6 +12,8 @@ Steps (in order)
     redteam     95 safety probes against the default system (learned re-ranker)
     retrieval   harness, dev and test: hand-set weights vs learned re-ranker
     silver      Rachel's reviewed silver standard (held out, nothing tuned on it) + agreement with the rule labels
+    query_types nDCG@10 by query type (7 families, 95% intervals) on held-out questions: retrieval systems and the
+                agent without / with the model; then the silver standard by type
     bias        miss rate and false positives by sex and age
     cutoff      how many results to show (dynamic_k) with the learned re-ranker
     embeddings  Qwen3-Embedding vs MiniLM (harness, dev and test); needs requirements-dense.txt
@@ -56,6 +58,9 @@ def steps(model, small):
           ["eval/harness.py", "--split", "test", "--systems", "bm25", "observer_sparse", "observer_mean", "observer_ltr"]]),
         ("silver", "Rachel's silver standard (confirmed, then with partial)",
          [["eval/silver_eval.py", "--systems", "bm25", "observer_sparse", "observer_mean", "observer_ltr"]]),
+        ("query_types", "performance by query type: retrieval systems, then the agent without and with the model",
+         [["eval/query_type_eval.py", "--systems", "bm25", "observer_sparse", "observer_ltr", "--llm", "none", model],
+          ["eval/query_type_eval.py", "--key", "silver", "--systems", "bm25", "observer_sparse", "observer_ltr"]]),
         ("bias", "bias by sex and age", [["eval/targeted_tests.py"]]),
         ("cutoff", "result count (dynamic_k)", [["eval/dynamic_k.py"]]),
         ("embeddings", "Qwen3-Embedding vs MiniLM",

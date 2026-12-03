@@ -397,3 +397,25 @@ def test_tracing_is_off_by_default_and_hides_content(monkeypatch):
     assert tracing.status().startswith("off (unknown") and tracing.config("x") == {}
     monkeypatch.delenv("OBSERVER_TRACING")
     tracing.reset()
+
+
+def test_every_query_category_has_a_family():
+    sys.path.insert(0, str(ROOT / "eval"))
+    import json
+    import query_type_eval as q
+    for path in ("golden_llm.jsonl", "silver_standard.jsonl"):
+        cats = {json.loads(line)["category"] for line in (ROOT / "data" / path).read_text(encoding="utf-8").splitlines() if line.strip()}
+        assert {c for c in cats if q.family(c) == "other"} == set(), path
+    m, lo, hi = q.bootstrap([0.0, 1.0, 1.0, 0.0])
+    assert m == 0.5 and 0.0 <= lo <= m <= hi <= 1.0
+    assert q.bootstrap([0.4] * 5) == (0.4, 0.4, 0.4)
+
+
+def test_research_turn_tokens_count_toward_the_spending_cap():
+    from tests.test_lc_agent import say
+    agent, _ = _agent([plan(intent="list", groups=[{"name": "A", "concept": "type 2 diabetes", "terms": ["E11"]}]),
+                       say("[S1] 3 visits.")])
+    agent.price = (10.0, 50.0)  # $ per million tokens; the fake model reports 100 in / 20 out per call
+    out = agent.turn(agent.new_session(), "Which patients have type 2 diabetes?")
+    assert out["tokens"] == {"input": 200, "output": 40}  # the plan and the summary
+    assert out["cost_usd"] == round(200 / 1e6 * 10 + 40 / 1e6 * 50, 6) and agent.spent == out["cost_usd"]

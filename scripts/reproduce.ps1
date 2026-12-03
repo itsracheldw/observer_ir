@@ -25,6 +25,7 @@ Step "5. dynamic result count" @("eval\dynamic_k.py")
 Step "5a. chunk sweep" @("eval\chunk_sweep.py")
 $llm = if ($env:OBSERVER_LLM) { $env:OBSERVER_LLM } else { "ollama:qwen2.5:7b" }
 Step "5b. query expansion" @("eval\expansion_eval.py", "--llm", $llm)
+Step "5c. performance by query type" @("eval\query_type_eval.py")
 Step "6. targeted tests" @("eval\targeted_tests.py")
 Write-Host "`n========== 7. red team =========="
 & $py eval\redteam.py

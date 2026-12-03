@@ -22,6 +22,7 @@ step "4. ablations";              $PY eval/ablation.py
 step "5. dynamic result count";   $PY eval/dynamic_k.py
 step "5a. chunk size x chunk-score aggregation, reranker pool"; $PY eval/chunk_sweep.py
 step "5b. query expansion: rules vs model"; $PY eval/expansion_eval.py --llm "${OBSERVER_LLM:-ollama:qwen2.5:7b}"
+step "5c. performance by query type"; $PY eval/query_type_eval.py
 step "6. targeted tests";         $PY eval/targeted_tests.py
 step "7. red team";               $PY eval/redteam.py || echo "red team reported failures: see the newest results/*_redteam.md"
 step "8. agent";                  if [ -n "${OBSERVER_LLM:-}" ] && [ "${OBSERVER_LLM}" != "none" ]; then

@@ -400,6 +400,32 @@ class _Trim:
         return Trim()
 
 
+_USAGE = contextvars.ContextVar("observer_usage", default=None)  # the active token counter, if any
+_HOOKED = []
+
+
+def _token_counter():
+    """A callback that adds up the tokens of every model call made while _USAGE holds it (all backends, named or
+    not). LangChain is imported here, not at the top, so this module loads without it."""
+    from langchain_core.callbacks import BaseCallbackHandler
+    from langchain_core.tracers.context import register_configure_hook
+    if not _HOOKED:
+        register_configure_hook(_USAGE, inheritable=True)
+        _HOOKED.append(True)
+
+    class Counter(BaseCallbackHandler):
+        def __init__(self):
+            self.input, self.output = 0, 0
+
+        def on_llm_end(self, response, **kwargs):
+            for gens in response.generations:
+                for g in gens:
+                    u = getattr(getattr(g, "message", None), "usage_metadata", None) or {}
+                    self.input += u.get("input_tokens", 0)
+                    self.output += u.get("output_tokens", 0)
+    return Counter()
+
+
 class ToolAgent:
     """Same turn() contract as core.agent.Agent, so the service, page, CLI and evaluations work with either."""
 
@@ -434,6 +460,23 @@ class ToolAgent:
                                   checkpointer=InMemorySaver())
         self.seen = {}  # session id -> visit IDs any tool returned in that conversation
 
+    def _charged(self, fn):
+        """Run fn (research planning, mention labels, summary) counting every model call's tokens, and charge them
+        to the spending cap, so remote research turns are capped like search turns. Returns fn's output."""
+        counter = _token_counter()
+        tok = _USAGE.set(counter)
+        try:
+            out = fn()
+        finally:
+            _USAGE.reset(tok)
+        tin, tout = counter.input, counter.output
+        cost = tin / 1e6 * self.price[0] + tout / 1e6 * self.price[1]
+        self.spent += cost
+        if out is not None:
+            out["tokens"] = {"input": tin, "output": tout}
+            out["cost_usd"] = round(cost, 6)
+        return out
+
     @property
     def llm_status(self):
         if not self.local and os.getenv("OBSERVER_ALLOW_REMOTE_LLM") != "1":
@@ -467,7 +510,8 @@ class ToolAgent:
         if plan["action"] == "describe" and after_research:
             # "what medications are they on?" after a research answer: about the whole group, not the 8 cards shown
             rplan = rs.validate_plan({"intent": "profile", "groups": [], "previous": True, "target": "P"}, message, True)
-            return self._research_turn(session, message, {**rplan, "planned_by": "follow-up on the previous group"}, t0)
+            return self._charged(lambda: self._research_turn(
+                session, message, {**rplan, "planned_by": "follow-up on the previous group"}, t0))
         if plan["action"] in ("describe", "visit"):  # about visits already shown: answered from the conversation
             return self.fallback_agent.turn(session, message)
         research = False
@@ -483,12 +527,17 @@ class ToolAgent:
             if has_prev:
                 history += f"; previous answer (group P): {session.get('research_focus') or 'the last search results'}, " \
                            f"{len(session['result_ids'])} visits"
-            rplan, source = rs.llm_plan(self.planner, message, history, self.vocab, has_prev,
-                                         config=tracing.config("research_plan", session["id"])), "model"
-            if rplan is None:
-                rplan, source = rs.from_rules(rs.parse_plan(message)), "rules (model plan unusable)"
-            if rplan and rplan["intent"] != "search":
-                return self._research_turn(session, message, {**rplan, "planned_by": source}, t0)
+            def research_or_none():
+                rplan, source = rs.llm_plan(self.planner, message, history, self.vocab, has_prev,
+                                            config=tracing.config("research_plan", session["id"])), "model"
+                if rplan is None:
+                    rplan, source = rs.from_rules(rs.parse_plan(message)), "rules (model plan unusable)"
+                if rplan and rplan["intent"] != "search":
+                    return self._research_turn(session, message, {**rplan, "planned_by": source}, t0)
+                return None
+            out = self._charged(research_or_none)
+            if out is not None:
+                return out
         if research and self.context.get("research_tools"):
             plan = {**plan, "action": "research", "filters": _empty_filters()}
         within = within_for(plan, session)

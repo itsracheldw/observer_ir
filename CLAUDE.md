@@ -21,7 +21,11 @@ and a cross-encoder option; see `docs/RESEARCH_MODE.md`. Not yet measured on rea
 plans every research question (JSON), follow-ups about "these patients" stay in the previous answer's group, the model
 labels text-only mentions with a fixed status set (structured output), vocabularies come from RxNorm / RxClass and the
 abbreviation meta-inventory (`scripts/update_vocab.py`, files not committed), and optional Langfuse / LangSmith tracing
-with content hidden by default (`docs/TRACING.md`). K-fold was deprioritized by the team.
+with content hidden by default (`docs/TRACING.md`). K-fold was deprioritized by the team. 3 Dec: `eval/query_type_eval.py` scores
+systems and the agent (without / with a model) by query type (7 families, 95% bootstrap intervals, chart; gpu_suite
+step `query_types`); `docs/RUN_ON_MAC.md` is Rachel's guide to run everything on her Mac and to switch to a Databricks
+endpoint (`scripts/check_llm.py` tests an endpoint with made-up text); research-mode model calls now count toward
+`OBSERVER_MAX_COST_USD`.
 
 ## Hard rules (privacy and data) — never break these
 
