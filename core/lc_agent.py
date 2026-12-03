@@ -139,8 +139,12 @@ def make_chat_model(spec, num_ctx=8192, max_output=800, timeout=300, json_mode=F
                               base_url=os.getenv("ANTHROPIC_BASE_URL") or None), f"claude:{model}", False, price)
     if kind == "databricks":  # Databricks model serving speaks the OpenAI API
         from langchain_openai import ChatOpenAI
-        host = os.environ.get("DATABRICKS_HOST", "").rstrip("/")
-        return (ChatOpenAI(model=name, temperature=0, base_url=f"{host}/serving-endpoints",
+        # DATABRICKS_BASE_URL is the full ".../serving-endpoints" URL from the endpoint's page; else DATABRICKS_HOST
+        base = os.getenv("DATABRICKS_BASE_URL", "").rstrip("/") or \
+            os.environ.get("DATABRICKS_HOST", "").rstrip("/") + "/serving-endpoints"
+        if env_price == (0.0, 0.0) and "claude" in name:
+            env_price = (6.0, 30.0)  # Penn Databricks Claude price per M tokens (override with OBSERVER_PRICE_IN/_OUT)
+        return (ChatOpenAI(model=name, temperature=0, base_url=base,
                            api_key=os.environ.get("DATABRICKS_TOKEN", "missing"), max_retries=3, max_tokens=max_output,
                            timeout=timeout), spec, False, env_price)
     if kind == "openai":

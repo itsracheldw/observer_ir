@@ -15,6 +15,54 @@ Databricks-hosted Claude or GPT model. Commands go in **Terminal**, one block at
 - Only `results/*.md` and `results/*.png` are pushed: numbers and visit IDs only.
 - Remote models (Databricks, Claude) only with the lab's approval: see section 7.
 
+## 0. The final full run: one command covers everything (3 Dec)
+
+This run is the source of truth for the technical report and the deck. Every fix from earlier runs is in
+(cross-encoder padding crash, re-ranker feature/depth sweep, planted-identifier red-team probe). It scores
+**five systems** on the 80 test queries: BM25, rule-based, Qwen + re-ranker, + cross-encoder, and **+ Claude**
+(Claude grades the re-ranker's top 20 redacted passages), plus every other step. After each step the reports are
+committed and pushed, so nothing is lost if the laptop sleeps or a step crashes.
+
+1. Update the code and check the data (sections 2–4 if this is a new Mac):
+
+```bash
+cd ~/observer_ir && git checkout advanced-agent && git pull
+```
+```bash
+source .venv/bin/activate && pip install -r requirements.txt
+```
+```bash
+python scripts/check_setup.py
+```
+
+2. Claude through Databricks. **Only with the lab's / IRB approval** for sending redacted passages to Claude.
+   Paste the token and URL from the Databricks endpoint page (never commit them, never share them in chat):
+
+```bash
+export DATABRICKS_TOKEN="paste-token-here"
+```
+```bash
+export DATABRICKS_BASE_URL="https://<workspace>.cloud.databricks.com/serving-endpoints"
+```
+```bash
+export OBSERVER_ALLOW_REMOTE_LLM=1 OBSERVER_MAX_COST_USD=25
+```
+
+   Without `OBSERVER_ALLOW_REMOTE_LLM=1` the run still does everything else and prints a note that Claude was
+   skipped. Expected Claude cost: about $5 (capped at $25).
+
+3. Start the run (keep the Mac plugged in; `caffeinate -i` stops it from sleeping). Ollama must be open.
+
+```bash
+caffeinate -i python scripts/gpu_suite.py --push --claude databricks:system.ai.claude-opus-5-5 --per-category 5
+```
+
+   Drop `--per-category 5` for the complete agent steps (about 3× longer). Expect several hours on an M-series Mac.
+
+4. When it ends, the summary is `results/<date>_gpu_suite.md` and every report is already on GitHub. If a step
+   failed or the run stopped, re-run only what is missing, e.g. `--only cross_encoder faithfulness` (same flags).
+   If a push failed, run `git push`.
+
 ---
 
 ## 1. Install the tools (once)

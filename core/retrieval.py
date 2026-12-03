@@ -76,6 +76,10 @@ SYSTEMS = {
                         "intent_guard": True, "cross_encoder": "medcpt"},
     "observer_ltr_qrr": {**BASE, "methods": ["bm25", "tfidf"], "expand": True, "ltr": "models/ltr.json",
                          "intent_guard": True, "cross_encoder": "qwen3rr"},
+    # the learned re-ranker, then Claude (OBSERVER_RERANK_LLM, remote: needs OBSERVER_ALLOW_REMOTE_LLM=1) grades its
+    # top 20 redacted passages 0-3; see core/llm_rerank.py
+    "observer_ltr_llm": {**BASE, "methods": ["bm25", "tfidf"], "expand": True, "ltr": "models/ltr.json",
+                         "intent_guard": True, "llm_rerank": True},
     # learned ranker over the same keyword candidates (train first: python eval/train_ranker.py)
     "observer_ltr": {**BASE, "methods": ["bm25", "tfidf"], "expand": True, "ltr": "models/ltr.json", "intent_guard": True},
     # Qwen3 embeddings (TA recommendation): alone, fused with BM25, and in the full pipeline
@@ -390,6 +394,9 @@ class Searcher:
             if self.cfg["cross_encoder"] and results:
                 results = blend_cross_encoder(query, results, self.cfg["cross_encoder"], self.cfg["ce_weight"],
                                               self.cfg["ce_top"])
+            if self.cfg.get("llm_rerank") and results:
+                from core.llm_rerank import llm_rerank
+                results = llm_rerank(query, results, self.cfg["ce_top"])
             intent = clinical.query_intent(query) & {"negated", "family", "historical"}
             if self.cfg["intent_guard"] and intent:
                 # visits that mention the concept the way the question asks come first; the learned probability p

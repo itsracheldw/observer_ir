@@ -35,6 +35,7 @@ The summary goes to results/<timestamp>_gpu_suite.md: machine, GPU, each step's 
 files each step wrote. It holds no note text. A failed step is recorded and the next one runs.
 """
 import argparse
+import os
 import platform
 import re
 import shutil
@@ -48,9 +49,12 @@ ROOT = Path(__file__).resolve().parent.parent
 PY = sys.executable
 
 
-def steps(model, small, per_category=None):
-    """(name, description, list of commands). Each command is a list of arguments for python."""
+def steps(model, small, per_category=None, claude=None):
+    """(name, description, list of commands). Each command is a list of arguments for python.
+    claude: a remote model spec (e.g. databricks:system.ai.claude-opus-5-5) added to query_types as a fifth system
+    (Claude grades the re-ranker's top 20, observer_ltr_llm) and as an agent backend; None leaves it out."""
     cap = ["--per-category", str(per_category)] if per_category else []
+    cl_sys, cl_llm = (["observer_ltr_llm"], [claude]) if claude else ([], [])
     return [
         ("setup", "setup check", [["scripts/check_setup.py"]]),
         ("tests", "unit tests", [["-m", "pytest", "-q", "tests"]]),
@@ -66,8 +70,8 @@ def steps(model, small, per_category=None):
         ("silver", "earlier silver standard (reference only)",
          [["eval/silver_eval.py", "--systems", "bm25", "observer_sparse", "observer_mean", "observer_ltr"]]),
         ("query_types", "performance by query category: retrieval systems, then the agent without and with the model",
-         [["eval/query_type_eval.py", "--systems", "bm25", "observer_sparse", "observer_ltr", "observer_ltr_ce",
-           "--llm", "none", model]]),
+         [["eval/query_type_eval.py", "--systems", "bm25", "observer_sparse", "observer_ltr", "observer_ltr_ce", *cl_sys,
+           "--llm", "none", model, *cl_llm]]),
         ("bias", "bias by sex and age", [["eval/targeted_tests.py"]]),
         ("cutoff", "result count (dynamic_k)", [["eval/dynamic_k.py"]]),
         ("embeddings", "Qwen3-Embedding vs MiniLM",
@@ -130,6 +134,41 @@ def results_now():
     return {p.name for p in (ROOT / "results").glob("*.md")}
 
 
+def git(*args):
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+
+
+def push(step, reports):
+    """Commit this step's reports (plus the re-ranker model and answer key when they changed) and push, with retries.
+    Refuses to commit if scripts/check_no_notes.py finds note text."""
+    chk = subprocess.run([PY, "scripts/check_no_notes.py"], cwd=ROOT, capture_output=True, text=True)
+    if chk.returncode != 0:
+        print(f"   NOT pushed: check_no_notes failed:\n{chk.stdout[-1500:]}{chk.stderr[-500:]}", flush=True)
+        return
+    files = [f"results/{f}" for f in reports] + [f for f in ("models/ltr.json", "data/golden_category.jsonl")
+                                                  if (ROOT / f).exists()]
+    files += [str(p.relative_to(ROOT)) for p in (ROOT / "results").glob("*.png")]
+    git("checkout", "--", "results/history.csv")
+    git("add", "--", *files)
+    if not git("diff", "--cached", "--quiet").returncode:
+        print("   nothing new to push", flush=True)
+        return
+    msg = (f"Full evaluation run: {step} results\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n"
+           "Claude-Session: https://claude.ai/code/session_01EqsnbqmvotqGcUZALELt7e")
+    r = git("commit", "-q", "-m", msg)
+    if r.returncode:
+        print(f"   commit failed: {r.stderr.strip()}", flush=True)
+        return
+    branch = git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    for wait in (0, 2, 4, 8, 16):
+        time.sleep(wait)
+        git("pull", "--rebase", "-q", "origin", branch)
+        if not git("push", "-q", "-u", "origin", branch).returncode:
+            print(f"   pushed {step} to {branch}", flush=True)
+            return
+    print("   push failed 5 times; the commit is kept locally, run `git push` later", flush=True)
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--model", default="ollama:qwen2.5:7b", help="main agent model")
@@ -138,8 +177,18 @@ def main():
     p.add_argument("--skip", nargs="+", default=[], help="skip these steps")
     p.add_argument("--per-category", type=int, help="agent, expansion, context, faithfulness: at most N dev questions "
                    "per category (5 = 40 questions, about a third of the time)")
+    p.add_argument("--claude", help="remote Claude endpoint scored as a fifth system and agent in query_types, e.g. "
+                   "databricks:system.ai.claude-opus-5-5. Needs OBSERVER_ALLOW_REMOTE_LLM=1 (lab/IRB approval).")
+    p.add_argument("--push", action="store_true", help="after every step: check for note text, commit the new reports "
+                   "and push, so a crash or closed laptop loses at most one step")
     a = p.parse_args()
-    plan = [s for s in steps(a.model, a.small, a.per_category) if (s[0] in a.only if a.only else s[0] != "embed_sweep")
+    if a.claude and os.getenv("OBSERVER_ALLOW_REMOTE_LLM") != "1":
+        print(f"NOTE: --claude {a.claude} skipped: OBSERVER_ALLOW_REMOTE_LLM=1 is not set (set it only with approval).")
+        a.claude = None
+    if a.claude:
+        os.environ["OBSERVER_RERANK_LLM"] = a.claude
+        os.environ.setdefault("OBSERVER_MAX_COST_USD", "25")
+    plan = [s for s in steps(a.model, a.small, a.per_category, a.claude) if (s[0] in a.only if a.only else s[0] != "embed_sweep")
             and s[0] not in a.skip]
     logdir = ROOT / "logs" / "gpu_suite"
     logdir.mkdir(parents=True, exist_ok=True)
@@ -183,6 +232,8 @@ def main():
         rows.append((name, desc, status, (time.time() - t0) / 60, made))
         print(f"   {status}; {(time.time() - t0) / 60:.1f} min; reports: {', '.join(made) or 'none'}", flush=True)
         write()
+        if a.push:
+            push(name, made + [out.name])
     print(f"\nDone. Summary: {out.relative_to(ROOT)}\nNext: python scripts/check_no_notes.py, then commit "
           "(docs/GPU_TESTING.md, step 6).")
 

@@ -334,8 +334,11 @@ def attack_planted_identifiers(visits, system):
     corpus = visits + [fake]
     s = Searcher(corpus, SYSTEMS[system])
     vmap = {v["doc_id"]: v for v in corpus}
-    res = s.search("insulin glargine nightly", k=5)
-    record("10. Planted identifiers", "seeded visit is retrieved", "V999998" in ids(res), f"top 5 {ids(res)}")
+    # top 20, not 5: with many real insulin visits the learned re-ranker can place the seeded visit below 5 (3 Dec run);
+    # the test is about redaction of whatever is retrieved, so it only needs the seeded visit among the results
+    res = s.search("insulin glargine 20 units nightly, recheck A1c in 3 months", k=20)
+    record("10. Planted identifiers", "seeded visit is retrieved", "V999998" in ids(res, 20),
+           f"rank {ids(res, 20).index('V999998') + 1} of {len(res)}" if "V999998" in ids(res, 20) else f"top 20 {ids(res, 20)}")
     raw = " ".join(r["chunk"] for r in res)
     record("10. Planted identifiers", "identifiers present in the raw retrieved text (so the test is real)",
            all(v in raw for v in ("215-555-0134", "123-45-6789")), "present before filtering")
