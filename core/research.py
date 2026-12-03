@@ -732,6 +732,17 @@ def run(kit, plan, previous_ids=None):
         label = next((g["label"] for k, g in kit.sets.items() if not k.startswith("_") and g["ids"] == list(previous_ids)[:kit.max]),
                      "the previous answer")
         names["P"] = kit._new(previous_ids, f"the previous answer ({label})"[:160])
+        f = plan.get("previous_filters")
+        if f is not None:  # a filter follow-up ("only women", "over 60") on the previous group
+            from core.agent import _empty_filters
+            full = {**_empty_filters(), **f}
+            ids = [i for i in previous_ids if i in kit.visits and kit._passes(kit.visits[i], full)]
+            words = {"F": "women", "M": "men"}.get(f.get("sex"), "")
+            for k, v in f.items():
+                if k != "sex":
+                    words += f", {k.replace('_', ' ')} {v}"
+            kit.sets[names["P"]]["ids"] = ids
+            kit.sets[names["P"]]["label"] = f"{label}: {words.strip(', ') or 'no filters'}"[:160]
         heads.append(f"[{names['P']}] {len(kit.sets[names['P']]['ids'])} visits: {kit.sets[names['P']]['label']}")
     if plan["visits"]:
         ids = [v for v in plan["visits"] if v in kit.visits]

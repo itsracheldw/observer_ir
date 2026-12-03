@@ -18,6 +18,9 @@ does arithmetic itself. A cross-encoder can re-score the learned re-ranker's top
      it?" are about the previous answer's group, called `P`: the model can set `"previous": true`, and a clear
      back-reference ("these", "those", "of them") keeps every new group inside `P` even when the model plans a fresh
      group. "What are they on?" after a research answer profiles the whole group, not only the cards shown.
+   - **Filter follow-ups** ("only women", "over 60", "in 2024", "what about men?", "any sex") after a research answer
+     filter that answer's group, merged like search refinements: a new sex or age limit replaces the earlier one, and
+     "any sex" removes it.
    - A group the model writes as "not X" is turned into X, so the `minus` op isn't applied twice.
    - **Abbreviations:** the abbreviations in the question are looked up in a public inventory (below), and their
      possible senses go into the prompt; the model picks the one that fits ("DM" in a diabetes question).

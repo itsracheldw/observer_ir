@@ -512,6 +512,13 @@ class ToolAgent:
             rplan = rs.validate_plan({"intent": "profile", "groups": [], "previous": True, "target": "P"}, message, True)
             return self._charged(lambda: self._research_turn(
                 session, message, {**rplan, "planned_by": "follow-up on the previous group"}, t0))
+        if plan["action"] in ("refine", "more") and after_research and session.get("research_base"):
+            # "only women", "over 60", "what about men?", "any sex" after a research answer: the same group, with the
+            # filters (merged like a search refinement: a new age or sex replaces the earlier one)
+            rplan = rs.validate_plan({"intent": "list", "groups": [], "previous": True, "target": "P"}, message, True)
+            rplan["previous_filters"] = {k: v for k, v in plan["filters"].items() if v is not None}
+            return self._charged(lambda: self._research_turn(
+                session, message, {**rplan, "planned_by": "filter on the previous group"}, t0))
         if plan["action"] in ("describe", "visit"):  # about visits already shown: answered from the conversation
             return self.fallback_agent.turn(session, message)
         research = False
@@ -686,7 +693,9 @@ def _research_turn(self, session, message, rplan, t0):
             self.planner, concept, items, config=tracing.config("mention_tags", session["id"]))
     kit = rs.Kit(self.searcher, self.visits, session.setdefault("sets", {}), tagger=tagger)
     fallbacks, notes, tokens = [], [], {"input": 0, "output": 0}
-    focus, results_list, headline = rs.run(kit, rplan, session.get("result_ids"))
+    refining = rplan.get("previous_filters") is not None
+    previous = session.get("research_base") if refining else session.get("result_ids")
+    focus, results_list, headline = rs.run(kit, rplan, previous)
     facts = headline + "\n" + rs.summary_text(rplan["intent"], kit.sets, results_list)
     groups = [k for k in kit.sets if not k.startswith("_")]
     visit_ids = set(kit.rows) | {d for k in groups for d in kit.sets[k]["ids"]}
@@ -724,6 +733,11 @@ def _research_turn(self, session, message, rplan, t0):
     if ids:
         session["result_ids"] = list(ids)  # "which of them ..." next narrows within this group
         session["research_focus"] = f"[{focus}] {kit.sets[focus]['label']}"
+        if not refining:  # a new group: later filter follow-ups start from it, with no filters yet
+            session["research_base"], session["research_label"] = list(ids), kit.sets[focus]["label"]
+        # so the rule parser sees a current topic and merges filters ("what about men?" after "only women")
+        session["query"] = session.get("research_label") or kit.sets[focus]["label"]
+        session["filters"] = {**_empty_filters(), **(rplan.get("previous_filters") or {})}
     session["within"] = None
     session["shown_ids"] = [r["doc_id"] for r in results]
     session["seen_ids"] = list(dict.fromkeys(session.get("seen_ids", []) + session["shown_ids"]))

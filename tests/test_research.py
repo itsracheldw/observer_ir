@@ -419,3 +419,15 @@ def test_research_turn_tokens_count_toward_the_spending_cap():
     out = agent.turn(agent.new_session(), "Which patients have type 2 diabetes?")
     assert out["tokens"] == {"input": 200, "output": 40}  # the plan and the summary
     assert out["cost_usd"] == round(200 / 1e6 * 10 + 40 / 1e6 * 50, 6) and agent.spent == out["cost_usd"]
+
+
+def test_filter_follow_ups_narrow_the_previous_research_group():
+    from tests.test_lc_agent import say
+    agent, _ = _agent([plan(intent="list", groups=[{"name": "A", "concept": "type 2 diabetes", "terms": ["E11"]}])]
+                      + [say("[S1] visits.")] * 5)
+    s = agent.new_session()
+    agent.turn(s, "Which patients have type 2 diabetes?")  # V1 (F, 64), V2 (M, 58), V4 (M, 49)
+    steps = [("only women", ["V1"]), ("what about men?", ["V2", "V4"]), ("over 50", ["V2"]), ("any sex", ["V1", "V2"])]
+    for question, want in steps:
+        out = agent.turn(s, question)
+        assert out["action"] == "research" and sorted(out["ranked_ids"]) == want, question
