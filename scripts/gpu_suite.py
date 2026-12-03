@@ -4,6 +4,7 @@
     python scripts/gpu_suite.py --only agent context    # just some steps (names below)
     python scripts/gpu_suite.py --skip embeddings       # everything except some steps
     python scripts/gpu_suite.py --model ollama:qwen2.5:7b --small ollama:qwen2.5:3b
+    python scripts/gpu_suite.py --per-category 5        # model steps on 5 dev questions per category (40), not all 120
 
 Steps (in order)
     setup       data fingerprint, packages, Ollama model, and whether Ollama runs on the GPU
@@ -46,8 +47,9 @@ ROOT = Path(__file__).resolve().parent.parent
 PY = sys.executable
 
 
-def steps(model, small):
+def steps(model, small, per_category=None):
     """(name, description, list of commands). Each command is a list of arguments for python."""
+    cap = ["--per-category", str(per_category)] if per_category else []
     return [
         ("setup", "setup check", [["scripts/check_setup.py"]]),
         ("tests", "unit tests", [["-m", "pytest", "-q", "tests"]]),
@@ -71,12 +73,12 @@ def steps(model, small):
         ("embed_sweep", "chunk sizes for Qwen3-Embedding (optional, slow)", [["eval/chunk_sweep.py", "--dense", "qwen3"]]),
         ("cross_encoder", "cross-encoder (MedCPT, Qwen3-Reranker) on top of the re-ranker: model and weight on dev, test once",
          [["eval/cross_encoder_eval.py"]]),
-        ("agent", "full agent evaluation", [["eval/agent_eval.py", "--llm", "none", model, small]]),
-        ("context", "snippets vs full visits", [["eval/context_eval.py", "--llm", model]]),
-        ("expansion", "query expansion by the model", [["eval/expansion_eval.py", "--llm", model]]),
+        ("agent", "full agent evaluation", [["eval/agent_eval.py", "--llm", "none", model, small, *cap]]),
+        ("context", "snippets vs full visits", [["eval/context_eval.py", "--llm", model, *cap]]),
+        ("expansion", "query expansion by the model", [["eval/expansion_eval.py", "--llm", model, *cap]]),
         ("latency", "latency with the model", [["eval/latency_cost.py", "--llm", model, "--skip-w3"]]),
         ("faithfulness", "are cited claims supported by their visits (local LLM judge)",
-         [["eval/faithfulness_eval.py", "--llm", model]]),
+         [["eval/faithfulness_eval.py", "--llm", model, *cap]]),
     ]
 
 
@@ -130,8 +132,10 @@ def main():
     p.add_argument("--small", default="ollama:qwen2.5:3b", help="smaller model to compare in the agent step")
     p.add_argument("--only", nargs="+", help="run only these steps")
     p.add_argument("--skip", nargs="+", default=[], help="skip these steps")
+    p.add_argument("--per-category", type=int, help="agent, expansion, context, faithfulness: at most N dev questions "
+                   "per category (5 = 40 questions, about a third of the time)")
     a = p.parse_args()
-    plan = [s for s in steps(a.model, a.small) if (s[0] in a.only if a.only else s[0] != "embed_sweep")
+    plan = [s for s in steps(a.model, a.small, a.per_category) if (s[0] in a.only if a.only else s[0] != "embed_sweep")
             and s[0] not in a.skip]
     logdir = ROOT / "logs" / "gpu_suite"
     logdir.mkdir(parents=True, exist_ok=True)

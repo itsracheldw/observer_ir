@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "eval"))
 
-from core.data import fingerprint, load_jsonl, load_visits  # noqa: E402
+from core.data import fingerprint, load_jsonl, load_visits, per_category  # noqa: E402
 from core.llm import extract_json  # noqa: E402
 from core.retrieval import SYSTEMS, Searcher, multi_query_search  # noqa: E402
 from metrics import aggregate, score_example  # noqa: E402
@@ -48,9 +48,11 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--llm", default=os.getenv("OBSERVER_LLM", "ollama:qwen2.5:7b"))
     p.add_argument("--split", default="dev", choices=["train", "dev", "test", "all"])
+    p.add_argument("--per-category", type=int, help="at most N questions per category, spread over topics and wordings (category query set)")
     a = p.parse_args()
     visits = load_visits()
     examples = [e for e in load_jsonl() if e["expected_output"] and (a.split == "all" or e["split"] == a.split)]
+    examples = per_category(examples, a.per_category)
     plain, rules = Searcher(visits, SYSTEMS["agent_sparse"]), Searcher(visits, SYSTEMS["observer_sparse"])
     runs = {"none": [plain(e["input"]) for e in examples], "rules": [rules(e["input"]) for e in examples]}
     written = {}

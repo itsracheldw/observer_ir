@@ -472,6 +472,19 @@ def test_ranker_folds_keep_every_wording_of_a_topic_together():
     assert tr.topic_folds(dev) == folds  # fixed seed
 
 
+def test_per_category_cap_spreads_over_topics_and_wordings():
+    from collections import Counter
+    sys.path.insert(0, str(ROOT / "eval"))
+    from core.data import per_category
+    from import_category_labels import load_queries
+    dev = [{"id": r["query_id"], **r} for r in load_queries().values() if r["split"] == "dev"]
+    kept = per_category(dev, 5)
+    assert len(kept) == 40 and set(Counter(e["category"] for e in kept).values()) == {5}
+    assert {e["topic_id"] for e in kept} == {e["topic_id"] for e in dev}  # every dev topic is represented
+    assert len({e["wording"] for e in kept}) == 5
+    assert per_category(dev, None) == dev and per_category(dev, 5) == per_category(dev, 5)
+
+
 def test_research_turn_tokens_count_toward_the_spending_cap():
     from tests.test_lc_agent import say
     agent, _ = _agent([plan(intent="list", groups=[{"name": "A", "concept": "type 2 diabetes", "terms": ["E11"]}]),

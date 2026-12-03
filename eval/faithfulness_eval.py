@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from core import generate  # noqa: E402
-from core.data import fingerprint, load_jsonl, load_visits  # noqa: E402
+from core.data import fingerprint, load_jsonl, load_visits, per_category  # noqa: E402
 from core.llm import extract_json  # noqa: E402
 from core.retrieval import SYSTEMS, Searcher  # noqa: E402
 
@@ -92,6 +92,7 @@ def main():
     p.add_argument("--split", default="dev", choices=["train", "dev", "test", "all"])
     p.add_argument("--system", default="observer_ltr", choices=list(SYSTEMS))
     p.add_argument("--limit", type=int)
+    p.add_argument("--per-category", type=int, help="at most N questions per category, spread over topics and wordings (category query set)")
     a = p.parse_args()
     from core.lc_agent import ToolAgent, make_agent, make_chat_model
     judge_spec = a.judge or a.llm
@@ -103,7 +104,8 @@ def main():
     agent = make_agent(Searcher(visits, SYSTEMS[a.system]), vmap, a.llm)
     if not isinstance(agent, ToolAgent) or not agent.use_model:
         sys.exit(f"{a.llm} can't drive the tool agent here ({getattr(agent, 'llm_status', 'no tool calling')}); start Ollama")
-    questions = [e for e in load_jsonl() if a.split == "all" or e["split"] == a.split][:a.limit]
+    questions = [e for e in load_jsonl() if a.split == "all" or e["split"] == a.split]
+    questions = per_category(questions, a.per_category)[:a.limit]
     rows, per_q, abstained = [], [], 0
     for i, e in enumerate(questions, 1):
         out = agent.turn(agent.new_session(), e["input"])

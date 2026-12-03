@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "eval"))
 
-from core.data import fingerprint, load_jsonl, load_visits  # noqa: E402
+from core.data import fingerprint, load_jsonl, load_visits, per_category  # noqa: E402
 from core.retrieval import SYSTEMS, Searcher  # noqa: E402
 from metrics import ndcg_at_k  # noqa: E402
 
@@ -80,13 +80,15 @@ def main():
     p.add_argument("--split", default="dev", choices=["train", "dev", "test", "all"])
     p.add_argument("--variants", nargs="+", default=list(VARIANTS), choices=list(VARIANTS))
     p.add_argument("--limit", type=int, help="only the first N labeled questions")
+    p.add_argument("--per-category", type=int, help="at most N questions per category, spread over topics and wordings (category query set)")
     a = p.parse_args()
 
     from core.lc_agent import ToolAgent, make_agent
     visits = load_visits()
     vmap = {v["doc_id"]: v for v in visits}
     searcher = Searcher(visits, SYSTEMS[a.system])
-    examples = [e for e in load_jsonl() if e["expected_output"] and (a.split == "all" or e["split"] == a.split)][:a.limit]
+    examples = [e for e in load_jsonl() if e["expected_output"] and (a.split == "all" or e["split"] == a.split)]
+    examples = per_category(examples, a.per_category)[:a.limit]
     lines = [f"# Agent context: snippets vs full visits ({a.split}, {len(examples)} queries), {datetime.now():%Y-%m-%d %H:%M}\n",
              f"Model {a.llm}; retrieval {a.system}; {len(visits)} live visits; data {fingerprint()}.\n",
              "| Variant | Citation precision | Citation recall | nDCG@10 | Abstained | Fallbacks | Opened / turn | "

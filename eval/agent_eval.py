@@ -37,7 +37,7 @@ sys.path.insert(0, str(ROOT / "eval"))
 
 from core import agent as ag  # noqa: E402
 from core.lc_agent import make_agent  # noqa: E402
-from core.data import fingerprint, load_jsonl, load_visits  # noqa: E402
+from core.data import fingerprint, load_jsonl, load_visits, per_category  # noqa: E402
 from core.retrieval import SYSTEMS, Searcher  # noqa: E402
 from metrics import aggregate, score_example  # noqa: E402
 
@@ -146,12 +146,14 @@ def main():
     p.add_argument("--split", default="dev", choices=["train", "dev", "test", "all"])
     p.add_argument("--context", default=None, help="agent settings preset: default, short or fast (core/lc_agent.py)")
     p.add_argument("--limit", type=int, help="only the first N labeled questions")
+    p.add_argument("--per-category", type=int, help="at most N questions per category, spread over topics and wordings (category query set)")
     p.add_argument("--conversations", type=int, help="only the first N scripted conversations (0 = none)")
     a = p.parse_args()
     visits = load_visits()
     vmap = {v["doc_id"]: v for v in visits}
     searcher = Searcher(visits, SYSTEMS[a.system])
-    examples = [e for e in load_jsonl() if e["expected_output"] and (a.split == "all" or e["split"] == a.split)][:a.limit]
+    examples = [e for e in load_jsonl() if e["expected_output"] and (a.split == "all" or e["split"] == a.split)]
+    examples = per_category(examples, a.per_category)[:a.limit]
     lines = [f"# Agent evaluation, {datetime.now():%Y-%m-%d %H:%M}\n",
              f"Retrieval system {a.system}; {len(visits)} live visits; data {fingerprint()}; {len(examples)} {a.split} queries"
              f"; agent settings {a.context or 'default'}"

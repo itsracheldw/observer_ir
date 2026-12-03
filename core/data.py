@@ -232,6 +232,30 @@ def load_jsonl(path=GOLDEN):
     return rows
 
 
+
+def per_category(examples, n):
+    """At most n questions per category, spread over its topics and wordings, in the original order otherwise. Pick k
+    comes from topic k mod (number of topics) and that topic's (k mod 5)-th wording, so with 3 dev topics per category,
+    5 picks cover every topic and all five wordings. For the slow model evaluations. n = None or 0 keeps everything."""
+    if not n:
+        return examples
+    by_cat = {}
+    for e in examples:
+        by_cat.setdefault(e.get("category"), {}).setdefault(e.get("topic_id") or e["id"], []).append(e)
+    keep = set()
+    for topics in by_cat.values():
+        queues = list(topics.values())
+        total = min(n, sum(map(len, queues)))
+        k = 0
+        while sum(e["id"] in keep for q in queues for e in q) < total:
+            q = queues[k % len(queues)]
+            free = [e for e in q[k % len(q):] + q[:k % len(q)] if e["id"] not in keep]
+            if free:
+                keep.add(free[0]["id"])
+            k += 1
+    return [e for e in examples if e["id"] in keep]
+
+
 _EXPORT_IDS = {}
 
 
