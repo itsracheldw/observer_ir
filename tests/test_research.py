@@ -234,9 +234,20 @@ def test_follow_up_about_these_patients_stays_in_the_previous_group():
                        say("[S2] visits.")])
     s = agent.new_session()
     agent.turn(s, "Which patients have type 2 diabetes?")
-    out = agent.turn(s, "what other drugs are these patients using")
+    out = agent.turn(s, "which of these patients take a statin")
     assert out["plan"]["previous"] is True and out["groups"]["S3"]["size"] == 1  # statin within the 3 diabetic visits
     assert set(out["ranked_ids"]) <= {"V1", "V2", "V4"}
+
+
+def test_drug_follow_up_profiles_the_previous_group_without_a_new_plan():
+    from tests.test_lc_agent import say
+    agent, _ = _agent([plan(intent="list", groups=[{"name": "A", "concept": "type 2 diabetes", "terms": ["E11"]}]),
+                       say("[S1] 3 visits."), say("[S2] drugs.")])
+    s = agent.new_session()
+    agent.turn(s, "Which patients have type 2 diabetes?")
+    out = agent.turn(s, "what other drugs are these patients using")
+    assert out["action"] == "research" and out["plan"]["intent"] == "profile" and out["plan"]["previous"] is True
+    assert set(out["ranked_ids"]) == {"V1", "V2", "V4"}
 
 
 def test_profile_of_the_previous_group_needs_no_new_group():
