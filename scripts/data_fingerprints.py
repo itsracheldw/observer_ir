@@ -16,6 +16,11 @@ print("notes tables   ", fingerprint(transcripts=False), "(expected bc3b04e89390
 print("transcripts    ", transcripts_fingerprint(), f"({len(transcript_files(TABLES)[0])} files)")
 print("full data      ", fingerprint(), "(expected dfcb6abf7fd1)")
 print("csv files      ", ", ".join(sorted(p.name for p in Path(TABLES).glob("*.csv") if not p.name.startswith("."))))
+import hashlib  # noqa: E402
+print("per table (compare line by line with the other machine):")
+for p in sorted(Path(TABLES).glob("*.csv")):
+    if not p.name.startswith("."):
+        print(f"  {p.name:<28} {hashlib.sha256(p.read_bytes()).hexdigest()[:12]}  {p.stat().st_size} bytes")
 visits = load_visits()
 print("visits loaded  ", len(visits), "(expected 104)")
 print("visit records  ", content_fingerprint(visits))
