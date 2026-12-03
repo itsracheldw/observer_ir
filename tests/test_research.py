@@ -483,6 +483,9 @@ def test_per_category_cap_spreads_over_topics_and_wordings():
     assert {e["topic_id"] for e in kept} == {e["topic_id"] for e in dev}  # every dev topic is represented
     assert len({e["wording"] for e in kept}) == 5
     assert per_category(dev, None) == dev and per_category(dev, 5) == per_category(dev, 5)
+    three = per_category(dev, 3)
+    assert len(three) == 24 and {e["topic_id"] for e in three} == {e["topic_id"] for e in dev}
+    assert set(Counter(e["wording"] for e in three).values()) <= {4, 5, 6} and len({e["wording"] for e in three}) == 5
 
 
 def test_research_turn_tokens_count_toward_the_spending_cap():

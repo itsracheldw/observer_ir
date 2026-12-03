@@ -235,18 +235,20 @@ def load_jsonl(path=GOLDEN):
 
 def per_category(examples, n):
     """At most n questions per category, spread over its topics and wordings, in the original order otherwise. Pick k
-    comes from topic k mod (number of topics) and that topic's (k mod 5)-th wording, so with 3 dev topics per category,
-    5 picks cover every topic and all five wordings. For the slow model evaluations. n = None or 0 keeps everything."""
+    comes from topic k mod (number of topics) and that topic's (k mod 5)-th wording, and each category continues the
+    count where the previous one stopped: with 3 dev topics per category, 5 picks cover every topic and all five
+    wordings, and 3 picks still cover every topic and spread the five wordings evenly across categories. For the slow
+    model evaluations. n = None or 0 keeps everything."""
     if not n:
         return examples
     by_cat = {}
     for e in examples:
         by_cat.setdefault(e.get("category"), {}).setdefault(e.get("topic_id") or e["id"], []).append(e)
     keep = set()
-    for topics in by_cat.values():
+    for ci, topics in enumerate(by_cat.values()):
         queues = list(topics.values())
         total = min(n, sum(map(len, queues)))
-        k = 0
+        k = ci * n  # each category starts where the last one stopped, so small n still covers all five wordings
         while sum(e["id"] in keep for q in queues for e in q) < total:
             q = queues[k % len(queues)]
             free = [e for e in q[k % len(q):] + q[:k % len(q)] if e["id"] not in keep]
