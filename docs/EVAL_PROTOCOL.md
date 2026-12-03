@@ -1,4 +1,4 @@
-# Evaluation protocol: four retrieval systems on the category query set
+# Evaluation protocol: five retrieval systems on the category query set
 
 Written before any system is scored on these labels. It fixes what we compare, how we score it and how we report it,
 so the choices can't drift after we see results. A change made after scoring goes in the deviations log at the end and
@@ -8,22 +8,66 @@ Status: **draft**. The open items at the end must be settled before the freeze t
 
 ## 1. Question
 
-How do four retrieval systems compare at finding the relevant clinic visits, overall and broken down by question
+How do five retrieval systems compare at finding the relevant clinic visits, overall and broken down by question
 type, topic area and wording?
 
 ## 2. Systems
 
-All four are named configurations in `SYSTEMS` (`core/retrieval.py`). The code under `core/` that ranks visits is
+All five are named configurations in `SYSTEMS` (`core/retrieval.py`). The code under `core/` that ranks visits is
 frozen at the protocol tag. Changes that only affect where files are read from are allowed and must be logged.
+
+### Main systems
+
+The first four are the systems the team built and compared on 3 Dec. They form a ladder: each one adds to the one
+before it. `qwen3` is added because none of the four is a meaning-based search on its own. Without it, the wording
+results can't show whether lay or misspelled questions hurt keyword search more than semantic search.
 
 | System | What it is | Learns from these labels? |
 |---|---|---|
 | `bm25` | Keyword baseline: BM25 on 512-word chunks, best chunk per visit | No |
-| `qwen3` | Dense (semantic) search with Qwen/Qwen3-Embedding-0.6B | No |
-| `observer_sparse` | BM25 + TF-IDF fused, synonym expansion, hand-set clinical context re-ranking | No |
-| `observer_ltr` | `observer_sparse` candidates re-ranked by the learned logistic-regression re-ranker, with the intent guard | Yes (see 5) |
+| `observer_sparse` | BM25 + TF-IDF fused, synonym expansion, hand-set clinical context re-weighting | No |
+| `observer_ltr` | Re-orders the top 50 `observer_sparse` candidates with the learned logistic-regression re-ranker (keyword, context and Qwen3 embedding features), with the intent guard | Yes (see 5) |
+| `observer_ltr_ce` | `observer_ltr`, then the MedCPT cross-encoder re-scores its top 20: score = 0.5 x re-ranker + 0.5 x cross-encoder | Through `observer_ltr` only |
+| `qwen3` | Dense (semantic) search only, with Qwen/Qwen3-Embedding-0.6B on 512-word chunks | No |
+
+What each step of the ladder changes:
+
+| Step | What changes | One change? |
+|---|---|---|
+| `bm25` → `observer_sparse` | TF-IDF fusion, synonym expansion, context re-weighting | No: 3 changes (split in the ablations below) |
+| `observer_sparse` → `observer_ltr` | Learned re-ranker, Qwen3 features, intent guard | No: 3 changes (split in the ablations below) |
+| `observer_ltr` → `observer_ltr_ce` | Cross-encoder on the top 20 | Yes |
+| `bm25` → `qwen3` | Keyword matching replaced by embedding similarity | Yes |
 
 The agents (rule agent, LLM agent) are out of scope. They return a short cited list, not a ranking.
+
+### Ablations (appendix only)
+
+These split the ladder steps that change several things at once. They are not on the main slides and carry no
+p-values.
+
+| Ablation | Compared with | What it isolates |
+|---|---|---|
+| `agent_sparse` (`observer_sparse` without the synonym rules) | `observer_sparse` | The hand-written synonym rules |
+| `observer_ltr` without the Qwen3 features | `observer_ltr` | The semantic features inside the re-ranker |
+| `observer_ltr` without the intent guard | `observer_ltr` | The denial / family / past-history guard |
+
+The two `observer_ltr` ablations need a re-ranker fit without the Qwen3 features, and a guard switch. They reuse the
+existing code, and no ranking logic changes. Each is fit exactly like `observer_ltr` (section 5).
+
+### Fairness rules
+
+- **One corpus.** Every system searches the same visit documents, including the diagnosis and medication header on
+  each chunk.
+- **Re-ranker refit on these labels only.** The committed `models/ltr.json` was trained on the earlier LLM-assisted
+  key (`golden_llm.jsonl`). It is not used for any reported number.
+- **Cross-encoder weight fixed in advance** at 0.5, the default (`ce_weight`), and top 20 (`ce_top`). It is not tuned
+  on these labels.
+- **No tuning of the label-free systems.** BM25 keeps its standard settings (k1 = 1.5, b = 0.75). The synonym rules
+  and context weights stay as committed.
+- **Candidate pool reported.** `observer_ltr` and `observer_ltr_ce` can only re-order the 50 candidates
+  `observer_sparse` returns, so a relevant visit outside that pool can never be found. The share of relevant visits
+  that reach the pool is reported (section 4).
 
 The Qwen3 model revision, package versions (`requirements.lock`) and the data fingerprint are recorded in every
 report.
@@ -72,6 +116,8 @@ Relevance is binary (gain 1 for label 1). R = number of relevant visits for the 
 - **Random baseline:** the expected score of a uniformly random order of the (condensed) 104 visits, per query,
   estimated from 1,000 shuffles (seed 5980). It is shown on every chart. It matters because R ranges from 1 to 76:
   on a topic with 76 relevant visits, random order already scores high.
+- **Candidate-pool recall** (`observer_ltr`, `observer_ltr_ce`): the share of relevant visits among the 50
+  candidates the re-ranker gets. It is the most these systems could ever find.
 
 ## 5. Evaluation sets
 
@@ -79,20 +125,23 @@ Two sets, each with its own role.
 
 ### Confirmatory: the 16 test topics (80 queries)
 
-- This is the only place a statistical claim is made, and only for the **overall** comparison of the four systems.
+- This is the only place a statistical claim is made, and only for the **overall** comparison: the four planned comparisons in section 6.
 - `observer_ltr` is fit on the 23 usable dev topics. Its setting C is chosen by topic-grouped 5-fold
   cross-validation on dev only. The model is scored on test once.
-- The other three systems learn nothing from labels and run as frozen.
+- `observer_ltr_ce` uses that same fitted re-ranker, with the fixed cross-encoder weight.
+- `bm25`, `observer_sparse` and `qwen3` learn nothing from labels and run as frozen.
 
 ### Breakdown: all 39 usable topics (195 queries)
 
 - Used for the per-question-type, per-topic-area and per-wording results.
-- `bm25`, `qwen3` and `observer_sparse` run on every topic as they are.
+- `bm25`, `observer_sparse` and `qwen3` run on every topic as they are.
 - `observer_ltr` gets out-of-fold rankings, so no topic is ranked by a model that saw it:
   - Topics go into 5 folds, stratified by question type (seed 5980).
   - For each fold, the re-ranker is fit on the other 4 folds, with C chosen by an inner topic-grouped CV on those 4
     folds only.
   - The held-out fold is then ranked.
+- `observer_ltr_ce` applies the fixed cross-encoder to those same out-of-fold rankings.
+- The two `observer_ltr` ablations are fit with the same folds.
 - This gives about 5 topics per question type, 8 per topic area and 39 per wording, instead of 2, 2-5 and 16 on test
   alone.
 
@@ -115,15 +164,25 @@ resampled unit and its 5 wordings move together.
 
 ### System comparisons (confirmatory, overall nDCG@10)
 
-- Use a paired randomization test on per-topic differences: sign flips, 10,000 permutations, two-sided (Smucker,
-  Allan & Carterette, CIKM 2007).
-- Run all 6 pairs of systems with a Holm correction, family-wise alpha = 0.05.
+Four planned comparisons, each answering one question. The other 6 pairs of the 5 systems are shown as numbers only,
+with no test.
+
+| Comparison | Question |
+|---|---|
+| `observer_sparse` vs `bm25` | Do the hand-built clinical rules help? |
+| `observer_ltr` vs `observer_sparse` | Does learning from labels help? |
+| `observer_ltr_ce` vs `observer_ltr` | Does the cross-encoder help? |
+| `qwen3` vs `bm25` | Does meaning-based search beat keyword search? |
+
+- Each uses a paired randomization test on per-topic differences: sign flips, 10,000 permutations, two-sided
+  (Smucker, Allan & Carterette, CIKM 2007).
+- Holm correction across the 4 comparisons, family-wise alpha = 0.05.
 - Report the mean paired difference with its bootstrap interval next to every p-value.
 
 ### Breakdowns (exploratory)
 
-- Report each system's mean with interval, and the paired difference from `bm25` with interval. There are no
-  p-values or significance marks on cells of about 5 topics.
+- Report each system's mean with interval, and the paired difference for each of the four planned comparisons with
+  interval. There are no p-values or significance marks on cells of about 5 topics.
 - Comparing systems **within** a question type or topic area is paired (same topics), so it is the better-supported
   reading.
 - Comparing question types or topic areas **against each other** is weak. Each one is a different, small set of
@@ -138,13 +197,13 @@ resampled unit and its 5 wordings move together.
 
 ## 7. Outputs (four slides)
 
-1. **Overall.** For each system: the mean nDCG@10 over all 39 topics with its interval, a dot per topic, and the
-   random baseline. Add a table of secondary metrics and the confirmatory test-set result (16 topics) with Holm-adjusted
-   p-values.
-2. **By question type.** 8 rows x 4 systems, dot and interval, with n topics per row. Negation n = 4.
-3. **By topic area.** 5 rows x 4 systems, same layout.
-4. **By wording.** 5 wordings x 4 systems, paired by topic. This shows how much each system loses from clinical
-   wording to lay, shorthand and misspelled wording.
+1. **Overall.** For each of the 5 systems: the mean nDCG@10 over all 39 topics with its interval, a dot per topic, and
+   the random baseline. Add a table of secondary metrics and the confirmatory test-set result (16 topics), with the
+   four planned comparisons and their Holm-adjusted p-values.
+2. **By question type.** 8 rows x 5 systems, dot and interval, with n topics per row. Negation n = 4.
+3. **By topic area.** 5 rows x 5 systems, same layout.
+4. **By wording.** 5 wordings x 5 systems, paired by topic. This shows how much each system loses from clinical
+   wording to lay, shorthand and misspelled wording, and whether `qwen3` loses less than `bm25`.
 
 Every slide carries:
 - one headline sentence;
@@ -159,6 +218,8 @@ Reports and charts hold visit IDs and numbers only, never note or transcript tex
 - Every result without the four one-relevant-visit topics.
 - The test-set-only breakdown (16 topics), to show it agrees with the 39-topic breakdown or where it doesn't.
 - Secondary metrics in place of nDCG@10, for each slide.
+- The three ablations from section 2, overall and by question type, as paired differences with intervals.
+- Candidate-pool recall for `observer_ltr` and `observer_ltr_ce`, overall and by question type.
 
 ## 9. What is not blind
 
@@ -170,7 +231,11 @@ Reports and charts hold visit IDs and numbers only, never note or transcript tex
 
 ## 10. Open items (settle before the freeze tag)
 
-- [ ] Confirm the four systems in section 2. The alternative is `observer_ltr_ce` in place of `qwen3`.
+- [ ] Team sign-off on the proposed design in section 2 and section 6:
+  - the five main systems (the four from 3 Dec plus `qwen3`);
+  - the three appendix ablations;
+  - the fairness rules, including the cross-encoder weight fixed at 0.5;
+  - the four planned comparisons in place of all pairs.
 - [ ] Confirm that -1 means "unsure".
 - [ ] Confirm that NEG03 having no relevant visit is correct and not a labeling slip. If it is relabeled, it returns
       to the evaluation and section 3 is updated before the freeze.
