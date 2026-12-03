@@ -55,8 +55,10 @@ def steps(model, small, per_category=None):
         ("setup", "setup check", [["scripts/check_setup.py"]]),
         ("tests", "unit tests", [["-m", "pytest", "-q", "tests"]]),
         ("labels", "answer key check", [["eval/structured_labels.py", "--check"]]),
-        ("ranker", "re-ranker: topic-grouped CV on dev chooses C and the Qwen3 features, final fit on dev, score test",
-         [["eval/train_ranker.py", "--dense", "qwen3", "--test"]]),
+        ("ranker", "re-ranker: topic-grouped CV on dev chooses C, Qwen3 features, feature set and candidate depth; "
+                   "final fit on dev, score test",
+         [["eval/train_ranker.py", "--dense", "qwen3", "--variants", "base", "context", "context_both", "context+mean",
+           "--depths", "50", "100", "--test"]]),
         ("redteam", "red team (learned re-ranker)", [["eval/redteam.py"]]),
         ("retrieval", "retrieval: hand-set weights vs learned re-ranker",
          [["eval/harness.py", "--systems", "bm25", "observer_sparse", "observer_mean", "observer_ltr"],

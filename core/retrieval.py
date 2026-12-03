@@ -386,7 +386,7 @@ class Searcher:
             return []
         if self.ltr is not None:
             from core.ltr import candidates
-            results = self.ltr.rank(candidates(self, query, max(k, self.cfg["pool"]), self.ltr.spec.get("dense")))
+            results = self.ltr.rank(candidates(self, query, max(k, self.cfg["pool"], self.ltr.spec.get("depth") or 0), self.ltr.spec.get("dense")))
             if self.cfg["cross_encoder"] and results:
                 results = blend_cross_encoder(query, results, self.cfg["cross_encoder"], self.cfg["ce_weight"],
                                               self.cfg["ce_top"])

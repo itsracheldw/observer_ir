@@ -37,6 +37,28 @@ DEPTH = 50
 FEATURES = ["bm25_rel", "tfidf_rel", "bm25_rr", "tfidf_rr", "bm25_plain_rel", "rrf", "bm25_mean_rel", "affirmed", "negated", "family",
             "historical", "no_mention", "intent_match", "in_diagnosis", "in_medications", "log_words"]
 DENSE_FEATURES = ["dense_rel", "dense_rr"]
+# Context features that tie the mention counts to what the question asks, so a linear model can't learn the wrong sign
+# for a plain question (3 Dec: on the category labels the raw counts got affirmed -0.30, negated +0.11).
+#   ctx_asked       log(1 + mentions in the context the question asks for: denied / family / past, or affirmed)
+#   ctx_other       log(1 + mentions in any other context)
+#   affirmed_plain  log(1 + affirmed mentions) for questions with no denial / family / past intent, else 0
+CONTEXT_FEATURES = ["ctx_asked", "ctx_other", "affirmed_plain"]
+DENSE_MEAN = ["dense_mean_rel"]  # Qwen3 similarity averaged over the visit's chunks (how much of the visit is on topic)
+RAW_CONTEXT = ["affirmed", "negated", "family", "historical"]
+# Named feature sets compared by eval/train_ranker.py --variants (topic-grouped CV on dev chooses one)
+VARIANTS = {
+    "base": FEATURES,
+    "context": [f for f in FEATURES if f not in RAW_CONTEXT] + CONTEXT_FEATURES,
+    "context_both": FEATURES + CONTEXT_FEATURES,
+}
+ALL_FEATURES = FEATURES + CONTEXT_FEATURES + DENSE_FEATURES + DENSE_MEAN
+
+
+def variant_features(variant="base", dense=None):
+    """Feature list of a named variant, plus the embedding features when dense is set ("+mean" variants add the
+    chunk-averaged similarity too)."""
+    name, mean = (variant[:-5], True) if variant.endswith("+mean") else (variant, False)
+    return VARIANTS[name] + ((DENSE_FEATURES + (DENSE_MEAN if mean else [])) if dense else [])
 
 
 def feature_names(dense=None):
@@ -67,6 +89,11 @@ def candidates(searcher, query, depth=DEPTH, dense=None):
         drun = rank_visits(dsc, searcher.chunks[dense], depth)
         dbest = max((s for _, s, _ in drun), default=1.0) or 1.0
         dpos = {d: (rank, max(s, 0.0) / dbest, i) for rank, (d, s, i) in enumerate(drun, 1)}
+    dmean = {}
+    if dense:
+        dm = {d: s for d, s, _ in rank_visits(dsc, searcher.chunks[dense], len(searcher.visits), "mean")}
+        top = max(dm.values(), default=1.0) or 1.0
+        dmean = {d: max(s, 0.0) / top for d, s in dm.items()}
     plain_s = {d: s for d, s, _ in plain}
     ids = list(dict.fromkeys([d for run in runs.values() for d, _, _ in run] + list(dpos)))
     if not ids:
@@ -89,6 +116,8 @@ def candidates(searcher, query, depth=DEPTH, dense=None):
             match = ctx["historical"] > 0
         else:
             match = ctx["affirmed"] > 0
+        asked = ("negated" if "negated" in intent else "family" if "family" in intent
+                 else "historical" if "historical" in intent else "affirmed")
         m0 = next((m for m in ("bm25", "tfidf") if d in pos[m]), None)
         f = {"bm25_rel": pos["bm25"][d][1] / best["bm25"] if d in pos["bm25"] else 0.0,
              "tfidf_rel": pos["tfidf"][d][1] / best["tfidf"] if d in pos["tfidf"] else 0.0,
@@ -101,10 +130,14 @@ def candidates(searcher, query, depth=DEPTH, dense=None):
              "no_mention": float(not any(ctx.values())), "intent_match": float(match),
              "in_diagnosis": float(bool(clinical.find_mention(v["diagnosis"].lower(), groups, words))),
              "in_medications": float(bool(clinical.find_mention(v["medications"].lower(), groups, words))),
-             "log_words": math.log1p(len(v["text"].split()))}
+             "log_words": math.log1p(len(v["text"].split())),
+             "ctx_asked": math.log1p(ctx[asked]),
+             "ctx_other": math.log1p(sum(n for c, n in ctx.items() if c != asked)),
+             "affirmed_plain": math.log1p(ctx["affirmed"]) if asked == "affirmed" else 0.0}
         if dense:
             f["dense_rel"] = dpos[d][1] if d in dpos else 0.0
             f["dense_rr"] = 1.0 / dpos[d][0] if d in dpos else 0.0
+            f["dense_mean_rel"] = dmean.get(d, 0.0)
         chunk = searcher.chunks[m0][pos[m0][d][2]]["text"] if m0 else searcher.chunks[dense][dpos[d][2]]["text"]
         rows.append({"doc_id": d, "chunk": chunk, "context": ctx, "features": f})
     return rows
@@ -126,7 +159,7 @@ class Ranker:
     def load(cls, path=MODEL_PATH):
         with open(path, encoding="utf-8") as f:
             spec = json.load(f)
-        if spec["features"] not in (FEATURES, FEATURES + DENSE_FEATURES):
+        if not spec["features"] or any(f not in ALL_FEATURES for f in spec["features"]):
             raise ValueError(f"{path} was trained with different features; retrain with eval/train_ranker.py")
         return cls(spec)
 
@@ -143,10 +176,11 @@ class Ranker:
         return sorted(out, key=lambda r: -r["score"])
 
 
-def fit(rows_by_query, labels_by_query, C=1.0, dense=None):
-    """Train on (question, visit) pairs. Returns the JSON-ready model spec."""
+def fit(rows_by_query, labels_by_query, C=1.0, dense=None, features=None, depth=DEPTH):
+    """Train on (question, visit) pairs. Returns the JSON-ready model spec. features: a list from variant_features
+    (default: the original 16, plus the embedding pair when dense is set)."""
     from sklearn.linear_model import LogisticRegression
-    features = feature_names(dense)
+    features = features or feature_names(dense)
     X = np.vstack([matrix(rows_by_query[q], features) for q in rows_by_query if rows_by_query[q]])
     y = np.array([labels_by_query[q].get(r["doc_id"], 0) for q in rows_by_query for r in rows_by_query[q]])
     mean, scale = X.mean(axis=0), X.std(axis=0)
@@ -154,5 +188,5 @@ def fit(rows_by_query, labels_by_query, C=1.0, dense=None):
     model = LogisticRegression(C=C, class_weight="balanced", max_iter=5000)
     model.fit((X - mean) / scale, y)
     return {"features": features, "dense": dense, "mean": mean.tolist(), "scale": scale.tolist(), "coef": model.coef_[0].tolist(),
-            "intercept": float(model.intercept_[0]), "C": C, "n_pairs": int(len(y)), "n_positive": int(y.sum()),
+            "intercept": float(model.intercept_[0]), "C": C, "depth": depth, "n_pairs": int(len(y)), "n_positive": int(y.sum()),
             "n_queries": len(rows_by_query), "trained": datetime.now().strftime("%Y-%m-%d %H:%M")}
