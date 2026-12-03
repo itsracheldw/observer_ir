@@ -183,8 +183,20 @@ _LOADED = {}  # models are loaded once per process
 def _load(kind, name):
     if (kind, name) not in _LOADED:
         import sentence_transformers as st
-        _LOADED[(kind, name)] = st.SentenceTransformer(name) if kind == "dense" else st.CrossEncoder(name)
+        _LOADED[(kind, name)] = st.SentenceTransformer(name) if kind == "dense" else _cross_model(st, name)
     return _LOADED[(kind, name)]
+
+
+def _cross_model(st, name):
+    """A cross-encoder. LLM-based ones (Qwen3-Reranker) ship without a padding id in the model config, and transformers
+    then refuses any batch larger than one; take it from the tokenizer."""
+    model = st.CrossEncoder(name)
+    tok, cfg = getattr(model, "tokenizer", None), getattr(getattr(model, "model", None), "config", None)
+    if tok is not None and cfg is not None and getattr(cfg, "pad_token_id", None) is None:
+        if tok.pad_token is None:
+            tok.pad_token = tok.eos_token
+        cfg.pad_token_id = tok.pad_token_id
+    return model
 
 
 _EMBEDDED = {}  # (model, hash of the chunk texts) -> embeddings, so systems sharing chunks embed them once per process

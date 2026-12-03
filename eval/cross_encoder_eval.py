@@ -49,12 +49,15 @@ def score(visits, examples, model, weight):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", nargs="+", default=["medcpt", "qwen3rr"], choices=list(retrieval.CROSS_ENCODERS))
+    ap.add_argument("--split-limit", type=int, help="first N dev and test questions only (a quick check)")
     a = ap.parse_args()
     memoize_cross_encoder()
     visits = load_visits()
     golden = [e for e in load_jsonl() if e["expected_output"]]
     dev = [e for e in golden if e["split"] == "dev"]
     test = [e for e in golden if e["split"] == "test"]
+    if a.split_limit:
+        dev, test = dev[:a.split_limit], test[:a.split_limit]
     base = score(visits, dev, None, 0.0)
     print(f"answer key {GOLDEN.name}: dev {len(dev)}, test {len(test)}; learned re-ranker alone dev nDCG@10 {base['nDCG@10']:.3f}")
     rows, best = [], (base["nDCG@10"], 0.0, None)
@@ -66,8 +69,12 @@ def main():
                 print(f"  {model:<10} w={w:<5} dev nDCG@10 {m['nDCG@10']:.3f}  MRR {m['MRR']:.3f}")
                 if m["nDCG@10"] > best[0] + 1e-9 or (abs(m["nDCG@10"] - best[0]) < 1e-9 and w < best[1]):
                     best = (m["nDCG@10"], w, model)
-        except (ImportError, OSError) as e:
-            print(f"  {model}: skipped ({type(e).__name__}: {str(e)[:120]})")
+        except Exception as e:  # one model failing (download, memory, tokenizer) must not lose the others' results
+            print(f"  {model}: skipped ({type(e).__name__}: {str(e)[:200]})")
+            rows = [r for r in rows if r[0] != model]
+            if best[2] == model:
+                best = max([(m["nDCG@10"], w, mo) for mo, w, m in rows] + [(base["nDCG@10"], 0.0, None)],
+                           key=lambda b: (b[0], -b[1]))
     _, w_best, m_best = best
     t_base = score(visits, test, None, 0.0)
     t_best = score(visits, test, m_best, w_best) if m_best else t_base
