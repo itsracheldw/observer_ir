@@ -113,41 +113,99 @@ def score_agents(specs, visits, examples, system):
     return out, notes
 
 
+METRICS = ("nDCG@10", "Recall@10", "MRR", "P@10")
+
+
+def median(values):
+    v = sorted(values)
+    return float("nan") if not v else (v[len(v) // 2] if len(v) % 2 else (v[len(v) // 2 - 1] + v[len(v) // 2]) / 2)
+
+
+def group_of(e, field):
+    """The group a question belongs to; "topic" = its topic ID and subtopic (all five wordings of one need)."""
+    if field == "topic":
+        return f"{e['topic_id']} {e.get('subtopic', '')}".strip() if e.get("topic_id") else None
+    return e.get(field)
+
+
 def group_table(results, examples, field, order, title):
-    """(groups, cells, markdown lines): mean nDCG@10 with its 95% interval per group of questions."""
+    """(groups, cells, markdown lines): mean and median nDCG@10, with the mean's 95% interval, per group."""
     names = list(results)
-    groups = ordered([e.get(field) for e in examples if e.get(field)], order)
-    lines = [f"| {title} (questions) | " + " | ".join(names) + " | best |", "|---" * (len(names) + 2) + "|"]
+    groups = ordered([group_of(e, field) for e in examples if group_of(e, field)], order)
+    lines = [f"| {title} (questions) | " + " | ".join(names) + " | best (mean) |", "|---" * (len(names) + 2) + "|"]
     cells = {}
     for g in groups:
-        idx = [i for i, e in enumerate(examples) if e.get(field) == g]
+        idx = [i for i, e in enumerate(examples) if group_of(e, field) == g]
         row = []
         for n in names:
-            m, lo, hi = bootstrap([results[n][i]["nDCG@10"] for i in idx])
+            vals = [results[n][i]["nDCG@10"] for i in idx]
+            m, lo, hi = bootstrap(vals)
             cells[(g, n)] = (m, lo, hi)
-            row.append(f"{m:.3f} ({lo:.2f}-{hi:.2f})")
+            row.append(f"{m:.3f} / {median(vals):.3f} ({lo:.2f}-{hi:.2f})")
         top = max(cells[(g, n)][0] for n in names)
         leaders = [n for n in names if cells[(g, n)][0] >= top - 1e-9]
         lines.append(f"| {g} ({len(idx)}) | " + " | ".join(row) + f" | {leaders[0] if len(leaders) == 1 else 'tie'} |")
     return groups, cells, lines
 
 
+def metric_tables(results, examples, cats):
+    """Per system: every metric by category (and overall), mean / median."""
+    out = []
+    for n in results:
+        out += [f"**{n}**\n", "| Category (questions) | " + " | ".join(f"{k} mean / median" for k in METRICS) + " |",
+                "|---" * (len(METRICS) + 1) + "|"]
+        for c in cats + ["all"]:
+            idx = [i for i, e in enumerate(examples) if c == "all" or e.get("category") == c]
+            vals = {k: [results[n][i][k] for i in idx] for k in METRICS}
+            label = f"**all ({len(idx)})**" if c == "all" else f"{c} ({len(idx)})"
+            out.append(f"| {label} | " + " | ".join(f"{sum(v) / len(v):.3f} / {median(v):.3f}" for v in vals.values()) + " |")
+        out.append("")
+    return out
+
+
+def grid(results, examples, system):
+    """Category x wording: mean nDCG@10 of one system (each cell is a few questions: indicative only)."""
+    if system not in results:
+        return []
+    cats = ordered([e.get("category") for e in examples if e.get("category")], CATEGORIES)
+    words = ordered([e.get("wording") for e in examples if e.get("wording")], WORDINGS)
+    lines = [f"| Category \\ wording ({system}) | " + " | ".join(words) + " |", "|---" * (len(words) + 1) + "|"]
+    for c in cats:
+        row = []
+        for w in words:
+            v = [results[system][i]["nDCG@10"] for i, e in enumerate(examples) if e.get("category") == c and e.get("wording") == w]
+            row.append(f"{sum(v) / len(v):.2f} ({len(v)})" if v else "-")
+        lines.append(f"| {c} | " + " | ".join(row) + " |")
+    return lines
+
+
+def per_question(results, examples):
+    """One row per question: IDs, category, wording and nDCG@10 per system (no query text, no record text)."""
+    names = list(results)
+    lines = ["| Query | Topic | Category | Wording | " + " | ".join(names) + " |", "|---" * (len(names) + 4) + "|"]
+    for i, e in enumerate(examples):
+        lines.append(f"| {e['id']} | {group_of(e, 'topic') or '-'} | {e.get('category', '-')} | {e.get('wording', '-')} | "
+                     + " | ".join(f"{results[n][i]['nDCG@10']:.3f}" for n in names) + " |")
+    return lines
+
+
 def tables(results, examples):
-    """Category table (with the overall row), recall / MRR by category, and the wording and topic-area tables."""
+    """Every breakdown: category (with the overall row), wording, topic area, topic (subcategory), all metrics by
+    category, the category x wording grid, and one row per question."""
     names = list(results)
     cats, cells, main = group_table(results, examples, "category", CATEGORIES, "Category")
     overall = [bootstrap([r["nDCG@10"] for r in results[n]]) for n in names]
-    main.append(f"| **all ({len(examples)})** | " + " | ".join(f"**{m:.3f}** ({lo:.2f}-{hi:.2f})" for m, lo, hi in overall)
+    meds = [median([r["nDCG@10"] for r in results[n]]) for n in names]
+    main.append(f"| **all ({len(examples)})** | " + " | ".join(f"**{m:.3f}** / {md:.3f} ({lo:.2f}-{hi:.2f})"
+                                                              for (m, lo, hi), md in zip(overall, meds))
                 + f" | {names[max(range(len(names)), key=lambda k: overall[k][0])]} |")
-    recall = ["| Category | " + " | ".join(f"{n} R@10 / MRR" for n in names) + " |", "|---" * (len(names) + 1) + "|"]
-    for c in cats:
-        idx = [i for i, e in enumerate(examples) if e.get("category") == c]
-        recall.append(f"| {c} | " + " | ".join(
-            "{:.3f} / {:.3f}".format(*(sum(results[n][i][k] for i in idx) / len(idx) for k in ("Recall@10", "MRR")))
-            for n in names) + " |")
-    wording = group_table(results, examples, "wording", WORDINGS, "Wording")[2]
-    areas = group_table(results, examples, "topic_area", TOPIC_AREAS, "Topic area")[2]
-    return cats, cells, main, recall, wording, areas
+    return {"cats": cats, "cells": cells, "category": main,
+            "wording": group_table(results, examples, "wording", WORDINGS, "Wording")[2],
+            "area": group_table(results, examples, "topic_area", TOPIC_AREAS, "Topic area")[2],
+            "topic": group_table(results, examples, "topic", [], "Topic")[2],
+            "metrics": metric_tables(results, examples, cats),
+            "grid": grid(results, examples, "observer_ltr" if "observer_ltr" in results else names[0]),
+            "questions": per_question(results, examples)}
 
 
 def chart(path, fams, names, cells):
@@ -212,7 +270,8 @@ def main():
         results.update(agents)
     if not results:
         sys.exit("no system could be scored: " + "; ".join(f"{k}: {v}" for k, v in skipped.items()))
-    cats, cells, main_t, recall_t, wording_t, area_t = tables(results, examples)
+    t = tables(results, examples)
+    cats, cells = t["cats"], t["cells"]
     stamp = f"{datetime.now():%Y-%m-%d_%H%M%S}"
     out = ROOT / "results" / f"{stamp}_query_types.md"
     png = out.with_suffix(".png")
@@ -224,20 +283,24 @@ def main():
     lines = [f"# Performance by query category, {datetime.now():%Y-%m-%d %H:%M}\n",
              f"{len(examples)} questions: {key_name}, {a.split if a.key == 'main' else 'all'}; "
              f"{len(visits)} visits; data {fingerprint()}.\n",
-             "Each cell: mean nDCG@10 and its 95% bootstrap interval over the questions in that group. Overlapping "
-             "intervals mean no clear difference; small groups are indicative only.\n",
-             *caveat, "## nDCG@10 by category\n", *main_t, "",
+             "Each cell: **mean / median** nDCG@10 over the questions in that group, then the 95% bootstrap interval of the "
+             "mean. Overlapping intervals mean no clear difference; small groups (a topic has 5 or fewer) are indicative "
+             "only.\n",
+             *caveat, "## nDCG@10 by category\n", *t["category"], "",
              (f"![nDCG@10 by category]({png.name})\n" if drew else ""),
-             "## nDCG@10 by wording (the same needs, phrased five ways)\n", *wording_t, "",
-             "## nDCG@10 by topic area\n", *area_t, "",
-             "## Recall@10 and MRR by category\n", *recall_t, ""]
+             "## nDCG@10 by wording (the same needs, phrased five ways)\n", *t["wording"], "",
+             "## nDCG@10 by topic area\n", *t["area"], "",
+             "## nDCG@10 by topic (subcategory: one need, all its wordings)\n", *t["topic"], "",
+             "## Category x wording (mean nDCG@10, questions in brackets)\n", *t["grid"], "",
+             "## Every metric by category (mean / median)\n", *t["metrics"],
+             "## Every question (nDCG@10)\n", *t["questions"], ""]
     if skipped:
         lines += ["## Not scored\n"] + [f"- {k}: {v}" for k, v in skipped.items()] + [""]
     if notes:
         lines += ["## Agent notes\n"] + [f"- {k}: {v}" for k, v in notes.items()] + [""]
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print("\n".join(main_t))
-    print("\n".join(wording_t))
+    print("\n".join(t["category"]))
+    print("\n".join(t["wording"]))
     print(f"\nwrote {out}" + (f" and {png.name}" if drew else " (pip install matplotlib for the chart)"))
 
 
