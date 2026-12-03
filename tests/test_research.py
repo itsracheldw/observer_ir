@@ -410,16 +410,66 @@ def test_tracing_is_off_by_default_and_hides_content(monkeypatch):
     tracing.reset()
 
 
-def test_every_query_category_has_a_family():
+def test_category_query_file_is_balanced_and_split_by_topic():
     sys.path.insert(0, str(ROOT / "eval"))
-    import json
     import query_type_eval as q
-    for path in ("golden_llm.jsonl", "silver_standard.jsonl"):
-        cats = {json.loads(line)["category"] for line in (ROOT / "data" / path).read_text(encoding="utf-8").splitlines() if line.strip()}
-        assert {c for c in cats if q.family(c) == "other"} == set(), path
+    from collections import Counter
+    from import_category_labels import load_queries
+    rows = list(load_queries().values())
+    assert len(rows) == 200 and len({r["query_id"] for r in rows}) == 200
+    assert Counter(r["category"] for r in rows) == {c: 25 for c in q.CATEGORIES}
+    assert Counter(r["wording"] for r in rows) == {w: 40 for w in q.WORDINGS}
+    assert set(r["topic_area"] for r in rows) == set(q.TOPIC_AREAS)
+    splits = {}
+    for r in rows:
+        splits.setdefault(r["topic_id"], set()).add(r["split"])
+    assert all(len(s) == 1 for s in splits.values()), "every wording of a topic shares a split"
+    assert Counter(r["split"] for r in rows) == {"dev": 120, "test": 80}
     m, lo, hi = q.bootstrap([0.0, 1.0, 1.0, 0.0])
     assert m == 0.5 and 0.0 <= lo <= m <= hi <= 1.0
     assert q.bootstrap([0.4] * 5) == (0.4, 0.4, 0.4)
+    assert q.ordered(["Negation", "zzz", "Plain condition or finding"], q.CATEGORIES) == [
+        "Plain condition or finding", "Negation", "zzz"]
+
+
+def test_category_labels_import_from_a_sheet(tmp_path):
+    sys.path.insert(0, str(ROOT / "eval"))
+    import import_category_labels as imp
+    sheet = tmp_path / "labels.csv"
+    sheet.write_text("query_id,query,visit_3,V7,12,notes\n"
+                     "q001,ignored,1,0,unsure,x\n"
+                     "Q002,ignored,0,0,0,\n"
+                     "Q999,ignored,1,,,\n"
+                     "Q003,ignored,1.0,?,0,\n", encoding="utf-8")
+    labels = imp.read_labels(sheet)
+    assert labels["Q001"] == ({"V3": 1, "V7": 0}, 1)
+    assert labels["Q003"] == ({"V3": 1, "V12": 0}, 1)
+    queries = imp.load_queries()
+    records, report = imp.build(queries, labels)
+    assert [e["id"] for e in records] == ["Q001", "Q003"]
+    assert report["no_relevant"] == ["Q002"] and report["unknown_ids"] == ["Q999"]
+    assert len(report["no_labels"]) == 197
+    e = records[0]
+    assert e["input"] == queries["Q001"]["query"] and e["split"] == queries["Q001"]["split"]
+    assert e["category"] == queries["Q001"]["category"] and e["topic_id"] == queries["Q001"]["topic_id"]
+    assert e["restrict_to_export"] and e["unsure"] == 1
+    assert imp.visit_id("visit_12") == imp.visit_id("v12") == imp.visit_id(12) == "V12" and imp.visit_id("notes") is None
+
+
+def test_ranker_folds_keep_every_wording_of_a_topic_together():
+    sys.path.insert(0, str(ROOT / "eval"))
+    pytest.importorskip("sklearn")
+    import train_ranker as tr
+    from import_category_labels import load_queries
+    dev = [{"id": r["query_id"], "topic_id": r["topic_id"]} for r in load_queries().values() if r["split"] == "dev"]
+    folds = tr.topic_folds(dev)
+    assert len(folds) == 5 and sorted(q for f in folds for q in f) == sorted(e["id"] for e in dev)
+    topic = {e["id"]: e["topic_id"] for e in dev}
+    seen = {}
+    for i, f in enumerate(folds):
+        for q in f:
+            assert seen.setdefault(topic[q], i) == i
+    assert tr.topic_folds(dev) == folds  # fixed seed
 
 
 def test_research_turn_tokens_count_toward_the_spending_cap():

@@ -11,14 +11,14 @@ Steps (in order)
     labels      the answer key still matches (structured_labels --check)
     redteam     95 safety probes against the default system (learned re-ranker)
     retrieval   harness, dev and test: hand-set weights vs learned re-ranker
-    silver      Rachel's reviewed silver standard (held out, nothing tuned on it) + agreement with the rule labels
-    query_types nDCG@10 by query type (7 families, 95% intervals) on held-out questions: retrieval systems and the
-                agent without / with the model; then the silver standard by type
+    silver      earlier reviewed silver standard (reference only, from before the category query set)
+    query_types nDCG@10 by query category (8 categories, plus wording and topic area; 95% intervals) on the held-out
+                test questions of the category set: retrieval systems and the agent without / with the model
     bias        miss rate and false positives by sex and age
     cutoff      how many results to show (dynamic_k) with the learned re-ranker
     embeddings  Qwen3-Embedding vs MiniLM (harness, dev and test); needs requirements-dense.txt
     embed_sweep optional, slow: chunk sizes and candidate counts for Qwen3-Embedding; not run unless named
-    ranker      retrain the re-ranker on train; dev picks C and whether to add Qwen3-Embedding features; test once
+    ranker      refit the re-ranker: topic-grouped 5-fold CV on dev picks C and the Qwen3 features; test once
                 (rewrites models/ltr.json: commit it only when the docs are updated to match)
     faithfulness  a local LLM judge checks each cited claim against its visit
     cross_encoder MedCPT / Qwen3-Reranker re-scoring the re-ranker's top 20; weight chosen on dev, test once
@@ -56,11 +56,10 @@ def steps(model, small):
         ("retrieval", "retrieval: hand-set weights vs learned re-ranker",
          [["eval/harness.py", "--systems", "bm25", "observer_sparse", "observer_mean", "observer_ltr"],
           ["eval/harness.py", "--split", "test", "--systems", "bm25", "observer_sparse", "observer_mean", "observer_ltr"]]),
-        ("silver", "Rachel's silver standard (confirmed, then with partial)",
+        ("silver", "earlier silver standard (reference only)",
          [["eval/silver_eval.py", "--systems", "bm25", "observer_sparse", "observer_mean", "observer_ltr"]]),
-        ("query_types", "performance by query type: retrieval systems, then the agent without and with the model",
-         [["eval/query_type_eval.py", "--systems", "bm25", "observer_sparse", "observer_ltr", "--llm", "none", model],
-          ["eval/query_type_eval.py", "--key", "silver", "--systems", "bm25", "observer_sparse", "observer_ltr"]]),
+        ("query_types", "performance by query category: retrieval systems, then the agent without and with the model",
+         [["eval/query_type_eval.py", "--systems", "bm25", "observer_sparse", "observer_ltr", "--llm", "none", model]]),
         ("bias", "bias by sex and age", [["eval/targeted_tests.py"]]),
         ("cutoff", "result count (dynamic_k)", [["eval/dynamic_k.py"]]),
         ("embeddings", "Qwen3-Embedding vs MiniLM",
@@ -70,7 +69,7 @@ def steps(model, small):
         ("embed_sweep", "chunk sizes for Qwen3-Embedding (optional, slow)", [["eval/chunk_sweep.py", "--dense", "qwen3"]]),
         ("cross_encoder", "cross-encoder (MedCPT, Qwen3-Reranker) on top of the re-ranker: model and weight on dev, test once",
          [["eval/cross_encoder_eval.py"]]),
-        ("ranker", "re-ranker: train on train, choose C and the Qwen3 features on dev, score test",
+        ("ranker", "re-ranker: topic-grouped CV on dev chooses C and the Qwen3 features, final fit on dev, score test",
          [["eval/train_ranker.py", "--dense", "qwen3", "--test"]]),
         ("agent", "full agent evaluation", [["eval/agent_eval.py", "--llm", "none", model, small]]),
         ("context", "snippets vs full visits", [["eval/context_eval.py", "--llm", model]]),

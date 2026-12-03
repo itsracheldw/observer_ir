@@ -1,0 +1,201 @@
+query_id,topic_id,category,topic_area,subtopic,wording,query,split
+Q001,PLN01,Plain condition or finding,Symptoms and findings,chest pain,clinical,Visits where the patient reported chest pain,test
+Q002,PLN01,Plain condition or finding,Symptoms and findings,chest pain,lay,my chest has been hurting,test
+Q003,PLN01,Plain condition or finding,Symptoms and findings,chest pain,long_sentence,"Which patients told the doctor about chest pain or pressure, even if it turned out to be nothing serious?",test
+Q004,PLN01,Plain condition or finding,Symptoms and findings,chest pain,shorthand,c/o CP,test
+Q005,PLN01,Plain condition or finding,Symptoms and findings,chest pain,misspelling,Visits where the patient reported chest pian,test
+Q006,NEG01,Negation,Symptoms and findings,chest pain denial,clinical,Patients who denied chest pain,dev
+Q007,NEG01,Negation,Symptoms and findings,chest pain denial,lay,said no chest pain,dev
+Q008,NEG01,Negation,Symptoms and findings,chest pain denial,long_sentence,Visits where the doctor asked about chest pain and the patient said no,dev
+Q009,NEG01,Negation,Symptoms and findings,chest pain denial,shorthand,denies CP,dev
+Q010,NEG01,Negation,Symptoms and findings,chest pain denial,misspelling,Patients who denyed chest pian,dev
+Q011,ABB01,Abbreviations and shorthand,Symptoms and findings,headaches,clinical,Patients reporting headaches or migraines,dev
+Q012,ABB01,Abbreviations and shorthand,Symptoms and findings,headaches,lay,I've been getting bad headaches,dev
+Q013,ABB01,Abbreviations and shorthand,Symptoms and findings,headaches,long_sentence,Which patients told the doctor they've been having headaches or migraines?,dev
+Q014,ABB01,Abbreviations and shorthand,Symptoms and findings,headaches,shorthand,pt c/o HA/migraines,dev
+Q015,ABB01,Abbreviations and shorthand,Symptoms and findings,headaches,misspelling,Patients reporting headaces or migranes,dev
+Q016,TMP01,Temporal status,Symptoms and findings,symptom resolution,clinical,Symptoms that resolved since the last visit,dev
+Q017,TMP01,Temporal status,Symptoms and findings,symptom resolution,lay,the problem from last time is gone now,dev
+Q018,TMP01,Temporal status,Symptoms and findings,symptom resolution,long_sentence,Find visits where the patient says the issue they came in for last time has completely cleared up,dev
+Q019,TMP01,Temporal status,Symptoms and findings,symptom resolution,shorthand,sx resolved since last OV,dev
+Q020,TMP01,Temporal status,Symptoms and findings,symptom resolution,misspelling,Symptoms that resovled since the last visit,dev
+Q021,RAR01,Rare or specific terminology,Symptoms and findings,sleep apnea,clinical,Visits discussing obstructive sleep apnea or CPAP use,dev
+Q022,RAR01,Rare or specific terminology,Symptoms and findings,sleep apnea,lay,the breathing machine I'm supposed to wear at night,dev
+Q023,RAR01,Rare or specific terminology,Symptoms and findings,sleep apnea,long_sentence,"Find visits where the patient talked about sleep apnea, a sleep study, or using their CPAP",dev
+Q024,RAR01,Rare or specific terminology,Symptoms and findings,sleep apnea,shorthand,"OSA, uses CPAP",dev
+Q025,RAR01,Rare or specific terminology,Symptoms and findings,sleep apnea,misspelling,Visits discussing obstructive sleep apnia or CPAP use,dev
+Q026,MED01,Medication or procedure,Symptoms and findings,treatment response,clinical,Patients who said a treatment improved their symptoms,test
+Q027,MED01,Medication or procedure,Symptoms and findings,treatment response,lay,my knee feels way better since the shot,test
+Q028,MED01,Medication or procedure,Symptoms and findings,treatment response,long_sentence,"Which patients said a medication, shot, or physical therapy actually made their symptoms better?",test
+Q029,MED01,Medication or procedure,Symptoms and findings,treatment response,shorthand,sx improved s/p PT,test
+Q030,MED01,Medication or procedure,Symptoms and findings,treatment response,misspelling,Patients who said a treatment improved their symptons,test
+Q031,LNL01,Long or ambiguous natural language,Symptoms and findings,falls,clinical,Patients 65 and older describing falls or unsteadiness,test
+Q032,LNL01,Long or ambiguous natural language,Symptoms and findings,falls,lay,I almost fell in the bathroom,test
+Q033,LNL01,Long or ambiguous natural language,Symptoms and findings,falls,long_sentence,"Find visits where an older patient talked about feeling wobbly, nearly falling, or actually falling at home",test
+Q034,LNL01,Long or ambiguous natural language,Symptoms and findings,falls,shorthand,geri pt w/ near-falls,test
+Q035,LNL01,Long or ambiguous natural language,Symptoms and findings,falls,misspelling,Patients 65 and older describing falls or unsteadyness,test
+Q036,INF01,Inferential (reasoning within a record),Symptoms and findings,situational blood pressure,clinical,High blood pressure attributed to a situational factor the patient mentioned,dev
+Q037,INF01,Inferential (reasoning within a record),Symptoms and findings,situational blood pressure,lay,blood pressure's up today because my back is killing me,dev
+Q038,INF01,Inferential (reasoning within a record),Symptoms and findings,situational blood pressure,long_sentence,"Patients whose high blood pressure at the visit is probably explained by something they mentioned, like pain, stress, or a decongestant",dev
+Q039,INF01,Inferential (reasoning within a record),Symptoms and findings,situational blood pressure,shorthand,elevated BP likely 2/2 pain/stress,dev
+Q040,INF01,Inferential (reasoning within a record),Symptoms and findings,situational blood pressure,misspelling,High blood presure attributed to a situational factor the patient mentioned,dev
+Q041,PLN02,Plain condition or finding,Medications and treatment,medication side effects,clinical,Patients reporting side effects from a recently started medication,dev
+Q042,PLN02,Plain condition or finding,Medications and treatment,medication side effects,lay,the new pill is making me feel sick,dev
+Q043,PLN02,Plain condition or finding,Medications and treatment,medication side effects,long_sentence,Find visits where the patient said a medication they recently started is causing side effects,dev
+Q044,PLN02,Plain condition or finding,Medications and treatment,medication side effects,shorthand,pt reports ADR to new med,dev
+Q045,PLN02,Plain condition or finding,Medications and treatment,medication side effects,misspelling,Patients reporting side affects from a recently started medicaton,dev
+Q046,NEG02,Negation,Medications and treatment,medication tolerance,clinical,Patients who denied side effects from their medication,test
+Q047,NEG02,Negation,Medications and treatment,medication tolerance,lay,said the new medicine isn't causing any problems,test
+Q048,NEG02,Negation,Medications and treatment,medication tolerance,long_sentence,Visits where the doctor asked if the new medication was causing problems and the patient said no,test
+Q049,NEG02,Negation,Medications and treatment,medication tolerance,shorthand,tolerating meds w/o SE,test
+Q050,NEG02,Negation,Medications and treatment,medication tolerance,misspelling,Patients who denied side affects from their medication,test
+Q051,ABB02,Abbreviations and shorthand,Medications and treatment,statins,clinical,Patients who stopped a statin because of muscle aches,dev
+Q052,ABB02,Abbreviations and shorthand,Medications and treatment,statins,lay,quit the cholesterol pill because my muscles hurt,dev
+Q053,ABB02,Abbreviations and shorthand,Medications and treatment,statins,long_sentence,Which patients stopped taking their statin because it was making their muscles ache?,dev
+Q054,ABB02,Abbreviations and shorthand,Medications and treatment,statins,shorthand,pt d/c'd statin d/t myalgias,dev
+Q055,ABB02,Abbreviations and shorthand,Medications and treatment,statins,misspelling,Patients who stopped a staten because of muscle aches,dev
+Q056,TMP02,Temporal status,Medications and treatment,stopping medication,clinical,Patients who stopped taking a prescribed medication on their own months ago,test
+Q057,TMP02,Temporal status,Medications and treatment,stopping medication,lay,I haven't taken that pill in a few months,test
+Q058,TMP02,Temporal status,Medications and treatment,stopping medication,long_sentence,Find patients who quietly stopped one of their medications a while ago without telling the doctor until this visit,test
+Q059,TMP02,Temporal status,Medications and treatment,stopping medication,shorthand,pt self-d/c'd med several mo ago,test
+Q060,TMP02,Temporal status,Medications and treatment,stopping medication,misspelling,Patients who stoped taking a perscribed medication on their own months ago,test
+Q061,RAR02,Rare or specific terminology,Medications and treatment,herbal supplements,clinical,Patients taking herbal supplements,test
+Q062,RAR02,Rare or specific terminology,Medications and treatment,herbal supplements,lay,taking natural stuff from the health food store,test
+Q063,RAR02,Rare or specific terminology,Medications and treatment,herbal supplements,long_sentence,"Find visits where the patient mentioned taking herbal supplements like turmeric, ashwagandha, or St. John's wort",test
+Q064,RAR02,Rare or specific terminology,Medications and treatment,herbal supplements,shorthand,pt taking herbal suppl,test
+Q065,RAR02,Rare or specific terminology,Medications and treatment,herbal supplements,misspelling,Patients taking herbel suppliments,test
+Q066,MED02,Medication or procedure,Medications and treatment,medication adherence,clinical,Patients taking a medication differently than prescribed,dev
+Q067,MED02,Medication or procedure,Medications and treatment,medication adherence,lay,I only take my water pill on days I'm home,dev
+Q068,MED02,Medication or procedure,Medications and treatment,medication adherence,long_sentence,"Which patients told the doctor they don't take a medication the way it was prescribed, like skipping doses or splitting pills?",dev
+Q069,MED02,Medication or procedure,Medications and treatment,medication adherence,shorthand,pt not taking meds as rx'd,dev
+Q070,MED02,Medication or procedure,Medications and treatment,medication adherence,misspelling,Patients taking a medicaton differently than perscribed,dev
+Q071,LNL02,Long or ambiguous natural language,Medications and treatment,medication changes,clinical,Medication confusion after a recent regimen change,test
+Q072,LNL02,Long or ambiguous natural language,Medications and treatment,medication changes,lay,not sure which pills I'm still supposed to take,test
+Q073,LNL02,Long or ambiguous natural language,Medications and treatment,medication changes,long_sentence,"Find visits where the patient seemed confused about which of their pills to keep taking after a medication change, and whether the doctor cleared it up",test
+Q074,LNL02,Long or ambiguous natural language,Medications and treatment,medication changes,shorthand,pt confused re: med regimen after recent change,test
+Q075,LNL02,Long or ambiguous natural language,Medications and treatment,medication changes,misspelling,Medication confusoin after a recent regimen change,test
+Q076,INF02,Inferential (reasoning within a record),Medications and treatment,uncontrolled blood pressure,clinical,High blood pressure likely explained by not taking blood pressure medication,test
+Q077,INF02,Inferential (reasoning within a record),Medications and treatment,uncontrolled blood pressure,lay,blood pressure's high but I ran out of my pills a few weeks ago,test
+Q078,INF02,Inferential (reasoning within a record),Medications and treatment,uncontrolled blood pressure,long_sentence,"Patients whose blood pressure is high probably because they haven't been taking their medicine, based on what they told the doctor",test
+Q079,INF02,Inferential (reasoning within a record),Medications and treatment,uncontrolled blood pressure,shorthand,"HTN uncontrolled, pt out of BP meds x wks",test
+Q080,INF02,Inferential (reasoning within a record),Medications and treatment,uncontrolled blood pressure,misspelling,High blood pressure likely explained by not taking blood presure medicaton,test
+Q081,PLN03,Plain condition or finding,Preventive care and screening,past cancer screening,clinical,Patients who reported having had a cancer screening test,dev
+Q082,PLN03,Plain condition or finding,Preventive care and screening,past cancer screening,lay,had my mammogram and colon test done before,dev
+Q083,PLN03,Plain condition or finding,Preventive care and screening,past cancer screening,long_sentence,"Which patients told the doctor they've already had cancer screening like a colonoscopy, mammogram, or Pap smear, even somewhere else?",dev
+Q084,PLN03,Plain condition or finding,Preventive care and screening,past cancer screening,shorthand,pt reports prior screening (c-scope/mammo/Pap),dev
+Q085,PLN03,Plain condition or finding,Preventive care and screening,past cancer screening,misspelling,Patients who reported having had a cancer screaning test,dev
+Q086,NEG03,Negation,Preventive care and screening,no prior screening,clinical,Patients who said they have never had a cancer screening test,dev
+Q087,NEG03,Negation,Preventive care and screening,no prior screening,lay,never had a mammogram or a colon test,dev
+Q088,NEG03,Negation,Preventive care and screening,no prior screening,long_sentence,"Find visits where the doctor asked about screening tests and the patient said they've never had one, like a colonoscopy, mammogram, or Pap smear",dev
+Q089,NEG03,Negation,Preventive care and screening,no prior screening,shorthand,no prior screening (c-scope/mammo/Pap),dev
+Q090,NEG03,Negation,Preventive care and screening,no prior screening,misspelling,Patients who said they have never had a cancer screaning test,dev
+Q091,ABB03,Abbreviations and shorthand,Preventive care and screening,colon cancer screening,clinical,Patients choosing a stool-based test instead of colonoscopy for colon cancer screening,test
+Q092,ABB03,Abbreviations and shorthand,Preventive care and screening,colon cancer screening,lay,rather do the at-home poop test than a colonoscopy,test
+Q093,ABB03,Abbreviations and shorthand,Preventive care and screening,colon cancer screening,long_sentence,Which patients decided to do the at-home stool test instead of getting a colonoscopy?,test
+Q094,ABB03,Abbreviations and shorthand,Preventive care and screening,colon cancer screening,shorthand,CRC screen: pt prefers FIT over c-scope,test
+Q095,ABB03,Abbreviations and shorthand,Preventive care and screening,colon cancer screening,misspelling,Patients choosing a stool-based test instead of colonsocopy for colon cancer screaning,test
+Q096,TMP03,Temporal status,Preventive care and screening,tetanus vaccine,clinical,Patients whose last tetanus shot was more than 10 years ago,dev
+Q097,TMP03,Temporal status,Preventive care and screening,tetanus vaccine,lay,"my last tetanus shot was way back, over ten years ago",dev
+Q098,TMP03,Temporal status,Preventive care and screening,tetanus vaccine,long_sentence,Find visits where the patient said it's been more than ten years since their last tetanus shot,dev
+Q099,TMP03,Temporal status,Preventive care and screening,tetanus vaccine,shorthand,last Td >10 yrs ago,dev
+Q100,TMP03,Temporal status,Preventive care and screening,tetanus vaccine,misspelling,Patients whose last tetnus shot was more than 10 years ago,dev
+Q101,RAR03,Rare or specific terminology,Preventive care and screening,lung cancer screening,clinical,Visits discussing low-dose CT lung cancer screening,dev
+Q102,RAR03,Rare or specific terminology,Preventive care and screening,lung cancer screening,lay,the yearly lung scan for smokers,dev
+Q103,RAR03,Rare or specific terminology,Preventive care and screening,lung cancer screening,long_sentence,Which patients talked with the doctor about getting the special CT scan that checks smokers' lungs for cancer?,dev
+Q104,RAR03,Rare or specific terminology,Preventive care and screening,lung cancer screening,shorthand,LDCT for lung ca screening,dev
+Q105,RAR03,Rare or specific terminology,Preventive care and screening,lung cancer screening,misspelling,Visits discussing low-dose CT lung cancer screning,dev
+Q106,MED03,Medication or procedure,Preventive care and screening,colonoscopy prep,clinical,Visits where colonoscopy bowel prep was explained,dev
+Q107,MED03,Medication or procedure,Preventive care and screening,colonoscopy prep,lay,told me what to drink the day before the colonoscopy,dev
+Q108,MED03,Medication or procedure,Preventive care and screening,colonoscopy prep,long_sentence,Find visits where the doctor walked the patient through how to get ready for a colonoscopy,dev
+Q109,MED03,Medication or procedure,Preventive care and screening,colonoscopy prep,shorthand,c-scope prep instructions given,dev
+Q110,MED03,Medication or procedure,Preventive care and screening,colonoscopy prep,misspelling,Visits where colonoscopy bowl prep was explained,dev
+Q111,LNL03,Long or ambiguous natural language,Preventive care and screening,vaccines,clinical,Patients who expressed vaccine hesitancy that was discussed,dev
+Q112,LNL03,Long or ambiguous natural language,Preventive care and screening,vaccines,lay,"not sure about getting that shot, I've heard bad things",dev
+Q113,LNL03,Long or ambiguous natural language,Preventive care and screening,vaccines,long_sentence,Find visits where the patient seemed nervous or unsure about getting a vaccine and talked through what was worrying them,dev
+Q114,LNL03,Long or ambiguous natural language,Preventive care and screening,vaccines,shorthand,"pt vax-hesitant, counseled",dev
+Q115,LNL03,Long or ambiguous natural language,Preventive care and screening,vaccines,misspelling,Patients who expressed vacine hesitancy that was discussed,dev
+Q116,INF03,Inferential (reasoning within a record),Preventive care and screening,screening eligibility,clinical,"Patients eligible for a cancer screening they haven't had, based on what they said",test
+Q117,INF03,Inferential (reasoning within a record),Preventive care and screening,screening eligibility,lay,longtime smoker who's never had any cancer screening,test
+Q118,INF03,Inferential (reasoning within a record),Preventive care and screening,screening eligibility,long_sentence,"Which patients mentioned things like a long smoking history or a parent's cancer that should have them screened, but they've never been checked?",test
+Q119,INF03,Inferential (reasoning within a record),Preventive care and screening,screening eligibility,shorthand,"screening-eligible per hx, not yet done",test
+Q120,INF03,Inferential (reasoning within a record),Preventive care and screening,screening eligibility,misspelling,"Patients eligible for a cancer screaning they haven't had, based on what they said",test
+Q121,PLN04,Plain condition or finding,Lifestyle and health behaviors,exercise routine,clinical,Patients who described their current exercise routine,test
+Q122,PLN04,Plain condition or finding,Lifestyle and health behaviors,exercise routine,lay,I walk 30 minutes every morning,test
+Q123,PLN04,Plain condition or finding,Lifestyle and health behaviors,exercise routine,long_sentence,"Visits where the patient talked about what they do for exercise, like walking, the gym, or sports",test
+Q124,PLN04,Plain condition or finding,Lifestyle and health behaviors,exercise routine,shorthand,pt reports reg exercise routine,test
+Q125,PLN04,Plain condition or finding,Lifestyle and health behaviors,exercise routine,misspelling,Patients who described their current excercise routine,test
+Q126,NEG04,Negation,Lifestyle and health behaviors,physical inactivity,clinical,Patients who said they do not exercise,dev
+Q127,NEG04,Negation,Lifestyle and health behaviors,physical inactivity,lay,I don't really do any exercise,dev
+Q128,NEG04,Negation,Lifestyle and health behaviors,physical inactivity,long_sentence,Find visits where the patient admitted they don't really get any exercise,dev
+Q129,NEG04,Negation,Lifestyle and health behaviors,physical inactivity,shorthand,"sedentary, no reg exercise",dev
+Q130,NEG04,Negation,Lifestyle and health behaviors,physical inactivity,misspelling,Patients who said they do not excercise,dev
+Q131,ABB04,Abbreviations and shorthand,Lifestyle and health behaviors,alcohol,clinical,Patients who reported drinking alcohol daily,dev
+Q132,ABB04,Abbreviations and shorthand,Lifestyle and health behaviors,alcohol,lay,has a couple of beers every night,dev
+Q133,ABB04,Abbreviations and shorthand,Lifestyle and health behaviors,alcohol,long_sentence,"Which patients said they drink alcohol every day, even if it's just a beer or two?",dev
+Q134,ABB04,Abbreviations and shorthand,Lifestyle and health behaviors,alcohol,shorthand,ETOH daily,dev
+Q135,ABB04,Abbreviations and shorthand,Lifestyle and health behaviors,alcohol,misspelling,Patients who reported drinking alchohol daily,dev
+Q136,TMP04,Temporal status,Lifestyle and health behaviors,smoking,clinical,Patients who quit smoking,test
+Q137,TMP04,Temporal status,Lifestyle and health behaviors,smoking,lay,I used to smoke but quit years ago,test
+Q138,TMP04,Temporal status,Lifestyle and health behaviors,smoking,long_sentence,Which patients told the doctor they used to smoke but have since quit?,test
+Q139,TMP04,Temporal status,Lifestyle and health behaviors,smoking,shorthand,"former smoker, quit",test
+Q140,TMP04,Temporal status,Lifestyle and health behaviors,smoking,misspelling,Patients who quit smokeing,test
+Q141,RAR04,Rare or specific terminology,Lifestyle and health behaviors,diet,clinical,Patients following a specific named diet,dev
+Q142,RAR04,Rare or specific terminology,Lifestyle and health behaviors,diet,lay,doing that diet where you only eat during certain hours,dev
+Q143,RAR04,Rare or specific terminology,Lifestyle and health behaviors,diet,long_sentence,"Find visits where the patient said they're following a specific diet like keto, intermittent fasting, or DASH",dev
+Q144,RAR04,Rare or specific terminology,Lifestyle and health behaviors,diet,shorthand,pt following named diet (keto/IF/DASH),dev
+Q145,RAR04,Rare or specific terminology,Lifestyle and health behaviors,diet,misspelling,Patients following a specific named deit,dev
+Q146,MED04,Medication or procedure,Lifestyle and health behaviors,sleep aids,clinical,Patients using over-the-counter sleep aids,test
+Q147,MED04,Medication or procedure,Lifestyle and health behaviors,sleep aids,lay,take melatonin or something from the drugstore to help me sleep,test
+Q148,MED04,Medication or procedure,Lifestyle and health behaviors,sleep aids,long_sentence,"Which patients said they take something over the counter, like melatonin or Benadryl, to help them sleep?",test
+Q149,MED04,Medication or procedure,Lifestyle and health behaviors,sleep aids,shorthand,OTC sleep aid use (melatonin/diphenhydramine),test
+Q150,MED04,Medication or procedure,Lifestyle and health behaviors,sleep aids,misspelling,Patients using over-the-counter sleep aides,test
+Q151,LNL04,Long or ambiguous natural language,Lifestyle and health behaviors,weight loss,clinical,Patients discussing their past weight-loss attempts,dev
+Q152,LNL04,Long or ambiguous natural language,Lifestyle and health behaviors,weight loss,lay,I've tried every diet and nothing works,dev
+Q153,LNL04,Long or ambiguous natural language,Lifestyle and health behaviors,weight loss,long_sentence,Find visits where the patient talked about trying to lose weight and what has or hasn't worked for them,dev
+Q154,LNL04,Long or ambiguous natural language,Lifestyle and health behaviors,weight loss,shorthand,pt reports multiple failed wt loss attempts,dev
+Q155,LNL04,Long or ambiguous natural language,Lifestyle and health behaviors,weight loss,misspelling,Patients discussing their past wieght-loss attempts,dev
+Q156,INF04,Inferential (reasoning within a record),Lifestyle and health behaviors,sleep,clinical,Sleep problems likely explained by a habit or circumstance the patient mentioned,dev
+Q157,INF04,Inferential (reasoning within a record),Lifestyle and health behaviors,sleep,lay,can't sleep since I started working nights,dev
+Q158,INF04,Inferential (reasoning within a record),Lifestyle and health behaviors,sleep,long_sentence,"Patients whose sleep trouble is probably tied to something they mentioned, like caffeine, night shifts, or drinking",dev
+Q159,INF04,Inferential (reasoning within a record),Lifestyle and health behaviors,sleep,shorthand,insomnia likely 2/2 caffeine/shift work,dev
+Q160,INF04,Inferential (reasoning within a record),Lifestyle and health behaviors,sleep,misspelling,Sleep problems likely explained by a habbit or circumstance the patient mentioned,dev
+Q161,PLN05,Plain condition or finding,Communication and visit experience,patient worry,clinical,Patients who expressed worry about a diagnosis or test result,dev
+Q162,PLN05,Plain condition or finding,Communication and visit experience,patient worry,lay,I've been so scared since I got that result,dev
+Q163,PLN05,Plain condition or finding,Communication and visit experience,patient worry,long_sentence,Visits where the patient seemed anxious or upset about what a test might mean,dev
+Q164,PLN05,Plain condition or finding,Communication and visit experience,patient worry,shorthand,pt anxious re: dx/test results,dev
+Q165,PLN05,Plain condition or finding,Communication and visit experience,patient worry,misspelling,Patients who expressed wory about a diagnosis or test result,dev
+Q166,NEG05,Negation,Communication and visit experience,declined recommendations,clinical,"Patients who declined a recommended treatment, test, or vaccine",test
+Q167,NEG05,Negation,Communication and visit experience,declined recommendations,lay,said no to the shot the doctor recommended,test
+Q168,NEG05,Negation,Communication and visit experience,declined recommendations,long_sentence,Visits where the patient turned down something the doctor recommended,test
+Q169,NEG05,Negation,Communication and visit experience,declined recommendations,shorthand,pt declined recs,test
+Q170,NEG05,Negation,Communication and visit experience,declined recommendations,misspelling,"Patients who declined a recomended treatment, test, or vaccine",test
+Q171,ABB05,Abbreviations and shorthand,Communication and visit experience,shared decision-making,clinical,Visits with shared decision-making about starting a new medication,test
+Q172,ABB05,Abbreviations and shorthand,Communication and visit experience,shared decision-making,lay,the doctor went over the options and let me pick,test
+Q173,ABB05,Abbreviations and shorthand,Communication and visit experience,shared decision-making,long_sentence,Find visits where the doctor went over medication options with the patient and they decided together whether to start one,test
+Q174,ABB05,Abbreviations and shorthand,Communication and visit experience,shared decision-making,shorthand,SDM re: new med,test
+Q175,ABB05,Abbreviations and shorthand,Communication and visit experience,shared decision-making,misspelling,Visits with shared decison-making about starting a new medication,test
+Q176,TMP05,Temporal status,Communication and visit experience,end-of-visit concerns,clinical,New concerns raised by the patient at the end of the visit,dev
+Q177,TMP05,Temporal status,Communication and visit experience,end-of-visit concerns,lay,brought up something else right before leaving,dev
+Q178,TMP05,Temporal status,Communication and visit experience,end-of-visit concerns,long_sentence,"Pull visits where something new came up right at the end, after the main visit was basically wrapped up",dev
+Q179,TMP05,Temporal status,Communication and visit experience,end-of-visit concerns,shorthand,pt raised new c/o at end of OV,dev
+Q180,TMP05,Temporal status,Communication and visit experience,end-of-visit concerns,misspelling,New concerns raised by the patient at the end of the vist,dev
+Q181,RAR05,Rare or specific terminology,Communication and visit experience,teach-back,clinical,Visits where the doctor used teach-back,test
+Q182,RAR05,Rare or specific terminology,Communication and visit experience,teach-back,lay,the doctor asked me to repeat back how I'd take the medicine,test
+Q183,RAR05,Rare or specific terminology,Communication and visit experience,teach-back,long_sentence,Find visits where the doctor checked understanding by having the patient explain the plan in their own words,test
+Q184,RAR05,Rare or specific terminology,Communication and visit experience,teach-back,shorthand,"teach-back done, pt verbalized understanding",test
+Q185,RAR05,Rare or specific terminology,Communication and visit experience,teach-back,misspelling,Visits where the docter used teach-bak,test
+Q186,MED05,Medication or procedure,Communication and visit experience,medication instructions,clinical,Visits where the doctor explained how to take a new medication,dev
+Q187,MED05,Medication or procedure,Communication and visit experience,medication instructions,lay,the doctor told me to take it with food in the morning,dev
+Q188,MED05,Medication or procedure,Communication and visit experience,medication instructions,long_sentence,Which visits had the doctor explain how and when to take a medication the patient was just prescribed?,dev
+Q189,MED05,Medication or procedure,Communication and visit experience,medication instructions,shorthand,"new rx, pt educated on dosing",dev
+Q190,MED05,Medication or procedure,Communication and visit experience,medication instructions,misspelling,Visits where the doctor explained how to take a new medicaton,dev
+Q191,LNL05,Long or ambiguous natural language,Communication and visit experience,disagreement,clinical,Patient disagreement with a recommendation resolved by compromise,dev
+Q192,LNL05,Long or ambiguous natural language,Communication and visit experience,disagreement,lay,I told the doctor I didn't want to and we found something else,dev
+Q193,LNL05,Long or ambiguous natural language,Communication and visit experience,disagreement,long_sentence,Find visits where the patient pushed back on what the doctor recommended and how they worked it out,dev
+Q194,LNL05,Long or ambiguous natural language,Communication and visit experience,disagreement,shorthand,"pt declined initial rec, agreed to alt plan",dev
+Q195,LNL05,Long or ambiguous natural language,Communication and visit experience,disagreement,misspelling,Patient disagreement with a recomendation resolved by compromise,dev
+Q196,INF05,Inferential (reasoning within a record),Communication and visit experience,documentation gaps,clinical,Patient concerns discussed in the visit but missing from the clinician's note,dev
+Q197,INF05,Inferential (reasoning within a record),Communication and visit experience,documentation gaps,lay,I mentioned my back but it's not in my visit summary,dev
+Q198,INF05,Inferential (reasoning within a record),Communication and visit experience,documentation gaps,long_sentence,Visits where the patient brought something up that never made it into the doctor's note,dev
+Q199,INF05,Inferential (reasoning within a record),Communication and visit experience,documentation gaps,shorthand,pt concern discussed but not in A/P,dev
+Q200,INF05,Inferential (reasoning within a record),Communication and visit experience,documentation gaps,misspelling,Patient concerns discussed in the visit but missing from the clinican's note,dev

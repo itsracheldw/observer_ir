@@ -15,19 +15,29 @@ import html
 import json
 import os
 import re
+import sys
 from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLES = ROOT / "data" / "Tables"
-# The answer key every evaluation script scores against by default: Rachel's LLM-assisted relevance labels (since
-# 30 Nov, the main source of truth; eval/import_llm_labels.py). OBSERVER_GOLDEN=<path> picks another file, e.g. the
-# code-based key: OBSERVER_GOLDEN=data/golden_set.jsonl. STRUCTURED is that code-based key, which the label scripts
-# (structured_labels, make_split, import_labels, import_silver_standard) read and write.
+# The answer key every evaluation script scores against by default: the category query set (data/category_queries.csv,
+# 200 queries = 8 categories x 5 topic areas x 5 wordings) with Rachel's relevance labels, imported by
+# eval/import_category_labels.py into data/golden_category.jsonl. Until that file exists, the earlier LLM-assisted key
+# (data/golden_llm.jsonl) is used, with a warning. The earlier keys stay as reference only: OBSERVER_GOLDEN=<path>
+# scores against one of them, e.g. OBSERVER_GOLDEN=data/golden_llm.jsonl or data/golden_set.jsonl (code-based).
+# STRUCTURED is the code-based key, which the older label scripts (structured_labels, make_split, import_labels,
+# import_silver_standard) read and write.
 STRUCTURED = ROOT / "data" / "golden_set.jsonl"
-GOLDEN = Path(os.getenv("OBSERVER_GOLDEN") or ROOT / "data" / "golden_llm.jsonl")
+CATEGORY_QUERIES = ROOT / "data" / "category_queries.csv"
+CATEGORY_KEY = ROOT / "data" / "golden_category.jsonl"
+REFERENCE_KEY = ROOT / "data" / "golden_llm.jsonl"
+GOLDEN = Path(os.getenv("OBSERVER_GOLDEN") or (CATEGORY_KEY if CATEGORY_KEY.exists() else REFERENCE_KEY))
 if not GOLDEN.is_absolute():
     GOLDEN = ROOT / GOLDEN
+if GOLDEN == REFERENCE_KEY and not os.getenv("OBSERVER_GOLDEN"):
+    print("note: no category answer key yet (data/golden_category.jsonl); scoring against the earlier reference key. "
+          "Import Rachel's labels with: python eval/import_category_labels.py <sheet> --write", file=sys.stderr)
 NOTE_ORDER = {"Progress Notes": 0, "Result Encounter Note": 1, "Patient Instructions": 2, "Addendum Note": 3}
 TRANSCRIPT_DIR = "transcripts"
 

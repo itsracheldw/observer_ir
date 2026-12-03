@@ -1,16 +1,18 @@
-"""Train the learned re-ranker on train, choose its settings on dev, score test once.
+"""Fit the learned re-ranker, choose its settings without touching test, score test once.
 
-    python eval/train_ranker.py                    # train on train, choose C on dev, save models/ltr.json
-    python eval/train_ranker.py --dense qwen3      # also try Qwen3-Embedding features; keep them only if dev improves
+    python eval/train_ranker.py                    # fit, choose C, save models/ltr.json
+    python eval/train_ranker.py --dense qwen3      # also try Qwen3-Embedding features; kept only if they help
     python eval/train_ranker.py --test             # also score the held-out test questions (once, at milestones)
 
-Splits (data/golden_set.jsonl, eval/make_split.py):
-  train  the (question, visit) pairs the weights are fitted on
-  dev    picks C (regularization) and whether to use the embedding features; also where every other pipeline setting is
-         chosen (chunk size, aggregation, candidates, cutoff), so no setting is tuned on questions the weights saw
-  test   only with --test
-Also reports a 5-fold cross-validated nDCG@10 over train + dev with the chosen settings, to show the choice is stable
-on more than 10 dev questions. Writes results/<timestamp>_ranker.md and models/ltr.json (weights only, no record text).
+Category query set (data/golden_category.jsonl, the main key): 200 queries, 40 topics each asked five ways, split by
+topic into dev (24 topics, 120 queries) and test (16 topics, 80 queries); there is no train split. The re-ranker is
+fitted with topic-grouped 5-fold cross-validation on dev: every wording of a topic sits in the same fold, so a model is
+never scored on a rephrasing of a question it was fitted on. C and the embedding option are chosen by the out-of-fold
+dev nDCG@10; the final model is then fitted on all of dev, and test is scored once with --test.
+
+Earlier reference keys with a train split (golden_set.jsonl, golden_llm.jsonl via OBSERVER_GOLDEN) still work the old
+way: fit on train, choose on dev, 5-fold over train + dev as a stability check.
+Writes results/<timestamp>_ranker.md and models/ltr.json (weights only, no record text).
 """
 import argparse
 import json
@@ -62,6 +64,97 @@ def kfold(rows, labels, qids, C, dense, k=5):
     return aggregate(scores)
 
 
+def topic_folds(examples, k=5, seed=5980):
+    """k folds of question IDs, with every question of a topic in the same fold (topics shuffled with a fixed seed)."""
+    topics = sorted({e.get("topic_id") or e["id"] for e in examples})
+    random.Random(seed).shuffle(topics)
+    fold_of = {t: i % k for i, t in enumerate(topics)}
+    folds = [[] for _ in range(k)]
+    for e in examples:
+        folds[fold_of[e.get("topic_id") or e["id"]]].append(e["id"])
+    return [f for f in folds if f]
+
+
+def grouped_cv(rows, labels, folds, C, dense):
+    """Out-of-fold scores: each fold ranked by a model fitted on the other folds. Returns (aggregate, {qid: scores})."""
+    per_q = {}
+    for fold in folds:
+        held = set(fold)
+        train = [q for f in folds for q in f if q not in held]
+        spec = ltr.fit({q: rows[q] for q in train}, {q: labels[q] for q in train}, C=C, dense=dense)
+        for q in fold:
+            per_q[q] = score_example(ranked_ids(spec, rows[q]), labels[q])
+    return aggregate(list(per_q.values())), per_q
+
+
+def main_grouped(a, visits, golden, split, base, rows, labels):
+    """No train split (category set): topic-grouped 5-fold CV on dev chooses the settings; final fit on all of dev."""
+    dv, te = [e["id"] for e in split["dev"]], [e["id"] for e in split["test"]]
+    folds = topic_folds(split["dev"])
+    n_topics = len({e.get("topic_id") for e in split["dev"]})
+    print(f"answer key {GOLDEN.name}: dev {len(dv)} questions ({n_topics} topics, {len(folds)} topic-grouped folds), "
+          f"test {len(te)}")
+    options = [None] + ([a.dense] if a.dense else [])
+    sweep = {}
+    for dense in options:
+        for C in C_GRID:
+            sweep[(dense, C)] = grouped_cv(rows, labels, folds, C, dense)
+            print(f"  {'with ' + dense if dense else 'keyword only':<16} C={C:<5} "
+                  f"out-of-fold dev nDCG@10 {sweep[(dense, C)][0]['nDCG@10']:.3f}")
+    best = max(sweep, key=lambda key: (sweep[key][0]["nDCG@10"], key[0] is None))  # ties: the simpler model
+    dense, best_C = best
+    cv, per_q = sweep[best]
+    spec = ltr.fit({q: rows[q] for q in dv}, {q: labels[q] for q in dv}, C=best_C, dense=dense)
+    pipe = {e["id"]: score_example([r["doc_id"] for r in base.search(e["input"], k=20)], labels[e["id"]])
+            for e in split["dev"]}
+    spec.update({"data": fingerprint(), "content": content_fingerprint(visits),
+                 "trained_on": "dev (topic-grouped 5-fold CV)", "C": best_C, "answer_key": GOLDEN.name,
+                 "cv5_ndcg10": round(cv["nDCG@10"], 4)})
+    ltr.MODEL_PATH.parent.mkdir(exist_ok=True)
+    ltr.MODEL_PATH.write_text(json.dumps(spec, indent=1), encoding="utf-8")
+    print(f"saved {ltr.MODEL_PATH.relative_to(ROOT)} (C={best_C}, {'with ' + dense if dense else 'keyword only'})")
+
+    sys_name = "observer_sparse + " + a.dense if a.dense else "observer_sparse"
+    p_all = aggregate(list(pipe.values()))
+    lines = [f"# Learned re-ranker, {datetime.now():%Y-%m-%d %H:%M}\n",
+             f"Logistic regression on {len(spec['features'])} features. Category query set: {len(dv)} dev questions "
+             f"({n_topics} topics, each asked five ways), topic-grouped 5-fold cross-validation (every wording of a topic "
+             f"in one fold); C and the embedding option chosen by out-of-fold dev nDCG@10; final model fitted on all of "
+             f"dev ({spec['n_pairs']} (question, visit) pairs, {spec['n_positive']} relevant). Test questions were not "
+             f"used. Data {fingerprint()}.\n",
+             "## Dev questions, out of fold (each scored by a model that never saw its topic)\n",
+             "| System | nDCG@10 | Recall@10 | MRR | P@10 |", "|---|---|---|---|---|",
+             f"| {sys_name} (hand-set weights) | {p_all['nDCG@10']:.3f} | {p_all['Recall@10']:.3f} | {p_all['MRR']:.3f} | {p_all['P@10']:.3f} |",
+             f"| chosen re-ranker | {cv['nDCG@10']:.3f} | {cv['Recall@10']:.3f} | {cv['MRR']:.3f} | {cv['P@10']:.3f} |",
+             f"\nChosen: **{'with ' + dense if dense else 'keyword only'}, C = {best_C}**.\n",
+             "| Option | C | out-of-fold dev nDCG@10 |", "|---|---|---|"] + \
+            [f"| {'with ' + d if d else 'keyword only'} | {C} | {v[0]['nDCG@10']:.3f} |" for (d, C), v in sweep.items()]
+    for field, title in (("category", "Dev category"), ("wording", "Dev wording")):
+        lines += [f"\n| {title} | {sys_name} | chosen re-ranker (out of fold) |", "|---|---|---|"]
+        for g in dict.fromkeys(e.get(field) for e in golden):  # query-file order
+            ids = [e["id"] for e in split["dev"] if e.get(field) == g]
+            if not ids:
+                continue
+            lines.append(f"| {g} ({len(ids)}) | {aggregate([pipe[q] for q in ids])['nDCG@10']:.2f} | "
+                         f"{aggregate([per_q[q] for q in ids])['nDCG@10']:.2f} |")
+    order = sorted(range(len(spec["features"])), key=lambda i: -abs(spec["coef"][i]))
+    lines += ["\n## What the final model learned (weights on standardized features; positive = more likely relevant)\n",
+              "| Feature | Weight |", "|---|---|"] + \
+             [f"| {PLAIN[spec['features'][i]]} | {spec['coef'][i]:+.2f} |" for i in order]
+    if a.test and te:
+        model = ltr.Ranker(spec)
+        t_pipe = aggregate([score_example([r["doc_id"] for r in base.search(e["input"], k=20)], labels[e["id"]]) for e in split["test"]])
+        t_ltr = aggregate([score_example([r["doc_id"] for r in model.rank(rows[q])], labels[q]) for q in te])
+        lines += [f"\n## Held-out test questions ({len(te)}, {len({e.get('topic_id') for e in split['test']})} topics)\n",
+                  "| System | nDCG@10 | MRR |", "|---|---|---|",
+                  f"| {sys_name} | {t_pipe['nDCG@10']:.3f} | {t_pipe['MRR']:.3f} |",
+                  f"| chosen re-ranker | {t_ltr['nDCG@10']:.3f} | {t_ltr['MRR']:.3f} |"]
+    out = ROOT / "results" / f"{datetime.now():%Y-%m-%d_%H%M%S}_ranker.md"
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n".join(lines[3:]))
+    print(f"\nwrote {out.relative_to(ROOT)}")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--test", action="store_true", help="also score the held-out test questions with the final model")
@@ -70,8 +163,9 @@ def main():
     visits = load_visits()
     golden = [e for e in load_jsonl() if e["expected_output"]]
     split = {s: [e for e in golden if e["split"] == s] for s in ("train", "dev", "test")}
-    if not split["train"]:
-        sys.exit("no train questions: run python eval/make_split.py --write")
+    if not split["train"] and not split["dev"]:
+        sys.exit(f"no labeled dev questions in {GOLDEN.name}: import the labels with "
+                 "python eval/import_category_labels.py <sheet> --write")
     cfg = {**SYSTEMS["observer_sparse"]}
     if a.dense:
         cfg = {**cfg, "methods": cfg["methods"] + [a.dense], "dense_chunk_words": 180}
@@ -80,6 +174,8 @@ def main():
     rows = {e["id"]: ltr.candidates(base, e["input"], dense=a.dense) for e in golden}
     print(f"features for {len(golden)} questions in {time.time() - t0:.0f} s")
     labels = {e["id"]: e["expected_output"] for e in golden}
+    if not split["train"]:
+        return main_grouped(a, visits, golden, split, base, rows, labels)
     tr, dv, te = ([e["id"] for e in split[s]] for s in ("train", "dev", "test"))
     # code-based = labels from diagnosis codes / orders (data/golden_set.jsonl); hand / LLM-assisted labels are not
     hand = sum(e.get("bucket") == "llm_labels" or "hand" in e.get("label_source", "") for e in split["train"])

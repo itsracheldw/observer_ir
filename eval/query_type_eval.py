@@ -1,39 +1,35 @@
 """How well does each system do on each TYPE of question? Retrieval systems, and optionally the full agent with a
-language model, scored per query type with 95% confidence intervals.
+language model, scored on the category query set with 95% confidence intervals.
 
-    python eval/query_type_eval.py                                   # retrieval systems, held-out questions
+    python eval/query_type_eval.py                                   # retrieval systems, held-out test questions
     python eval/query_type_eval.py --llm none ollama:qwen2.5:7b      # + the agent without and with Qwen
-    python eval/query_type_eval.py --key silver                      # Rachel's reviewed silver standard
     python eval/query_type_eval.py --systems bm25 observer_ltr observer_ltr_ce
-    python eval/query_type_eval.py --split all                       # include train (learned re-ranker in-sample)
+    python eval/query_type_eval.py --split dev                       # dev (the learned re-ranker was fitted on dev)
+    python eval/query_type_eval.py --key silver                      # earlier reviewed silver standard (reference)
 
-Query types. The main key's 13 categories (and the silver standard's 15 codes) are grouped into 7 families, so each
-family has enough questions to compare; the per-category table is in the report too.
+The category query set (data/category_queries.csv, labels in data/golden_category.jsonl) has 200 queries:
+8 categories x 5 topic areas x 5 wordings. Each topic is one information need asked five ways, so the report breaks
+scores down three ways:
 
-| Family | Categories |
-|---|---|
-| exact terms and codes | exact tokens, rare or specific terminology, abbreviations and overlapping terms |
-| synonyms and lay language | clinical vs lay register, drug class / brand / generic |
-| negation and time | negation, temporal status |
-| conversation (transcripts) | conversational transcript phenomena |
-| natural language and inference | long or ambiguous natural language, inferential, query form, hybrid probes |
-| plain lookups | plain condition or finding, medication or procedure |
-| long visits | chunking and dilution in long visits |
+- by category: plain condition or finding, negation, abbreviations and shorthand, temporal status, rare or specific
+  terminology, medication or procedure, long or ambiguous natural language, inferential (reasoning within a record);
+- by wording: clinical, lay, long sentence, shorthand, misspelling (the same needs, phrased differently);
+- by topic area: symptoms and findings, medications and treatment, preventive care and screening, lifestyle and
+  health behaviors, communication and visit experience.
 
-Held out by default: dev + test of the main key (nothing is fitted on them; dev chose settings, so dev is mildly
-optimistic), or every silver question. With --split all the learned re-ranker's train questions are in-sample and the
-report says so. Each cell is mean nDCG@10 with a 95% bootstrap interval over the questions (2,000 resamples, seed 5980):
-with 5-15 questions per family, read overlapping intervals as "no clear difference".
+Test by default (16 topics, 80 queries, 10 per category): the learned re-ranker is fitted and tuned on dev with
+topic-grouped cross-validation, so dev scores of observer_ltr are in-sample; --split dev says so in the report. Each
+cell is mean nDCG@10 with a 95% bootstrap interval over the questions (2,000 resamples, seed 5980): with about 10
+questions per cell, read overlapping intervals as "no clear difference".
 
 --llm runs one fresh conversation per question through the agent (none = the rule agent; ollama:..., databricks:...,
 claude:... = the tool agent with that model; remote models need OBSERVER_ALLOW_REMOTE_LLM=1) and scores the visits it
 returns (ranked_ids). Writes results/<time>_query_types.md (numbers only) and, if matplotlib is installed, a chart
-results/<time>_query_types.png.
+results/<time>_query_types.png. Earlier answer keys have their own category names; they are grouped as they come.
 """
 import argparse
 import random
 import sys
-from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
@@ -45,24 +41,20 @@ from core.data import GOLDEN, fingerprint, load_jsonl, load_visits  # noqa: E402
 from core.retrieval import SYSTEMS, Searcher  # noqa: E402
 from metrics import aggregate, score_example  # noqa: E402
 
-FAMILIES = {
-    "exact terms and codes": ["exact_tokens", "rare_or_specific_terminology", "abbreviations_and_overlapping_terms",
-                              "tok", "rar", "abr"],
-    "synonyms and lay language": ["clinical_vs_lay_register_pairs", "drug_class_brand_generic_and_synonyms", "reg", "cls"],
-    "negation and time": ["negation", "temporal_status", "neg", "tmp"],
-    "conversation (transcripts)": ["conversational_transcript_phenomena", "cnv"],
-    "natural language and inference": ["long_or_ambiguous_natural_language", "inferential", "query_form", "hybrid_probes",
-                                       "nat", "inf", "fmt", "hyb"],
-    "plain lookups": ["plain_condition_or_finding", "medication_or_procedure", "con", "med"],
-    "long visits": ["chunking_and_dilution_in_long_visits", "dil"],
-}
-FAMILY_OF = {c: f for f, cats in FAMILIES.items() for c in cats}
+CATEGORIES = ["Plain condition or finding", "Negation", "Abbreviations and shorthand", "Temporal status",
+              "Rare or specific terminology", "Medication or procedure", "Long or ambiguous natural language",
+              "Inferential (reasoning within a record)"]
+WORDINGS = ["clinical", "lay", "long_sentence", "shorthand", "misspelling"]
+TOPIC_AREAS = ["Symptoms and findings", "Medications and treatment", "Preventive care and screening",
+               "Lifestyle and health behaviors", "Communication and visit experience"]
 DEFAULT_SYSTEMS = ["bm25", "observer_sparse", "observer_ltr"]
 COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600"]  # validated categorical slots 1-4 (dataviz default palette)
 
 
-def family(category):
-    return FAMILY_OF.get(category, "other")
+def ordered(values, order):
+    """The groups present, in the set's fixed order first, then any others (earlier keys) alphabetically."""
+    present = set(values)
+    return [v for v in order if v in present] + sorted(present - set(order))
 
 
 def bootstrap(values, n=2000, seed=5980):
@@ -79,7 +71,7 @@ def load_examples(key, split):
         rows = load_jsonl(ROOT / "data" / "silver_standard.jsonl")
         return [e for e in rows if e["expected_output"]]
     rows = [e for e in load_jsonl(GOLDEN) if e["expected_output"]]
-    keep = {"heldout": ("dev", "test"), "all": ("train", "dev", "test")}.get(split, (split,))
+    keep = {"all": ("train", "dev", "test")}.get(split, (split,))
     return [e for e in rows if e.get("split") in keep]
 
 
@@ -121,46 +113,45 @@ def score_agents(specs, visits, examples, system):
     return out, notes
 
 
-def tables(results, examples):
+def group_table(results, examples, field, order, title):
+    """(groups, cells, markdown lines): mean nDCG@10 with its 95% interval per group of questions."""
     names = list(results)
-    by_fam = defaultdict(list)
-    for i, e in enumerate(examples):
-        by_fam[family(e["category"])].append(i)
-    fams = [f for f in list(FAMILIES) + ["other"] if by_fam.get(f)]
-    head = "| Query type (questions) | " + " | ".join(names) + " | best |"
-    lines = [head, "|---" * (len(names) + 2) + "|"]
+    groups = ordered([e.get(field) for e in examples if e.get(field)], order)
+    lines = [f"| {title} (questions) | " + " | ".join(names) + " | best |", "|---" * (len(names) + 2) + "|"]
     cells = {}
-    for f in fams:
-        idx = by_fam[f]
+    for g in groups:
+        idx = [i for i, e in enumerate(examples) if e.get(field) == g]
         row = []
         for n in names:
             m, lo, hi = bootstrap([results[n][i]["nDCG@10"] for i in idx])
-            cells[(f, n)] = (m, lo, hi)
+            cells[(g, n)] = (m, lo, hi)
             row.append(f"{m:.3f} ({lo:.2f}-{hi:.2f})")
-        top = max(cells[(f, n)][0] for n in names)
-        leaders = [n for n in names if cells[(f, n)][0] >= top - 1e-9]
-        best = leaders[0] if len(leaders) == 1 else "tie"
-        lines.append(f"| {f} ({len(idx)}) | " + " | ".join(row) + f" | {best} |")
+        top = max(cells[(g, n)][0] for n in names)
+        leaders = [n for n in names if cells[(g, n)][0] >= top - 1e-9]
+        lines.append(f"| {g} ({len(idx)}) | " + " | ".join(row) + f" | {leaders[0] if len(leaders) == 1 else 'tie'} |")
+    return groups, cells, lines
+
+
+def tables(results, examples):
+    """Category table (with the overall row), recall / MRR by category, and the wording and topic-area tables."""
+    names = list(results)
+    cats, cells, main = group_table(results, examples, "category", CATEGORIES, "Category")
     overall = [bootstrap([r["nDCG@10"] for r in results[n]]) for n in names]
-    lines.append(f"| **all ({len(examples)})** | " + " | ".join(f"**{m:.3f}** ({lo:.2f}-{hi:.2f})" for m, lo, hi in overall)
-                 + f" | {names[max(range(len(names)), key=lambda k: overall[k][0])]} |")
-    recall = ["| Query type | " + " | ".join(f"{n} R@10 / MRR" for n in names) + " |", "|---" * (len(names) + 1) + "|"]
-    for f in fams:
-        idx = by_fam[f]
-        recall.append(f"| {f} | " + " | ".join(
+    main.append(f"| **all ({len(examples)})** | " + " | ".join(f"**{m:.3f}** ({lo:.2f}-{hi:.2f})" for m, lo, hi in overall)
+                + f" | {names[max(range(len(names)), key=lambda k: overall[k][0])]} |")
+    recall = ["| Category | " + " | ".join(f"{n} R@10 / MRR" for n in names) + " |", "|---" * (len(names) + 1) + "|"]
+    for c in cats:
+        idx = [i for i, e in enumerate(examples) if e.get("category") == c]
+        recall.append(f"| {c} | " + " | ".join(
             "{:.3f} / {:.3f}".format(*(sum(results[n][i][k] for i in idx) / len(idx) for k in ("Recall@10", "MRR")))
             for n in names) + " |")
-    cats = sorted({e["category"] for e in examples})
-    fine = ["| Category (questions) | family | " + " | ".join(names) + " |", "|---" * (len(names) + 2) + "|"]
-    for c in cats:
-        idx = [i for i, e in enumerate(examples) if e["category"] == c]
-        fine.append(f"| {c} ({len(idx)}) | {family(c)} | " + " | ".join(
-            f"{sum(results[n][i]['nDCG@10'] for i in idx) / len(idx):.3f}" for n in names) + " |")
-    return fams, cells, lines, recall, fine
+    wording = group_table(results, examples, "wording", WORDINGS, "Wording")[2]
+    areas = group_table(results, examples, "topic_area", TOPIC_AREAS, "Topic area")[2]
+    return cats, cells, main, recall, wording, areas
 
 
 def chart(path, fams, names, cells):
-    """Horizontal grouped bars: one group per query type, one bar per system, with its 95% interval and value."""
+    """Horizontal grouped bars: one group per query category, one bar per system, with its 95% interval and value."""
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -171,7 +162,7 @@ def chart(path, fams, names, cells):
     h = 0.8 / len(names)
     fig, ax = plt.subplots(figsize=(9, 1.6 + 0.28 * len(fams) * len(names)))
     for k, n in enumerate(names):
-        # first system at the top of each group, so bars read in legend order; first query type at the top
+        # first system at the top of each group, so bars read in legend order; first category at the top
         ys = [(len(fams) - 1 - i) - (k - (len(names) - 1) / 2) * h for i in range(len(fams))]
         ms = [cells[(f, n)][0] for f in fams]
         err = [[m - cells[(f, n)][1] for f, m in zip(fams, ms)], [cells[(f, n)][2] - m for f, m in zip(fams, ms)]]
@@ -190,7 +181,7 @@ def chart(path, fams, names, cells):
     ax.spines["bottom"].set_color("#cccccc")
     ax.tick_params(colors="#666666", length=0)
     ax.legend(loc="lower right", frameon=False, fontsize=8)
-    ax.set_title("Ranking quality by query type", loc="left", fontsize=11, color="#191919")
+    ax.set_title("Ranking quality by query category", loc="left", fontsize=11, color="#191919")
     fig.tight_layout()
     fig.savefig(path, dpi=200)
     plt.close(fig)
@@ -203,12 +194,17 @@ def main():
     p.add_argument("--llm", nargs="*", default=[], help="agent backends to score too, e.g. none ollama:qwen2.5:7b")
     p.add_argument("--agent-system", default="observer_ltr", choices=list(SYSTEMS), help="retrieval under the agent")
     p.add_argument("--key", default="main", choices=["main", "silver"])
-    p.add_argument("--split", default="heldout", choices=["heldout", "dev", "test", "train", "all"])
+    p.add_argument("--split", default="test", choices=["test", "dev", "all"])
     p.add_argument("--limit", type=int, help="first N questions only (a quick check)")
     a = p.parse_args()
     visits = load_visits()
     examples = load_examples(a.key, a.split)[: a.limit]
-    print(f"{len(examples)} questions ({a.key} key, {a.split if a.key == 'main' else 'all held out'}), {len(visits)} visits")
+    if not examples:
+        sys.exit(f"no labeled {a.split} questions in {GOLDEN.name}: import the labels with "
+                 "python eval/import_category_labels.py <sheet> --write")
+    key_name = "earlier reviewed silver standard (reference)" if a.key == "silver" else (
+        "category query set" if GOLDEN.name == "golden_category.jsonl" else f"{GOLDEN.name} (reference key)")
+    print(f"{len(examples)} questions ({key_name}, {a.split if a.key == 'main' else 'all'}), {len(visits)} visits")
     results, skipped = score_systems(a.systems, visits, examples)
     notes = {}
     if a.llm:
@@ -216,31 +212,32 @@ def main():
         results.update(agents)
     if not results:
         sys.exit("no system could be scored: " + "; ".join(f"{k}: {v}" for k, v in skipped.items()))
-    fams, cells, main_t, recall_t, fine_t = tables(results, examples)
+    cats, cells, main_t, recall_t, wording_t, area_t = tables(results, examples)
     stamp = f"{datetime.now():%Y-%m-%d_%H%M%S}"
     out = ROOT / "results" / f"{stamp}_query_types.md"
     png = out.with_suffix(".png")
-    drew = chart(png, fams, list(results), cells)
+    drew = chart(png, cats, list(results), cells)
     caveat = []
-    if a.key == "main" and a.split in ("train", "all") and "observer_ltr" in results:
-        caveat.append("The learned re-ranker was fitted on the train questions, so its scores on them are in-sample "
-                      "(optimistic).")
-    lines = [f"# Performance by query type, {datetime.now():%Y-%m-%d %H:%M}\n",
-             f"{len(examples)} questions: {'main (LLM-assisted) key' if a.key == 'main' else 'silver standard (held out)'}"
-             f", {('dev + test (held out)' if a.split == 'heldout' else a.split) if a.key == 'main' else 'all'}; "
+    if a.key == "main" and a.split in ("dev", "all") and "observer_ltr" in results:
+        caveat.append("The learned re-ranker was fitted and tuned on the dev questions (topic-grouped cross-validation), "
+                      "so its dev scores are in-sample (optimistic). Use test for the comparison.\n")
+    lines = [f"# Performance by query category, {datetime.now():%Y-%m-%d %H:%M}\n",
+             f"{len(examples)} questions: {key_name}, {a.split if a.key == 'main' else 'all'}; "
              f"{len(visits)} visits; data {fingerprint()}.\n",
-             "Each cell: mean nDCG@10 and its 95% bootstrap interval over the questions of that type. Overlapping "
-             "intervals mean no clear difference; families with few questions are indicative only.\n",
-             *caveat, "## nDCG@10 by query type\n", *main_t, "",
-             (f"![nDCG@10 by query type]({png.name})\n" if drew else ""),
-             "## Recall@10 and MRR by query type\n", *recall_t, "",
-             "## nDCG@10 by category (fine-grained)\n", *fine_t, ""]
+             "Each cell: mean nDCG@10 and its 95% bootstrap interval over the questions in that group. Overlapping "
+             "intervals mean no clear difference; small groups are indicative only.\n",
+             *caveat, "## nDCG@10 by category\n", *main_t, "",
+             (f"![nDCG@10 by category]({png.name})\n" if drew else ""),
+             "## nDCG@10 by wording (the same needs, phrased five ways)\n", *wording_t, "",
+             "## nDCG@10 by topic area\n", *area_t, "",
+             "## Recall@10 and MRR by category\n", *recall_t, ""]
     if skipped:
         lines += ["## Not scored\n"] + [f"- {k}: {v}" for k, v in skipped.items()] + [""]
     if notes:
         lines += ["## Agent notes\n"] + [f"- {k}: {v}" for k, v in notes.items()] + [""]
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(main_t))
+    print("\n".join(wording_t))
     print(f"\nwrote {out}" + (f" and {png.name}" if drew else " (pip install matplotlib for the chart)"))
 
 
