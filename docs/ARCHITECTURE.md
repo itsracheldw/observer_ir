@@ -45,9 +45,11 @@ BM25 and TF-IDF are scoring formulas, not trained models; their indexes are buil
 | `scripts/gpu_suite.py` | Every evaluation in order on a GPU machine, one summary | `results/<date>_gpu_suite.md` |
 | `scripts/reproduce.ps1` / `.sh` | The full set of reported results | `results/*.md` |
 | `eval/structured_labels.py` | Answer key from structured fields (`--check`, `--write`) | `data/golden_set.jsonl` |
-| `eval/silver_eval.py` | Systems scored on Rachel's reviewed silver standard; agreement with the rule labels | `results/*_silver_standard.md` |
-| `eval/make_split.py` | Train (20) / dev (10) / test (8) split of the questions | `data/golden_set.jsonl` |
-| `eval/train_ranker.py` | Fit the re-ranker on train; choose C and the Qwen3 features (`--dense qwen3`) on dev; 5-fold check; `--test` scores test | `models/ltr.json`, `results/*_ranker.md` |
+| `eval/import_category_labels.py` | Rachel's label sheet for the category query set -> the main answer key | `data/golden_category.jsonl` |
+| `eval/query_type_eval.py` | nDCG@10 by category, wording and topic area (95% intervals; test by default; `--llm` adds the agent) | `results/*_query_types.md`, `.png` |
+| `eval/silver_eval.py` | Reference: systems scored on the earlier reviewed silver standard | `results/*_silver_standard.md` |
+| `eval/make_split.py` | Reference: train / dev / test split of the earlier code-based key | `data/golden_set.jsonl` |
+| `eval/train_ranker.py` | Fit the re-ranker with topic-grouped 5-fold CV on dev (C and `--dense qwen3` chosen out of fold), final fit on dev; `--test` scores test | `models/ltr.json`, `results/*_ranker.md` |
 | `eval/faithfulness_eval.py` | A local LLM judge checks each cited claim against its visit | `results/*_faithfulness.md` |
 | `eval/harness.py` | Compare search systems (dev, or `--split test`) | `results/*_summary.md` |
 | `eval/chunk_sweep.py` | Chunk size × aggregation, re-ranker pool, candidates per retriever (`--dense qwen3`) | `results/*_chunk_sweep.md` |

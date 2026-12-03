@@ -8,7 +8,39 @@ Architecture: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## A. How we judge the system
 
-### A1. The answer key: labels from structured fields
+### A0. The answer key: the category query set (since 3 Dec)
+
+**What:** 200 queries in `data/category_queries.csv`, built as **8 categories x 5 topic areas x 5 wordings**. Each of
+the 40 topics is one information need (e.g. chest pain, a missed statin dose, a counseling conversation) asked five
+ways: clinical, lay, long sentence, shorthand and misspelling. Relevance labels come from Rachel's sheet (one row per
+query, one column per visit, 1 / 0 / unsure), made with PennChat from one visit's records and transcript at a time with
+a fixed prompt; `eval/import_category_labels.py` turns it into `data/golden_category.jsonl`.
+
+| Category | What it tests |
+|---|---|
+| Plain condition or finding | the concept is named directly |
+| Negation | the patient denies it or it is ruled out |
+| Abbreviations and shorthand | "htn", "sob", "f/u" and similar |
+| Temporal status | current vs past vs resolved |
+| Rare or specific terminology | uncommon terms, specific drugs or findings |
+| Medication or procedure | orders, doses, changes, procedures |
+| Long or ambiguous natural language | a researcher's long, loosely worded request |
+| Inferential (reasoning within a record) | the answer needs two facts in the visit put together |
+
+**Why we pivoted to it:** the earlier questions grew over time and were all over the place: some kinds of question had
+many examples and others one or two, so per-type scores rested on a handful of questions, and the same need appeared
+under different names. The category set gives every category the same number of queries (25: 15 dev, 10 test), every
+topic area the same weight, and asks each need five ways, so we can say which kind of question and which wording a
+system struggles with, not just its average.
+
+**Split by topic:** all five wordings of a topic sit on the same side (dev 24 topics / 120 queries, test 16 topics / 80
+queries). Otherwise a system could be tuned on "chest pain" and tested on "my chest has been hurting", which is the
+same question.
+
+**Earlier keys, kept as reference:** A1 (code-based), A1c (first LLM-assisted key) and A1b (reviewed silver standard)
+below. Nothing is tuned on them any more; they explain how we got here and let older reports be re-scored.
+
+### A1. Earlier key (reference): labels from structured fields
 
 **What:** a visit counts as relevant to a question when its structured record shows the concept: an ICD-10 code
 prefix, a medication order, a referral / immunization / mammogram order, or blood pressure of 140/90 or higher.
@@ -27,14 +59,14 @@ prefix, a medication order, a referral / immunization / mammogram order, or bloo
   the labels. A hand-labeled sample will measure how much.
 - Relevance is binary (relevant or not), because the rules can say yes or no, not "somewhat".
 
-### A1c. The main answer key (since 30 Nov): Rachel's LLM-assisted labels
+### A1c. Earlier key (reference, 30 Nov - 3 Dec): the first LLM-assisted labels
 
 **What:** for 140 questions and every visit, a label of 1 (the records or transcript clearly support a match), 0 (they
 clearly show no match) or "unsure" (the data can't settle it), made with PennChat (Penn's approved LLM) by giving it one visit's structured
 records and transcript at a time with a fixed prompt that asks it to read negations, temporal wording and lay terms
 carefully (`data/golden_llm.jsonl`, `eval/import_llm_labels.py`).
 
-**Why it is now the main key:**
+**Why it became the main key at the time:**
 - **Not built from the codes.** The code-based key (A1) shares its source with the chunk header, so a system can score
   well by finding codes. These labels judge each visit as a whole, transcript included.
 - **Many more questions:** 127 usable questions (train 75, dev 28, test 24) instead of 46, across 17 kinds of question
@@ -54,7 +86,7 @@ the re-ranker's advantage on the code-based key was learning the codes; the gain
 **Limits:** a language model, not a clinician, made the labels (PennChat is approved by Penn for this data), so they can be wrong in either direction; spot checks against the
 code-based key agree where both apply (I10: Jaccard 0.97) and differ where judgment is needed.
 
-### A1b. A second answer key: Rachel's reviewed silver standard
+### A1b. Earlier key (reference): the reviewed silver standard
 
 **What:** 140 questions written by the team, each with the visits Rachel confirmed by reading the record
 (`data/silver_standard.jsonl`; visit IDs only). 102 have confirmed visits; "transcript needed" ones are kept apart.
@@ -66,6 +98,15 @@ precision on it is a lower bound. Eight of her questions also fill golden questi
 (`eval/import_silver_standard.py`); those that feed train or dev are then left out of the silver score.
 
 ### A2. Train, dev and test questions
+
+**Now (category set):** there is no train split. The learned re-ranker is fitted with **topic-grouped 5-fold
+cross-validation on dev**: the 24 dev topics are shuffled (seed 5980) into five folds, each fold is ranked by a model
+fitted on the other four, and C and the Qwen3 features are chosen by that out-of-fold nDCG@10. The final model is then
+fitted on all of dev and test (16 topics) is scored once. Grouping by topic matters: with plain k-fold a model would be
+scored on a rewording of a question it was fitted on. Because the final model has seen all of dev, its dev scores are
+in-sample; every comparison in the results uses test.
+
+**Before (reference keys):**
 
 **What:** the labeled questions (38 until 23 Nov, 46 with Rachel's labels: train 21, dev 15, test 10) are split three ways (`eval/make_split.py`, seed 5980, each category spread across
 train and dev): **train 20**, **dev 10**, **test 8**. Milestone 4 used two splits (30 dev, 8 test); the TA asked for

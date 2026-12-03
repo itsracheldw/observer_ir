@@ -1,7 +1,7 @@
 # Running everything on a Mac (for Rachel)
 
 This runs the whole system on an Apple Silicon Mac (M1–M4) with the newest work (branch `advanced-agent` on
-`trishar01/observer_ir`): the site, every evaluation, including **performance by query type**, and the switch to a
+`trishar01/observer_ir`): the site, every evaluation, including **performance by query category**, and the switch to a
 Databricks-hosted Claude or GPT model. Commands go in **Terminal**, one block at a time, from the repository folder.
 
 | Part | Time |
@@ -123,32 +123,35 @@ model used, and which visits its labels removed):
 
 Keep the Mac awake for long runs: put `caffeinate -i` in front of a command.
 
-**Performance by query type** (the new report). Questions are grouped into 7 types:
+**First, import your label sheet** for the category query set (`data/category_queries.csv`: 200 queries, 8 categories
+x 5 topic areas x 5 wordings). One row per query with a `query_id` column (Q001 ... Q200), one column per visit
+(`visit_12`, `V12` or `12`), each cell 1, 0 or unsure. Check what it would keep, then write it:
 
-- exact terms and codes
-- synonyms and lay language
-- negation and time
-- conversation (transcripts)
-- natural language and inference
-- plain lookups
-- long visits
+```bash
+python eval/import_category_labels.py ~/Downloads/category_labels.xlsx
+```
+```bash
+python eval/import_category_labels.py ~/Downloads/category_labels.xlsx --write
+```
+This writes `data/golden_category.jsonl`, which every evaluation then uses. Then refit the re-ranker on it
+(topic-grouped cross-validation on the 120 dev queries, test scored once):
 
-Each system gets nDCG@10 per type with a 95% interval, plus a chart.
+```bash
+caffeinate -i python eval/train_ranker.py --dense qwen3 --test
+```
+
+**Performance by query category.** Each system gets nDCG@10 with a 95% interval per category, per wording (clinical,
+lay, long sentence, shorthand, misspelling) and per topic area, on the 80 held-out test queries, plus a chart.
 
 ```bash
 python eval/query_type_eval.py
 ```
-Retrieval systems only, held-out questions (about 5 minutes).
+Retrieval systems only (about 5 minutes).
 
 ```bash
 caffeinate -i python eval/query_type_eval.py --llm none ollama:qwen2.5:7b
 ```
-The same, plus the agent without a model and with Qwen (about 1 hour), which shows "with Qwen vs without" per type.
-
-```bash
-python eval/query_type_eval.py --key silver
-```
-Your silver standard by type.
+The same, plus the agent without a model and with Qwen (about 1 hour), which shows "with Qwen vs without" per category.
 
 **Cross-encoder** (MedCPT and Qwen3-Reranker on top of the learned re-ranker; dev picks, test once):
 
@@ -156,7 +159,7 @@ Your silver standard by type.
 caffeinate -i python eval/cross_encoder_eval.py --models medcpt qwen3rr
 ```
 
-**Everything in one command** (several hours). It includes the query types, red team, silver standard, bias, the
+**Everything in one command** (several hours). It includes the query categories, red team, bias, the
 agent and the cross-encoder:
 
 ```bash
@@ -172,7 +175,7 @@ and the summary is in `results/<time>_gpu_suite.md`.
 python scripts/check_no_notes.py
 ```
 ```bash
-git add results/*.md results/*.png && git commit -m "Mac run: query types, cross-encoder" && git push origin advanced-agent
+git add results/*.md results/*.png && git commit -m "Mac run: query categories, cross-encoder" && git push origin advanced-agent
 ```
 
 Don't commit `models/ltr.json` unless Trisha asks: the `ranker` step rewrites it.

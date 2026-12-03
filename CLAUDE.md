@@ -21,9 +21,9 @@ and a cross-encoder option; see `docs/RESEARCH_MODE.md`. Not yet measured on rea
 plans every research question (JSON), follow-ups about "these patients" stay in the previous answer's group, the model
 labels text-only mentions with a fixed status set (structured output), vocabularies come from RxNorm / RxClass and the
 abbreviation meta-inventory (`scripts/update_vocab.py`, files not committed), and optional Langfuse / LangSmith tracing
-with content hidden by default (`docs/TRACING.md`). K-fold was deprioritized by the team. 3 Dec: `eval/query_type_eval.py` scores
-systems and the agent (without / with a model) by query type (7 families, 95% bootstrap intervals, chart; gpu_suite
-step `query_types`); `docs/RUN_ON_MAC.md` is Rachel's guide to run everything on her Mac and to switch to a Databricks
+with content hidden by default (`docs/TRACING.md`). K-fold was deprioritized by the team. 3 Dec: **pivot to the category query set** (see Labels):
+`eval/query_type_eval.py` scores systems and the agent (without / with a model) by category, wording and topic area
+(95% bootstrap intervals, chart, test split by default; gpu_suite step `query_types`); `docs/RUN_ON_MAC.md` is Rachel's guide to run everything on her Mac and to switch to a Databricks
 endpoint (`scripts/check_llm.py` tests an endpoint with made-up text); research-mode model calls now count toward
 `OBSERVER_MAX_COST_USD`.
 
@@ -176,21 +176,27 @@ endpoint (`scripts/check_llm.py` tests an endpoint with made-up text); research-
 
 ## Labels
 
-- **Main answer key since 30 Nov: Rachel's LLM-assisted relevance labels** (`data/golden_llm.jsonl`, the default
-  `core.data.GOLDEN`; `eval/import_llm_labels.py <sheet> --write`). Her sheet: 154 queries x 226 visit numbers, each
-  1 / 0 / unsure, made with PennChat (Penn's approved LLM) by giving it each visit's structured records and transcript with a fixed prompt
-  (1 = clearly supported, 0 = clearly absent or contradicted, unsure = can't tell; read negations, temporal wording and
-  lay terms carefully). Kept: 127 Part A queries with at least one relevant visit (train 75 / dev 28 / test 24, ~60/20/20
-  per category, seed 5980; queries with the same relevant set, e.g. "hypertension" / "htn" / "I10 OR high BP", share a
-  split). Left out: Part B (14 study-tracker queries the system can't answer), 13 with no relevant visit, and every
-  "unsure" (treated as unjudged = not relevant). `load_jsonl` drops labels for visits not in the local export (her
-  sheet covers 226 visit numbers, 118 judged; the export has 104). Mapping check: her "I10" query vs our I10 labels
-  Jaccard 0.97. `OBSERVER_GOLDEN=data/golden_set.jsonl` scores against the code-based key instead; the label scripts
-  (structured_labels, make_split, import_labels, import_silver_standard) always use that file (`STRUCTURED`).
-  **Needs a Colab run:** retrain the re-ranker on it and rerun the evaluations (results before 30 Nov used the
-  code-based key).
+- **Main answer key since 3 Dec: the category query set** (a pivot, not an add-on). `data/category_queries.csv`:
+  200 queries = 8 categories (plain condition or finding, negation, abbreviations and shorthand, temporal status, rare
+  or specific terminology, medication or procedure, long or ambiguous natural language, inferential) x 5 topic areas x
+  5 wordings (clinical, lay, long_sentence, shorthand, misspelling); 40 topics (`topic_id`, e.g. PLN01), each one need
+  asked five ways. Split by topic: dev 24 topics / 120 q, test 16 / 80 (15 dev + 10 test per category); no train.
+  Labels: Rachel's sheet keyed by `query_id` (1 / 0 / unsure, PennChat as before) ->
+  `python eval/import_category_labels.py <sheet> --write` -> `data/golden_category.jsonl` (default `GOLDEN` once it
+  exists; until then the reference key with a stderr note). Re-ranker: topic-grouped 5-fold CV on dev chooses C and
+  the Qwen3 features, final fit on all of dev, test once (`train_ranker.py --test`); dev scores of observer_ltr are
+  in-sample. `query_type_eval.py` defaults to test. Pivot reason (user's words): the earlier queries were all over the
+  place; the category set makes them match the categories. **Needs Rachel's labels and a Colab/Mac run.**
+- **Earlier keys, kept as reference only** (explain the pivot; nothing tuned on them): the first LLM-assisted key
+  below, the code-based key and the silver standard.
 
-**Code-based key (the main key until 30 Nov):**
+**First LLM-assisted key (main key 30 Nov - 3 Dec, now reference):** `data/golden_llm.jsonl`
+(`eval/import_llm_labels.py`). Her sheet: 154 queries x 226 visit numbers; kept 127 Part A queries (train 75 / dev 28 /
+test 24). Mapping check: her "I10" query vs our I10 labels Jaccard 0.97. `OBSERVER_GOLDEN=data/golden_llm.jsonl` or
+`data/golden_set.jsonl` re-scores against a reference key; the label scripts (structured_labels, make_split,
+import_labels, import_silver_standard) always use `STRUCTURED`.
+
+**Code-based key (the main key until 30 Nov, now reference):**
 
 - **Golden set:** `data/golden_set.jsonl` has 51 questions (L01–L33, N01–N18). Each has `split` (train / dev / test,
   `eval/make_split.py`, seed 5980; since 2026-11-22)

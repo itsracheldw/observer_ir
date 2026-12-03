@@ -69,7 +69,34 @@ times out after 3 minutes and the turn falls back to the extractive answer. Use 
 `qwen2.5:1.5b`) and a subset for evaluations:
 `python eval\agent_eval.py --llm none ollama:qwen2.5:3b --context fast --limit 10 --conversations 3`.
 
-## Labels: structured-field silver labels (same method as earlier versions)
+## Labels: the category query set (earlier keys kept as reference)
+
+- **Main answer key: the category query set (3 Dec).** `data/category_queries.csv` holds 200 queries: **8 categories x
+  5 topic areas x 5 wordings**. Categories: plain condition or finding, negation, abbreviations and shorthand, temporal
+  status, rare or specific terminology, medication or procedure, long or ambiguous natural language, inferential
+  (reasoning within a record). Topic areas: symptoms and findings, medications and treatment, preventive care and
+  screening, lifestyle and health behaviors, communication and visit experience. Each of the 40 topics (e.g. PLN01,
+  chest pain) is one information need asked five ways: clinical, lay, long sentence, shorthand, misspelling. The split
+  is by topic, so every wording of a topic is on the same side: **dev 24 topics / 120 queries, test 16 topics / 80
+  queries** (15 dev and 10 test per category); there is no train split.
+- **Labels:** Rachel's sheet, one row per query (keyed by `query_id`) and one column per visit, each 1 / 0 / unsure,
+  made the same way as before (PennChat, Penn's approved LLM, one visit's records and transcript at a time with a
+  fixed prompt). `python eval/import_category_labels.py <sheet> --write` writes `data/golden_category.jsonl`, which
+  becomes the default `core.data.GOLDEN`; "unsure" is left out (unjudged), queries with no relevant visit are listed
+  and dropped, and labels for visits outside the local export are dropped on load.
+- **Re-ranker protocol:** `eval/train_ranker.py` uses topic-grouped 5-fold cross-validation on dev (all five wordings
+  of a topic in one fold) to choose C and the Qwen3 features, fits the final model on all of dev, and scores test once
+  (`--test`). Dev scores of `observer_ltr` are therefore in-sample; comparisons use test.
+- **Why we pivoted:** the earlier questions were collected over time and were all over the place: some kinds of question
+  had many examples, others one or two, and the same need appeared under different names. The category set gives every
+  kind of question the same number of examples and asks each need five ways, so a score per category, per wording
+  and per topic area means something.
+- **Earlier keys, kept as reference only:** the code-based key (`data/golden_set.jsonl`, 46 labeled questions), the
+  first LLM-assisted key (`data/golden_llm.jsonl`, 127 questions) and the reviewed silver standard
+  (`data/silver_standard.jsonl`). Nothing is tuned on them any more; `OBSERVER_GOLDEN=data/golden_llm.jsonl` or
+  `--key silver` re-scores against them. Results dated before 3 Dec used these keys.
+
+### Earlier code-based key (reference)
 
 A visit counts as relevant (1) to a question when its own structured record shows the concept; otherwise 0. The
 record can show it through:
@@ -97,28 +124,15 @@ python eval/structured_labels.py --write     # write them (hand labels, when imp
   dev chooses every pipeline setting, test is scored once. Eight of the note-only questions took the visits Rachel
   confirmed in her silver standard (`eval/import_silver_standard.py`). (Before 23 Nov: 38, train 20 / dev 10 / test 8;
   Milestone 4 used 30 dev / 8 test.)
-- **Main answer key since 30 Nov: Rachel's LLM-assisted relevance labels** (`data/golden_llm.jsonl`, the default
-  `core.data.GOLDEN`; `eval/import_llm_labels.py <sheet> --write`). Her sheet: 154 queries x 226 visit numbers, each
-  1 / 0 / unsure, made with PennChat (Penn's approved LLM) by giving it each visit's structured records and transcript with a fixed prompt
-  (1 = clearly supported, 0 = clearly absent or contradicted, unsure = can't tell; read negations, temporal wording and
-  lay terms carefully). Kept: 127 Part A queries with at least one relevant visit (train 75 / dev 28 / test 24, ~60/20/20
-  per category, seed 5980; queries with the same relevant set, e.g. "hypertension" / "htn" / "I10 OR high BP", share a
-  split). Left out: Part B (14 study-tracker queries the system can't answer), 13 with no relevant visit, and every
-  "unsure" (treated as unjudged = not relevant). `load_jsonl` drops labels for visits not in the local export (her
-  sheet covers 226 visit numbers, 118 judged; the export has 104). Mapping check: her "I10" query vs our I10 labels
-  Jaccard 0.97. `OBSERVER_GOLDEN=data/golden_set.jsonl` scores against the code-based key instead; the label scripts
-  (structured_labels, make_split, import_labels, import_silver_standard) always use that file (`STRUCTURED`).
-  **Needs a Colab run:** retrain the re-ranker on it and rerun the evaluations (results before 30 Nov used the
-  code-based key).
-- **Second answer key:** Rachel's silver standard, 140 questions (102 with confirmed visits) in
-  `data/silver_standard.jsonl`, scored by `eval/silver_eval.py` and never tuned on.
+- The reviewed silver standard (140 questions, 102 with confirmed visits) is scored by `eval/silver_eval.py` as a
+  reference.
 
 **Limit:** a code shows the concept was recorded at the visit, not that the note says it. Notes that mention a
 condition without a code count as misses, and the labels share a source with the diagnosis and medication header on
 every chunk. `eval/silver_label.py` (LLM judges with agreement statistics and a human sample) remains available as an
 optional cross-check, but it is not part of the default pipeline.
 
-## Results (structured-field labels, 38 questions)
+## Earlier results (reference keys, before the category query set)
 
 Rows are notes only (94 visits) unless they say transcripts (104 visits). Since 22 Nov the questions are split train 20 /
 dev 10 / test 8: the re-ranker is fitted on train and every setting is chosen on dev, so dev numbers before and after
@@ -147,7 +161,7 @@ the labels come from the same fields:
 
 Hand labels for a sample of questions are the way to measure how much of the gain is real.
 
-### Results on the main answer key (Rachel's LLM-assisted labels, 30 Nov; `results/2026-11-30_*`)
+### Results on the first LLM-assisted key (reference, 30 Nov; `results/2026-11-30_*`)
 
 127 questions, train 75 / dev 28 / test 24. These are the headline numbers from 30 Nov on; earlier tables use the
 code-based key.

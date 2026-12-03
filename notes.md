@@ -73,27 +73,41 @@ and the lab.
 
 ## How we measure
 
-- **Labels:** a visit is relevant when its structured record shows the concept (an ICD-10 code, a medication order,
+- **Main answer key: the category query set (3 Dec).** `data/category_queries.csv` holds 200 queries: **8 categories x
+  5 topic areas x 5 wordings**. Categories: plain condition or finding, negation, abbreviations and shorthand, temporal
+  status, rare or specific terminology, medication or procedure, long or ambiguous natural language, inferential
+  (reasoning within a record). Topic areas: symptoms and findings, medications and treatment, preventive care and
+  screening, lifestyle and health behaviors, communication and visit experience. Each of the 40 topics (e.g. PLN01,
+  chest pain) is one information need asked five ways: clinical, lay, long sentence, shorthand, misspelling. The split
+  is by topic, so every wording of a topic is on the same side: **dev 24 topics / 120 queries, test 16 topics / 80
+  queries** (15 dev and 10 test per category); there is no train split.
+- **Labels:** Rachel's sheet, one row per query (keyed by `query_id`) and one column per visit, each 1 / 0 / unsure,
+  made the same way as before (PennChat, Penn's approved LLM, one visit's records and transcript at a time with a
+  fixed prompt). `python eval/import_category_labels.py <sheet> --write` writes `data/golden_category.jsonl`, which
+  becomes the default `core.data.GOLDEN`; "unsure" is left out (unjudged), queries with no relevant visit are listed
+  and dropped, and labels for visits outside the local export are dropped on load.
+- **Re-ranker protocol:** `eval/train_ranker.py` uses topic-grouped 5-fold cross-validation on dev (all five wordings
+  of a topic in one fold) to choose C and the Qwen3 features, fits the final model on all of dev, and scores test once
+  (`--test`). Dev scores of `observer_ltr` are therefore in-sample; comparisons use test.
+- **Why we pivoted:** the earlier questions were collected over time and were all over the place: some kinds of question
+  had many examples, others one or two, and the same need appeared under different names. The category set gives every
+  kind of question the same number of examples and asks each need five ways, so a score per category, per wording
+  and per topic area means something.
+- **Earlier keys, kept as reference only:** the code-based key (`data/golden_set.jsonl`, 46 labeled questions), the
+  first LLM-assisted key (`data/golden_llm.jsonl`, 127 questions) and the reviewed silver standard
+  (`data/silver_standard.jsonl`). Nothing is tuned on them any more; `OBSERVER_GOLDEN=data/golden_llm.jsonl` or
+  `--key silver` re-scores against them. Results dated before 3 Dec used these keys.
+
+**Earlier keys (reference):**
+
+- **Code-based labels:** a visit is relevant when its structured record shows the concept (an ICD-10 code, a medication order,
   a referral / immunization / mammogram order, or blood pressure ≥ 140/90). Rules are in `eval/structured_labels.py`;
   `--check` must report 0 differences.
 - **Questions:** 51 in `data/golden_set.jsonl`; train fits the re-ranker, dev chooses every setting, test is scored once.
   46 labeled since 23 Nov: train 21, dev 15, test 10. Eight questions with no structured field (L32, N01, N05, N06, N07,
   N10, N13, N16) took the visits Rachel confirmed in her silver standard (`eval/import_silver_standard.py`); they keep
   their split. Still unlabeled: L33, N02, N04, N11, N18. Results before 23 Nov used 38 (train 20 / dev 10 / test 8).
-- **Main answer key since 30 Nov: Rachel's LLM-assisted relevance labels** (`data/golden_llm.jsonl`, the default
-  `core.data.GOLDEN`; `eval/import_llm_labels.py <sheet> --write`). Her sheet: 154 queries x 226 visit numbers, each
-  1 / 0 / unsure, made with PennChat (Penn's approved LLM) by giving it each visit's structured records and transcript with a fixed prompt
-  (1 = clearly supported, 0 = clearly absent or contradicted, unsure = can't tell; read negations, temporal wording and
-  lay terms carefully). Kept: 127 Part A queries with at least one relevant visit (train 75 / dev 28 / test 24, ~60/20/20
-  per category, seed 5980; queries with the same relevant set, e.g. "hypertension" / "htn" / "I10 OR high BP", share a
-  split). Left out: Part B (14 study-tracker queries the system can't answer), 13 with no relevant visit, and every
-  "unsure" (treated as unjudged = not relevant). `load_jsonl` drops labels for visits not in the local export (her
-  sheet covers 226 visit numbers, 118 judged; the export has 104). Mapping check: her "I10" query vs our I10 labels
-  Jaccard 0.97. `OBSERVER_GOLDEN=data/golden_set.jsonl` scores against the code-based key instead; the label scripts
-  (structured_labels, make_split, import_labels, import_silver_standard) always use that file (`STRUCTURED`).
-  **Needs a Colab run:** retrain the re-ranker on it and rerun the evaluations (results before 30 Nov used the
-  code-based key).
-- **Rachel's silver standard (23 Nov):** `data/silver_standard.jsonl`, 140 questions from her reviewed document
+- **Reviewed silver standard (23 Nov, reference):** `data/silver_standard.jsonl`, 140 questions from her reviewed document
   (wording + visit IDs only; evidence text left out): 102 with confirmed visits, 16 marked "transcript needed"
   (`partial`), 4 whose evidence is only in the surveys (the system doesn't load them), 18 with none. Labels come from
   a person reading the visits, not the rules, so they test the imitation caveat below. Held out: nothing is fitted or
@@ -173,7 +187,7 @@ removable filter chips ("any sex" / "all ages" / "any year"), History and Cohort
 `/visits` endpoint and the Observer logo. Works with the chat memory: "what medications are they on?" and
 "tell me more about V12" show their visits in the results pane.
 
-## Results on the main answer key (Rachel's LLM-assisted labels, 30 Nov; `results/2026-11-30_*`)
+## Results on the first LLM-assisted key (reference, 30 Nov; `results/2026-11-30_*`)
 
 127 questions, train 75 / dev 28 / test 24. These are the headline numbers from 30 Nov on; earlier tables use the
 code-based key.
