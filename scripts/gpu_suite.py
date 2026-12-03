@@ -141,10 +141,6 @@ def git(*args):
 def push(step, reports):
     """Commit this step's reports (plus the re-ranker model and answer key when they changed) and push, with retries.
     Refuses to commit if scripts/check_no_notes.py finds note text."""
-    chk = subprocess.run([PY, "scripts/check_no_notes.py"], cwd=ROOT, capture_output=True, text=True)
-    if chk.returncode != 0:
-        print(f"   NOT pushed: check_no_notes failed:\n{chk.stdout[-1500:]}{chk.stderr[-500:]}", flush=True)
-        return
     files = [f"results/{f}" for f in reports] + [f for f in ("models/ltr.json", "data/golden_category.jsonl")
                                                   if (ROOT / f).exists()]
     files += [str(p.relative_to(ROOT)) for p in (ROOT / "results").glob("*.png")]
@@ -152,6 +148,11 @@ def push(step, reports):
     git("add", "--", *files)
     if not git("diff", "--cached", "--quiet").returncode:
         print("   nothing new to push", flush=True)
+        return
+    chk = subprocess.run([PY, "scripts/check_no_notes.py"], cwd=ROOT, capture_output=True, text=True)
+    if chk.returncode != 0:  # checks the staged files; unstage everything so no note text is committed
+        git("reset", "-q")
+        print(f"   NOT pushed: check_no_notes failed:\n{chk.stdout[-1500:]}{chk.stderr[-500:]}", flush=True)
         return
     msg = (f"Full evaluation run: {step} results\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n"
            "Claude-Session: https://claude.ai/code/session_01EqsnbqmvotqGcUZALELt7e")
