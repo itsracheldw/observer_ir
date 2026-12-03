@@ -16,7 +16,8 @@ Steps (in order)
     retrieval   harness, dev and test: hand-set weights vs learned re-ranker
     silver      earlier reviewed silver standard (reference only, from before the category query set)
     query_types nDCG@10 by query category (8 categories, plus wording and topic area; 95% intervals) on the held-out
-                test questions of the category set: retrieval systems and the agent without / with the model
+                test questions of the category set: BM25, hand-set weights, the learned re-ranker, the re-ranker +
+                MedCPT cross-encoder (weight 0.5), and the agent without / with the model
     bias        miss rate and false positives by sex and age
     cutoff      how many results to show (dynamic_k) with the learned re-ranker
     embeddings  Qwen3-Embedding vs MiniLM (harness, dev and test); needs requirements-dense.txt
@@ -63,7 +64,8 @@ def steps(model, small, per_category=None):
         ("silver", "earlier silver standard (reference only)",
          [["eval/silver_eval.py", "--systems", "bm25", "observer_sparse", "observer_mean", "observer_ltr"]]),
         ("query_types", "performance by query category: retrieval systems, then the agent without and with the model",
-         [["eval/query_type_eval.py", "--systems", "bm25", "observer_sparse", "observer_ltr", "--llm", "none", model]]),
+         [["eval/query_type_eval.py", "--systems", "bm25", "observer_sparse", "observer_ltr", "observer_ltr_ce",
+           "--llm", "none", model]]),
         ("bias", "bias by sex and age", [["eval/targeted_tests.py"]]),
         ("cutoff", "result count (dynamic_k)", [["eval/dynamic_k.py"]]),
         ("embeddings", "Qwen3-Embedding vs MiniLM",
