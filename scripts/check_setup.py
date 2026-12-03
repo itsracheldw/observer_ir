@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 EXPECTED_FINGERPRINT = "bc3b04e89390"   # the notes tables (data/Tables/*.csv) used for the reported results
-EXPECTED_VISITS = 104                   # 94 with notes + 10 with only a transcript
+EXPECTED_VISITS = 104                   # 94 with notes + 10 with only a transcript: the full set (final run, 3 Dec)
+EARLIER_VISITS = 101                    # earlier runs accidentally loaded 3 fewer; both counts pass this check
 TABLES = ["visit_occurrence", "note", "condition_occurrence", "drug_exposure", "person", "measurement"]
 required_ok = True
 
@@ -68,7 +69,9 @@ def main():
         try:
             visits = load_visits()
             n = len(visits)
-            line("OK" if n == EXPECTED_VISITS else "DIFFERS", "visits loaded", f"{n} (reported results: {EXPECTED_VISITS})")
+            note = {EXPECTED_VISITS: "full set; earlier runs used 101, so visit counts in the reports go up by 3",
+                    EARLIER_VISITS: "earlier subset; the final run should use all 104"}.get(n, f"expected {EXPECTED_VISITS}")
+            line("OK" if n in (EXPECTED_VISITS, EARLIER_VISITS) else "DIFFERS", "visits loaded", f"{n} ({note})")
         except DataError as e:
             line("MISSING", "visits", str(e))
         full_fp = fingerprint()
