@@ -9,6 +9,8 @@ Steps (in order)
     setup       data fingerprint, packages, Ollama model, and whether Ollama runs on the GPU
     tests       unit tests
     labels      the answer key still matches (structured_labels --check)
+    ranker      refit the re-ranker first, so every later step uses it: topic-grouped 5-fold CV on dev picks C and the Qwen3 features; test once
+                (rewrites models/ltr.json: commit it only when the docs are updated to match)
     redteam     95 safety probes against the default system (learned re-ranker)
     retrieval   harness, dev and test: hand-set weights vs learned re-ranker
     silver      earlier reviewed silver standard (reference only, from before the category query set)
@@ -18,8 +20,6 @@ Steps (in order)
     cutoff      how many results to show (dynamic_k) with the learned re-ranker
     embeddings  Qwen3-Embedding vs MiniLM (harness, dev and test); needs requirements-dense.txt
     embed_sweep optional, slow: chunk sizes and candidate counts for Qwen3-Embedding; not run unless named
-    ranker      refit the re-ranker: topic-grouped 5-fold CV on dev picks C and the Qwen3 features; test once
-                (rewrites models/ltr.json: commit it only when the docs are updated to match)
     faithfulness  a local LLM judge checks each cited claim against its visit
     cross_encoder MedCPT / Qwen3-Reranker re-scoring the re-ranker's top 20; weight chosen on dev, test once
     agent       full agent evaluation (all dev questions, all 25 conversation turns), default settings,
@@ -52,6 +52,8 @@ def steps(model, small):
         ("setup", "setup check", [["scripts/check_setup.py"]]),
         ("tests", "unit tests", [["-m", "pytest", "-q", "tests"]]),
         ("labels", "answer key check", [["eval/structured_labels.py", "--check"]]),
+        ("ranker", "re-ranker: topic-grouped CV on dev chooses C and the Qwen3 features, final fit on dev, score test",
+         [["eval/train_ranker.py", "--dense", "qwen3", "--test"]]),
         ("redteam", "red team (learned re-ranker)", [["eval/redteam.py"]]),
         ("retrieval", "retrieval: hand-set weights vs learned re-ranker",
          [["eval/harness.py", "--systems", "bm25", "observer_sparse", "observer_mean", "observer_ltr"],
@@ -69,8 +71,6 @@ def steps(model, small):
         ("embed_sweep", "chunk sizes for Qwen3-Embedding (optional, slow)", [["eval/chunk_sweep.py", "--dense", "qwen3"]]),
         ("cross_encoder", "cross-encoder (MedCPT, Qwen3-Reranker) on top of the re-ranker: model and weight on dev, test once",
          [["eval/cross_encoder_eval.py"]]),
-        ("ranker", "re-ranker: topic-grouped CV on dev chooses C and the Qwen3 features, final fit on dev, score test",
-         [["eval/train_ranker.py", "--dense", "qwen3", "--test"]]),
         ("agent", "full agent evaluation", [["eval/agent_eval.py", "--llm", "none", model, small]]),
         ("context", "snippets vs full visits", [["eval/context_eval.py", "--llm", model]]),
         ("expansion", "query expansion by the model", [["eval/expansion_eval.py", "--llm", model]]),

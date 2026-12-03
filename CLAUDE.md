@@ -185,7 +185,7 @@ endpoint (`scripts/check_llm.py` tests an endpoint with made-up text); research-
   `python eval/import_category_labels.py <sheet> --write` -> `data/golden_category.jsonl` (default `GOLDEN` once it
   exists; until then the reference key with a stderr note). Re-ranker: topic-grouped 5-fold CV on dev chooses C and
   the Qwen3 features, final fit on all of dev, test once (`train_ranker.py --test`); dev scores of observer_ltr are
-  in-sample. `query_type_eval.py` defaults to test. Pivot reason (user's words): the earlier queries were all over the
+  in-sample. `query_type_eval.py` defaults to test. `colab/observer_ir_colab.ipynb` picks up the newest sheet from the Drive folder `DRIVE_LABELS`, imports it, refits the re-ranker first (gpu_suite step order) and reruns every evaluation. Pivot reason (user's words): the earlier queries were all over the
   place; the category set makes them match the categories. **Needs Rachel's labels and a Colab/Mac run.**
 - **Earlier keys, kept as reference only** (explain the pivot; nothing tuned on them): the first LLM-assisted key
   below, the code-based key and the silver standard.
