@@ -36,9 +36,9 @@ TRANSCRIPT_COLUMNS = ("Timestamp", "Speaker", "Transcript", "Affect", "Proficien
 # ---- passages (section 3.1) ----
 PASSAGE_WORDS = 250
 PASSAGE_OVERLAP = 50
-# Token check: query + task text + the S5 prompt template + passage must fit this many S5 tokens; longer passages are
-# split for every model. 512 is the smallest cross-encoder input in the study (MedCPT, S5b), so every model,
-# appendix included, reads whole passages.
+# Token check: under each cross-encoder's tokenizer (S5's and S5b's), its prompt + task text + longest query + the
+# passage must fit this many tokens; a passage over either is split for every model (pipeline/passages.py). 512 is the
+# smallest cross-encoder input in the study (MedCPT, S5b), so every model, appendix included, reads whole passages.
 PASSAGE_TOKEN_LIMIT = 512
 
 # ---- models (section 3.2) ----
@@ -73,3 +73,12 @@ WORDINGS = ("clinical", "lay", "long_sentence", "shorthand", "misspelling")
 # ---- supervised re-ranker (section 3.3) ----
 RERANKER_FOLDS = 5
 RERANKER_C_GRID = (0.001, 0.01, 0.1, 1.0, 10.0, 100.0, 1000.0)
+
+
+def show(path):
+    """A path for printing: relative to the repo when inside it."""
+    path = Path(path)
+    try:
+        return str(path.resolve().relative_to(ROOT))
+    except ValueError:
+        return str(path)

@@ -264,13 +264,15 @@ Every model gets exactly the same input. The models differ only in how they scor
    The structured fields appear **once**, as their own passage. They are not repeated on every passage, so code-based
    facts don't count several times over.
 2. **Passages.** Windows of 250 words with a 50-word overlap, within each source, so a passage never mixes sources
-   (e.g. note and transcript). 250 words is chosen to fit every model's input limit, including the cross-encoder's
-   (about 512 tokens), not taken from the literature; 128 and 512 words are tested in section 4.4.
-   - **Token check (before any model runs):** every passage is counted with the S5 tokenizer, together with the
-     query and task text. Lab and structured lines ("column: value", numbers, units) can use more tokens per word
-     than prose.
-   - If any passage is over the limit, it is split at the limit **for all models**, so every model still gets the
-     same passages. The number of passages split is recorded here: [_____].
+   (e.g. note and transcript). 250 words is chosen to fit the smallest input limit in the study, 512 tokens (the
+   MedCPT cross-encoder, S5b; Qwen3-Reranker reads much longer inputs), not taken from the literature; 128 and 512
+   words are tested in section 4.4.
+   - **Token check (before any model runs):** every passage is counted with both cross-encoder tokenizers (S5 and
+     S5b), each together with its own prompt, the task text and the longest query, against 512 tokens. Lab and
+     structured lines ("column: value", numbers, units) can use more tokens per word than prose.
+   - If any passage is over the limit under either tokenizer, it is split until it fits both, **for all models**
+     and whether or not S5b is run, so every model gets the same passages and none is cut short. The number of
+     passages split is recorded here: [_____].
 3. **Visit score.** A visit's score is the score of its best passage (MaxP; Dai & Callan, 2019).
 4. **Query cleanup,** the same for all models: Unicode normalization, removal of invisible and control characters,
    lowercasing. Any other query rewriting belongs to S2 only, because rewriting is what S2 tests.
@@ -617,7 +619,8 @@ What the code has to produce, in order. Each step prints counts, IDs and numbers
    wordings of each topic identical. Label profile: relevant and unsure visits per topic, topics with zero or one
    relevant visit (section 2.4).
 4. Column check: every column the labeler sees appears in the models' text, apart from the bare IDs (section 2.1).
-5. Input-size check for the labeling calls, and the passage token check under the S5 tokenizer (sections 2.3, 3.1).
+5. Input-size check for the labeling calls, and the passage token check under the S5 and S5b tokenizers (sections
+   2.3, 3.1).
 6. Evidence-source check (section 2.3) and repeat-run agreement (section 2.3).
 7. Unit tests pass: document builder, passage splitter, MaxP, RRF, tie order, every metric.
 
