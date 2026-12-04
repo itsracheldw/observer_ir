@@ -26,7 +26,7 @@ Folders that hold only `.gitkeep` are placeholders: the file goes there when it 
 | `data/Tables/` | The Observer export tables (CSV) | Copy in from approved storage; never committed |
 | `data/Transcripts/` | One transcript CSV per visit (`<visit_occurrence_id>.csv`) | Copy in from approved storage; never committed |
 | `data/vocab/` | RxNorm / RxClass / abbreviation files | Fetched by `scripts/update_vocab.py`; not committed |
-| `labeling/` | The labeling prompt and settings, without workspace paths | To add |
+| `labeling/` | `llm_labeler.py`, the labeling notebook (Databricks source format, no workspace paths), and its run steps | Done |
 | `pipeline/` | Document builder, passages, S1-S5, appendix models | To build |
 | `core/knowledge.py` | Reads the vocabulary files for S2 | Done |
 | `eval/metrics.py` | Metric cross-check for `ir-measures` | Done |

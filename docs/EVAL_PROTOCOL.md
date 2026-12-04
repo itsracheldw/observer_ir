@@ -170,7 +170,8 @@ These are written down so they can't be invented after the fact. They are **not*
 - **Provenance:** produced by Rachel Wu with the labeling notebook. These are **model-made labels, not human
   judgments** (section 6).
   - **Notebook:** `llm_labels_notebook (5).ipynb` (SHA-256 `63879e006a583530...`, before its workspace paths are
-    filled in). It writes `query_visit_labels_f.csv` from an empty cache folder (`llm_label_cache_f`), so every label
+    filled in), kept in the repo as `labeling/llm_labeler.py` (Databricks source format; the same code, with the
+    paths set in widgets instead of the file; run steps in `labeling/README.md`). It writes `query_visit_labels_f.csv` from an empty cache folder (`llm_label_cache_f`), so every label
     comes from this run, and it stops instead of writing the file if any visit fails.
   - **Model:** Claude Opus 5.5, served by Databricks (endpoint `system.ai.claude-opus-5-5`). Default sampling
     settings, one run.
