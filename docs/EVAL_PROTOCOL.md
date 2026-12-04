@@ -2,9 +2,9 @@
 
 Written before any model is scored on these labels. It fixes the data, the models, the metrics, the statistics and the
 outputs, so the choices can't drift after we see results. A change made after scoring goes in the deviations log
-(section 8) and is reported as exploratory.
+(section 7) and is reported as exploratory.
 
-Status: **draft**. The open decisions (section 7) must be settled before the freeze tag `eval-protocol-v1` is set.
+Status: **draft**. The tag `eval-protocol-v1` is set before any model is scored.
 The tag marks the commit whose code produces every reported number.
 
 ---
@@ -19,9 +19,21 @@ change with:
 2. the **topic area** (5 areas, e.g. symptoms, medications);
 3. the **wording** (5 ways of asking the same thing, e.g. clinical, lay, misspelled)?
 
-### 1.2 Planned comparisons
+The study answers two questions from the same runs, each in its own report:
 
-Each of these isolates one design factor (section 3.2):
+| | Question | Status | Report |
+|---|---|---|---|
+| **A** | Which design choices make retrieval better, and by how much? | **Primary** (confirmatory tests) | Report A (section 5.1) |
+| **B** | Which system ranks first, and which should a researcher use? | **Secondary** (supporting, no confirmatory claim) | Report B (section 5.2) |
+
+Both reports use the same labels and topics, so **Report B is not independent confirmation of Report A**. Agreement
+between them is not extra evidence.
+
+### 1.2 Planned comparisons (question A)
+
+Question A asks **which design choices make retrieval better, and by how much**. Its formal tests are five planned
+comparisons. Each isolates one design factor (section 3.2), so a difference has a
+single explanation:
 
 | ID | Comparison | Question |
 |---|---|---|
@@ -31,13 +43,21 @@ Each of these isolates one design factor (section 3.2):
 | C4 | S4 vs S3 | Does adding keyword search to dense search help? |
 | C5 | S5 vs S4 | Does a cross-encoder, reading question and passage together, improve the ranking? |
 
-### 1.3 Expectations stated in advance
+### 1.3 Ranking (question B)
+
+Question B asks which system ranks first, how sure that is, and what each system costs to run. It is answered with
+rank probabilities, rank intervals, an optional formal best-model test (all secondary) and time per query (section
+4.5). None of it changes the question A tests.
+
+### 1.4 Expectations stated in advance
 
 These are written down so they can't be invented after the fact. They are **not** tested formally.
 
 - **Wording:** S3 loses less than S1 from clinical to lay and misspelled wording.
 - **Negation, abbreviations and shorthand:** S2 gains most over S1.
 - **Long or ambiguous and inferential questions:** S5 gains most over S4.
+- **INF05 (gender concordance):** every model scores near the random baseline. The answer needs comparing two
+  structured fields, which none of the five models is built to do.
 
 ---
 
@@ -47,59 +67,165 @@ These are written down so they can't be invented after the fact. They are **not*
 
 - **Source:** the Observer project export (OMOP tables) from Dr. Kevin Johnson's lab, kept only on approved storage
   (local disk, or the Penn-managed Google Drive and Colab). It is never committed.
+- **De-identification:** the data owner confirmed that the export tables are de-identified and that **all of them
+  may be used for this project**. So every table is used, by the labeler and by the models.
 - **Layout:**
-  - `Data/Tables/`: one CSV per table, described in `observer_data_dic_tables_and_cols.xlsx`.
-  - `Data/Transcripts/`: one CSV per visit, named `<visit_occurrence_id>.csv`.
-- **Unit:** the visit (`visit_occurrence_id`). There are 104 visits from 101 patients. 94 have clinic notes and
-  transcripts; 10 have only a transcript.
-- **Tables used:**
-  - `visit_occurrence`, `person`
-  - `note`
-  - `condition_occurrence` (diagnoses, ICD-10)
-  - `drug_exposure`
-  - `procedure_occurrence` (referrals, immunizations, imaging)
-  - `measurement` (blood pressure)
-  - the visit transcript
+  - `data/Tables/`: one CSV per table, described in the data dictionary (`observer_data_dic_tables_and_cols.xlsx`,
+    kept locally).
+  - `data/Transcripts/`: one CSV per visit, named `<visit_occurrence_id>.csv`.
+  - Both folders are in the repo empty; the files are copied in from approved storage and git ignores them.
+- **Unit:** the visit (`visit_occurrence_id`): visits 1-104, from 101 patients. **Every visit has a transcript and
+  a clinic note** (104 transcript files in `data/Transcripts/`, one per visit; notes in `note`). The same-copy check
+  below confirms both counts.
+- **Which tables (principle): the models search what the labeler sees, no less and no more.**
+  - **No less:** a table the labeler used but the models can't search makes some relevant visits impossible to find.
+    Topic areas would then look hard for the wrong reason.
+  - **No more:** a table the models search but the labeler never saw lets models find visits labeled 0
+    without that evidence, and penalizes them for it.
+  - Section 2.3 lists exactly what the labeling notebook sends. **Parity rule: every column the labeler sees is in
+    the models' text, rendered as "column: value", including dates, timestamps, race, ethnicity and birth years.**
+    Judging which fields "can't matter" is itself a choice that could favour some models, so none is made.
+  - The only exception is bare ID numbers, which are arbitrary keys with no meaning: `id`, `person_id`,
+    `provider_id`, `visit_occurrence_id`, `procedure_id`, `order_proc_deid`, `user_id`, `workstation_id`,
+    `metric_id` and each `*_concept_id` (its name, from
+    `concept`, is kept next to it, as the labeler sees it). The ICD-10 code (`concept_code`) is kept.
+  - **Column check** (by script, before any model runs): every column name the labeling notebook sends appears in the
+    models' text for at least one visit, apart from the ID list above.
+  - **Same copy of the data.** The labeler runs on the Databricks copy; the models run on the local copy. Before any
+    model runs, one counting script runs on both and must agree on the 104 visit IDs, the rows per table per visit, the
+    lab rows per visit after the window, and the transcript rows per visit (counts only). Any difference is fixed or
+    logged before a model runs.
 
-  Other tables in the export (observations, labs, surveys) are not used (open decision 7.5).
-- **Fingerprint:** the data fingerprint from `scripts/check_setup.py` is recorded with every run. A run on different
-  data is not comparable.
+| Table | Used? | How | Topics it can serve (examples) |
+|---|---|---|---|
+| `note` | Yes | Note passages (text), with the note's date, type and status | All |
+| Transcript (`data/Transcripts/`) | Yes | Transcript passages: every row with its Timestamp, Speaker, Transcript, Affect and Proficiency | All; communication topics especially |
+| `condition_occurrence` | Yes | Structured passage: every column (primary-diagnosis flag, the EHR's diagnosis name, the ICD-10-CM code, and the official name from `concept`) | Symptoms, sleep apnea, blood pressure |
+| `drug_exposure` | Yes | Structured passage: every column (ordering, start and end dates, description, quantity) | Medications, statins, sleep aids; stopped or past medications |
+| `procedure_occurrence` | Yes | Structured passage: every column (ordering date, type, description, planned or done) | Vaccines, colonoscopy, lung cancer screening |
+| `measurement` | Yes | Structured passage: every column, i.e. all vitals (BP, weight, height, pulse, SpO2) | Blood pressure topics, weight loss |
+| `visit_occurrence`, `person` | Yes | Structured passage: every column (visit date and time, setting, tier, ambient flag; the patient's birth year, sex, race and ethnicity). Age: see below | Screening eligibility |
+| `patient_survey` | Yes | Survey passage (rendering below) | Shared decision-making, end-of-visit concerns, worry |
+| `provider_survey` | Yes | Survey passage (rendering below) | Teach-back, disagreement, patient understanding |
+| `labs` | Yes | Lab passage: every column of the patient's labs in a window around the visit (rule below), the same window the labeler gets | Statins (lipids), screening tests, screening eligibility |
+| `concept` | Lookup | Not a passage. Every `*_concept_id` the labeler sees gets its name from `concept` next to it (diagnoses; the patient's and provider's sex, race and ethnicity), as the labeler sees it | All diagnosis-based topics; a second, standard wording of each diagnosis |
+| `observation` | Yes | Media passage: one line per file (file type, path, date). The index of the visit's media files, not clinical observations | Few or none expected |
+| `audit_logs` | Yes | Audit passage: one line per record-access event (time, user occupation, action, metric name, description, type, group, event type and subtype) | Few or none expected; record access and documentation activity |
+| `provider` | Yes | Structured passage: every column (birth year, gender, race, ethnicity) | Patient-provider gender concordance |
+
+- **Demographic fields stay in** (patient and provider race and ethnicity, birth years), because the labeler sees
+  them. No query mentions them, so keyword models can't match on them; an embedding model could be nudged slightly.
+  Nothing in the agent or the page displays them.
+- **Age at visit:** the text holds exactly what the labeler sees: the birth year and the visit date, plus
+  `age_at_visit` only if the exported `visit_occurrence` has that column (the data dictionary lists it; the local
+  copy's header does not). The page's age filters compute age separately.
+- **Survey rendering: as the labeler sees it.**
+  - The labeler gets the survey rows as raw CSV: column names (e.g. `visit_related_4`) and numeric codes, with no
+    question text and no meaning for the codes.
+  - So each coded answer is written as "column name: value", and open-ended answers are kept word for word.
+  - Patient and provider surveys are separate passages. A visit without a survey has no survey passage.
+  - Writing the coded answers with their question and answer label (e.g. "Provider listened carefully: Yes,
+    definitely") would give the models more than the labeler has. It is a sensitivity analysis (section 4.4), not the
+    main corpus.
+- **Lab window (the labeler and the models use the same rule):**
+  - `labs` holds each patient's whole lab history and is keyed by `person_id`, not by visit. About 125,000 rows in
+    the local copy: a median of about 730 per visit, up to about 6,400.
+  - Each visit gets that patient's labs ordered from **365 days before to 30 days after** the visit date, keeping
+    only the **most recent result per test** (procedure + component).
+  - A lab can count for more than one visit of the same patient. Labs with a missing order date are not used.
+  - In the local copy, 96 of 104 visits get labs: a median of about 57 rows, up to about 373.
+  - Why: the whole history does not fit in one labeling call, and years-old results say little about the visit.
+- **Fingerprint:** a SHA-256 over the table and transcript files, computed by the pipeline, is recorded with every
+  run. A run on different data is not comparable.
 
 ### 2.2 Queries
 
-- **File:** `data/category_queries.csv` (SHA-256 `6f8423e1a6eecb3a7617a80811490531032cdfd4fdd98a6b7b25ef9bcc228413`).
+- **File (final query list):** `data/queries_original.csv`, the only query file in the repo. Its SHA-256 is recorded before any
+  model runs.
+  - It is also the labeler's input: the notebook's `QUERIES_CSV`. So the label file and the evaluation use the same
+    query IDs and text.
 - **Design:** 200 queries = 40 topics x 5 wordings.
   - A topic is one information need, e.g. PLN01, chest pain.
   - The 40 topics fill an 8 question type x 5 topic area grid, one topic per cell.
   - Each topic is asked in 5 wordings: clinical, lay, long sentence, shorthand and misspelling.
-- How the queries were written, including whether any model's output was looked at, is recorded before the freeze
-  (open decision 7.3).
+- **Topic criteria:** each topic fits its cell. No retrieval model's output is used to choose or word a topic.
+- **INF05 (patient-provider gender concordance)** is the one topic whose answer sits entirely in structured fields,
+  in two tables (`person` and `provider`). It is expected to be hard for text retrieval (section 1.4).
+- **How the queries are written:** generated by an LLM. The model used and any edits by the team are recorded before any
+  model runs.
 
 ### 2.3 Relevance labels
 
-- **File:** `query_visit_labels.csv` (SHA-256 `ca58bced337756f1b3cf5b22b5e5b4b08734bcd78bfc3d72b1eb477989f1deea`).
-- **Judging:** every query was judged against **all 104 visits**: 1 = relevant, 0 = not relevant, -1 = unsure.
-  - Judging every visit means there is no pooling bias: no model's output decided which visits were judged.
+- **Answer key:** `data/labels/query_visit_labels_f.csv`, the only label file in the repo: 200 queries, 40 topics, 104 visits.
+  - It is the **only** label set any model is scored against.
+  - It does not change once any model has been scored; its SHA-256 is recorded here before the first model run.
+- **Judging:** every query is judged against **all 104 visits**: 1 = relevant, 0 = not relevant, -1 = unsure.
+  - Judging every visit means there is no pooling bias: no model's output decides which visits are judged.
   - All 5 wordings of a topic share one label set.
-- **Provenance:** who labeled, what they looked at and whether a model assisted are recorded here before the freeze
-  (open decision 7.3).
+- **Provenance:** produced by Rachel Wu with the labeling notebook. These are **model-made labels, not human
+  judgments** (section 6).
+  - **Notebook:** `llm_labels_notebook (5).ipynb` (SHA-256 `4fc8907b6969a05d...`, before its workspace paths are
+    filled in). It writes `query_visit_labels_f.csv` from an empty cache folder (`llm_label_cache_f`), so every label
+    comes from this run, and it stops instead of writing the file if any visit fails.
+  - **Model:** Claude Opus 5.5, served by Databricks (endpoint `system.ai.claude-opus-5-5`). Default sampling
+    settings, one run.
+  - **No topic rules:** the model gets only each topic's clinical wording; no topics file with relevance rules is
+    used (`TOPICS_CSV = None`).
+  - **One call per visit**, for the 104 visits that have a transcript. Each call holds:
+    - the fixed instructions (in the notebook);
+    - the visit's rows from every table in the tables folder, as raw CSV;
+    - the visit's full transcript (Timestamp, Speaker, Transcript, Affect, Proficiency);
+    - the list of topics.
+  - **Tables sent:**
+    - `visit_occurrence`, `note`, `condition_occurrence`, `drug_exposure`, `procedure_occurrence`, `measurement`,
+      `patient_survey`, `provider_survey`;
+    - `person` and `provider`, joined through the visit;
+    - `concept`, as a lookup only: every `*_concept_id` column in the rows sent (diagnoses, person, provider) gets a
+      `*_concept_name` column next to it. The table itself is not sent;
+    - `labs`, joined by `person_id` with the window in section 2.1. The instructions tell the model that these are
+      the patient's labs from the year before to 30 days after the visit, latest result per test.
+    - `observation` and `audit_logs`, like the other per-visit tables (`EXCLUDE_TABLES` is empty).
+  - **By topic:** each topic is labeled once, from its clinical wording, and the label is copied to all five
+    wordings. So the five wordings share labels by construction.
+  - **Labels:** 1 = the data clearly show a match, 0 = no match or the opposite, -1 = unsure ("use this rather than
+    guessing"). The instructions ask the model to read negation, who a mention applies to, timing, and lay,
+    abbreviated or misspelled wording. They also say a structured code alone is not enough when the query is about
+    what was said in the visit.
+  - **Nothing cut short:** each visit goes whole into one call. Answers that stop early or miss a topic are retried,
+    and only complete answers are kept.
 - **Unsure labels:** handled as described in section 4.1.
+- **Evidence-source check (before any model runs):**
+  - For each topic, count the relevant visits whose topic terms appear in none of the sources used (section 2.1).
+  - These are visits whose evidence may sit only in a left-out table, or in wording the terms don't catch.
+  - The script prints counts only and looks at no model output. Topics with many such visits are reviewed and noted
+    before any model runs.
+- **Repeat-run agreement (label reliability):**
+  - After the main run, the same notebook relabels **10 visits** drawn at random with seed 5980 (`REPEAT_RUN = True`,
+    `REPEAT_N = 10`, `REPEAT_SEED = 5980`), with the same model, instructions and inputs, into its own empty cache
+    folder and its own file (`query_visit_labels_repeat.csv`).
+  - `eval/label_repeat_agreement.py` compares the two runs on those visits (40 topics x 10 visits = 400 labels) and
+    prints counts only: the share of labels that repeat, how many moved between 1 and 0, the 3 x 3 table of main vs
+    repeat labels, and Cohen's kappa.
+  - The result is recorded before any model runs and reported with the limitations (section 6). It does not change any label:
+    the main run stays the answer key. The repeat file is not committed.
+  - Cost: about 10 calls on the approved endpoint (roughly a tenth of the main run's cost).
 
-### 2.4 Exclusions (fixed now)
+### 2.4 Exclusions
 
-- **Topics with no relevant visit are excluded,** because nDCG, AP and recall are undefined without one. Today that is
-  **NEG03**. Negation therefore has 4 topics, and the analysis uses 39 topics (195 queries).
-- **Topics with one relevant visit stay in.** These are ABB02, MED03, RAR04 and RAR05. Their scores are
-  all-or-nothing, so section 4.4 repeats every result without them.
+- **Topics with no relevant visit are excluded,** because nDCG, AP and recall are undefined without one. The rule is
+  applied to the final label file. All **40 topics (200 queries)** are expected to be used. Any topic the final
+  labels leave with zero is excluded and listed here, with no replacement.
+- **Topics with one relevant visit stay in.** Their scores are all-or-nothing, so section 4.4 repeats every result
+  without them. The list comes from the final label file and is recorded before any model runs.
 - No topic or query is removed for any other reason after scoring.
 
-### 2.5 Split
+### 2.5 All topics, no held-out split
 
-- The query file fixes a split by topic: dev 24 topics, test 16 topics (2 per question type).
-- No main model learns from labels (section 3), so the main analysis uses **all 39 topics**.
-- The split is used for two things only:
-  - the supervised appendix model, which is fit on dev and scored on test;
-  - the sensitivity sweeps in section 4.4, which are run on dev only and never change a main model.
+- Every analysis uses **all 40 topics**. No main model learns from the labels and every setting is fixed in advance
+  (section 3), so there is nothing to hold topics out from.
+- The one appendix model that learns from labels, the supervised re-ranker, is scored by nested cross-validation
+  (section 3.3), which gives every topic a score from a model that never saw it.
+- The query file's `split` column is not used.
 
 ---
 
@@ -110,15 +236,25 @@ These are written down so they can't be invented after the fact. They are **not*
 Every model gets exactly the same input. The models differ only in how they score it.
 
 1. **Visit document.** One function builds each visit's text and every model uses it:
-   - **Note passages:** the visit's notes, HTML-decoded, progress notes first.
-   - **Transcript passages:** "Doctor: ..." / "Patient: ..." lines in time order.
-   - **One structured-fields passage:** diagnoses (name and ICD-10 code), medications, procedures and orders, blood
-     pressure.
+   - **Note passages:** the visit's notes, HTML-decoded, progress notes first. Each note's first passage starts with
+     its date, type and status.
+   - **Transcript passages:** one line per row in time order, "[Timestamp] Speaker: words", with the row's Affect
+     and Proficiency codes after it in brackets.
+   - **Structured passage:** every column the labeler sees from `visit_occurrence`, `person`, `provider`,
+     `condition_occurrence` (with the official ICD-10-CM name from `concept`), `drug_exposure`,
+     `procedure_occurrence` and `measurement`, one "column: value" line per field, minus the bare IDs of section 2.1.
+   - **Survey passages:** patient survey and provider survey, rendered as in section 2.1.
+   - **Lab passage:** the visit's labs under the window in section 2.1, one line per result with every column the
+     labeler sees (order date, test, code, order type and status, component, value, reference range and unit, flag,
+     lab status), minus the bare IDs.
+   - **Audit passages** and a **media passage:** the visit's `audit_logs` and `observation` rows, one line per row with
+     every column the labeler sees, minus the bare IDs.
 
    The structured fields appear **once**, as their own passage. They are not repeated on every passage, so code-based
    facts don't count several times over.
-2. **Passages.** Windows of 250 words with a 50-word overlap, within each source, so a passage never mixes note and
-   transcript. 250 words fits every model's input limit, including about 512 tokens for the cross-encoder.
+2. **Passages.** Windows of 250 words with a 50-word overlap, within each source, so a passage never mixes sources
+   (e.g. note and transcript). 250 words fits every model's input limit, including about 512 tokens for the
+   cross-encoder.
 3. **Visit score.** A visit's score is the score of its best passage (MaxP; Dai & Callan, 2019).
 4. **Query cleanup,** the same for all models: Unicode normalization, removal of invisible and control characters,
    lowercasing. Any other query rewriting belongs to S2 only, because rewriting is what S2 tests.
@@ -155,8 +291,8 @@ learns from the labels.**
 - **Query intent:** ConText also runs on the query. If the query asks about a denial, a family history or a past
   history, only mentions with that status count. Otherwise, only affirmed mentions count. A passage's BM25 score is
   computed over the counted mentions only.
-- **No other weights.** The earlier hand-set multipliers (x0.3, 0.5, 1.4, 1.5) and the 26 hand-written synonym groups
-  are not used. They were set while looking at earlier results. The old version is kept for comparison (section 3.3).
+- **No other weights:** no hand-set score multipliers and no hand-written synonym lists. Every resource is published
+  and fixed before scoring.
 
 #### S3: Dense retrieval (meaning-based)
 
@@ -189,14 +325,22 @@ Reported in an appendix, with no p-values:
 | **S2b:** S1 + mention context only | Splits S2: negation and context effect |
 | **S4b:** fusion of S2 and S3 | Best combination of the label-free parts |
 | **S5b:** S5 with the MedCPT cross-encoder (Jin et al., 2023) in place of Qwen3-Reranker | Domain-specific (PubMed-trained) vs general cross-encoder |
-| **Legacy `observer_sparse`** (hand-written rules) | How the team's earlier system compares to S2 |
 | **Supervised re-ranker:** logistic regression on the S1-S5 scores and the ConText flags | Does training on about 30 labeled topics beat the zero-shot models? |
 
-The supervised re-ranker is evaluated two ways:
-- **Nested topic-grouped cross-validation over all 39 topics:**
-  - outer: 5 folds, stratified by question type, seed 5980;
+**Supervised re-ranker: design and evaluation.**
+
+- **What it is:** a model fit for this study, on the answer key (section 2.3).
+  - **Inputs per (query, visit):** the S1-S5 scores and the ConText mention flags (counts of affirmed, negated,
+    historical, family and hypothetical mentions).
+  - **Model:** L2-regularized logistic regression; the only setting learned from labels is the penalty C.
+- **Why in the appendix:** questions A and B compare models that never learn from the labels. A model trained on the
+  same topics it is scored on would mix "which design helps" with "what can be learned from these labels". In the
+  appendix it answers one question of its own: does training on about 30 labeled topics beat the zero-shot models?
+- **Evaluated by nested topic-grouped cross-validation over all 40 topics:**
+  - outer: 5 folds, stratified by question type, seed 5980. Each topic is scored by a model that never saw it; all
+    5 wordings of a topic stay in the same fold;
   - inner: C chosen on the training folds only.
-- **Fit on dev, scored once on the 16 test topics.**
+- Its scores are compared with the five main models on the same 40 topics, descriptively (no p-values).
 
 ### 3.4 Out of scope
 
@@ -207,10 +351,16 @@ The supervised re-ranker is evaluated two ways:
 
 - **Code:** every number comes from the commit tagged `eval-protocol-v1`, or a later commit named in the deviations
   log.
+- **Inputs in the repo:** only `data/queries_original.csv` and `data/labels/query_visit_labels_f.csv` as query and
+  label files; the evaluation code reads these two. The labeling prompt and settings are committed in `labeling/`
+  with the tag, without the notebook's personal workspace paths.
 - **Versions:** model revisions (Hugging Face commit hashes), vocabulary versions, `requirements.lock`, the Python
   version and the device are written into every report.
 - **Caching:** embeddings are cached by model revision and data fingerprint.
 - **Seeds:** 5980 everywhere.
+- **Device for timing:** Apple M4, 16 GB, Apple GPU (MPS) for S3 and S5, fp32. The device and software versions are
+  recorded with the timings. If S5 has to run on the Penn-account Colab instead (too slow on the Mac), its time
+  is reported separately and not compared with times from the Mac.
 - **Run files:** each model's rankings are written in the standard TREC run format (query, visit, rank, score). They
   hold visit IDs only and stay in `results/runs/`, which git ignores.
 - **Metrics:** computed with `ir-measures` (MacAvaney et al., 2022) and checked against `eval/metrics.py` on the same
@@ -236,8 +386,8 @@ Relevance is binary. R = the number of relevant visits for the query.
   - Recall@10 (it can't reach 1 when R > 10, so it is reported but not ranked on);
   - reciprocal rank.
 - **Random baseline:** the expected value of each metric under a random order of the condensed visit list, from 1,000
-  shuffles (seed 5980). It is shown on every chart, because R ranges from 1 to 76: on a topic with 76 relevant visits,
-  random order already scores high.
+  shuffles (seed 5980). It is shown on every chart, because R varies widely between topics: on a topic with most
+  visits relevant, random order already scores high.
 
 ### 4.2 Aggregation
 
@@ -246,24 +396,33 @@ Relevance is binary. R = the number of relevant visits for the query.
 1. Score each query.
 2. **Overall, question type and topic area:** average the 5 wordings into one topic score, then average over topics.
    Each topic weighs the same.
-3. **Wording:** average each wording over the 39 topics. Every topic has all 5 wordings, so wording comparisons are
+3. **Wording:** average each wording over the 40 topics. Every topic has all 5 wordings, so wording comparisons are
    paired by topic.
 
 ### 4.3 Statistical analysis
 
 - **Intervals:** 95% percentile bootstrap that resamples **topics** (10,000 resamples, seed 5980). For wording, a
   topic's 5 wordings are resampled together.
-- **Confirmatory tests:** only C1-C5 (section 1.2), only on overall nDCG@10, over the 39 topics.
+- **Confirmatory tests:** only C1-C5 (section 1.2), only on overall nDCG@10, over the 40 topics.
   - Each uses a paired randomization test on per-topic differences: sign flips, 10,000 permutations, two-sided
     (Smucker, Allan & Carterette, 2007).
   - Holm correction across the 5, family-wise alpha = 0.05.
   - Every p-value is reported next to the mean paired difference and its bootstrap interval.
   - A difference that is not significant is reported as "no clear difference", not "no difference".
+- **All 10 pairs as estimates, not tests.**
+  - Every pair of the five models gets its mean paired difference and bootstrap interval, shown as a 5 x 5 grid.
+  - The 5 pairs outside C1-C5 (S1 vs S5, S2 vs S3, S2 vs S4, S2 vs S5, S3 vs S5) differ in two or more design
+    factors, so they get **no p-values**.
+  - Report A does not call them significant or not, and does not declare an overall winner. Readers can see every
+    difference and its uncertainty. Ranking is Report B's job (section 4.5).
+  - Why not test all 10 pairs with Holm: that answers "which system should we use?", costs power, and doesn't
+    explain why systems differ. Question B is answered by the ranking analysis in section 4.5 instead, which adds no
+    tests to question A.
 - **Power:** the smallest paired difference detectable at 80% power, estimated from the observed spread of per-topic
   differences, is reported with the tests.
 - **Breakdowns (exploratory):** by question type, topic area and wording.
   - Each model's mean with its interval, and the C1-C5 paired differences with intervals.
-  - No p-values or significance marks. Cells have about 5 topics (question type), 8 (topic area) or 39 (wording).
+  - No p-values or significance marks. Cells have 5 topics (question type), 8 (topic area) or 40 (wording).
 - **How far the breakdowns can be read:**
   - Comparing **models within** a question type or topic area is paired (same topics), so it is the better-supported
     reading.
@@ -274,26 +433,56 @@ Relevance is binary. R = the number of relevant visits for the query.
 ### 4.4 Sensitivity analyses (appendix)
 
 - **Unsure labels:** counted as relevant, then as not relevant.
-- **Topic subsets:**
-  - every result without the four one-relevant-visit topics;
-  - the 16 test topics alone, to show whether they agree with the 39.
+- **Topic subset:** every result without the one-relevant-visit topics (section 2.4).
 - **Metrics:** each slide repeated with AP and R-precision.
-- **Settings,** run on dev topics only and never adopted:
+- **Settings,** run on all 40 topics and never adopted (they show how sensitive the results are, not a better
+  setting):
   - passage size 128 / 250 / 512 words;
   - BM25 k1 in {0.9, 1.2, 1.5} and b in {0.4, 0.75};
-  - the structured fields repeated on every passage (the earlier design).
+  - the structured fields repeated on every passage, instead of once.
+- **Corpus:** run on all 40 topics, because these change the documents, not a tuned setting.
+  - coded survey answers written with their question and answer label from the data dictionary (more than the
+    labeler sees; section 2.1);
+  - transcripts without the Affect and Proficiency codes (less study-specific data).
+
+### 4.5 Ranking and cost (question B, secondary)
+
+All of this uses the same per-topic scores as question A. Nothing here is a confirmatory test.
+
+- **Rank probabilities:**
+  - In each of the 10,000 topic resamples of section 4.3 (same seed, same resamples), rank the five models by mean
+    nDCG@10. Exact ties share the better rank.
+  - For each model, report **P(ranked first)** and a **95% interval for its rank** (2.5th to 97.5th percentile).
+  - Repeat within each question type, topic area and wording. With 5 or 8 topics per cell, these are descriptive only.
+- **Formal best-model test (optional, secondary):**
+  - Multiple comparisons with the best (Hsu, 1996): each model against the best of the others, 4 comparisons, at
+    alpha = 0.05.
+  - Result: the set of models that can't be ruled out as best.
+  - Labelled secondary. It is not part of the question A family and does not share its Holm correction.
+- **Time per query** (Apple M4, 16 GB, settings of section 3.5):
+  - **One-time setup** per model, measured once: index building, embedding all passages.
+  - **Per query:** wall-clock time to rank all 104 visits, with the index and models already loaded. Run once per
+    query; report the median and the 95th percentile over the 200 queries.
+  - The machine is on mains power and runs nothing else heavy during timing.
+- **How the recommendation is phrased:**
+  - Name the models that share the lead: P(first) and overlapping rank intervals.
+  - Among them, recommend the cheapest per query.
+  - If one model leads clearly but is much slower, give both options with their trade-off. The report does not pick
+    a cost threshold after the fact.
 
 ---
 
 ## 5. Reporting
 
-### 5.1 Four result slides
+### 5.1 Report A: what makes retrieval work (primary, four slides)
 
 1. **Overall.**
-   - Each model's mean nDCG@10 over 39 topics with its interval, one dot per topic, and the random baseline.
+   - Each model's mean nDCG@10 over 40 topics with its interval, one dot per topic, and the random baseline.
    - A table of secondary metrics.
    - C1-C5 with mean differences, intervals and Holm-adjusted p-values.
-2. **By question type.** 8 rows x 5 models, dot and interval, with the number of topics per row (Negation n = 4).
+   - The 5 x 5 grid of all paired differences with intervals (section 4.3). It can go in the appendix if the slide is
+     too full.
+2. **By question type.** 8 rows x 5 models, dot and interval, with the number of topics per row (5 each).
 3. **By topic area.** 5 rows x 5 models, same layout.
 4. **By wording.** 5 wordings x 5 models, paired by topic. This shows each model's drop from clinical to lay,
    shorthand and misspelled wording.
@@ -305,79 +494,71 @@ Each slide carries:
 
 The same color for each model is used on all four slides.
 
-### 5.2 Appendix
+### 5.2 Report B: which system to use (secondary, one or two slides)
 
-- The appendix models (section 3.3).
+1. **Ranking.**
+   - P(ranked first) and the 95% rank interval for each model, overall.
+   - A small table of which model leads within each question type, topic area and wording, with its P(first).
+   - The best-model set, if the formal test is run.
+2. **Quality vs cost.**
+   - Mean nDCG@10 with its interval against median time per query, one point per model.
+   - One-time setup time listed beside each point.
+   - Ends with the recommendation, phrased as in section 4.5.
+
+Each Report B slide carries the footnote: "Secondary analysis on the same data as Report A; not independent
+evidence."
+
+### 5.3 Appendix
+
+- The appendix models (section 3.3). They are not ranked in Report B, which covers the five main models only.
 - The sensitivity analyses (section 4.4).
 - A per-topic table of scores.
 
-### 5.3 Privacy
+### 5.4 Privacy
 
 - Reports, charts and run files hold visit IDs and numbers only, never note or transcript text.
 - `scripts/check_no_notes.py` runs before every commit.
+- **No one looks at record content to build or check the pipeline.** Checks (label checks, column parity, evidence
+  source, error analysis) print counts, column names, IDs and summary numbers only, never a field value, note,
+  transcript line or survey answer. An AI coding assistant helping with the code works under the same rule: it reads
+  code, headers and counts, never the data.
+- Error analysis reports which topics and visit IDs a model misses, not why in the patient's words. Reading a visit
+  to explain an error is done by a team member on approved storage, and nothing they read goes into a report.
 
 ---
 
 ## 6. Limitations and threats to validity
 
-- **Small sample.** 39 topics. Breakdown cells hold about 5 topics, so they show direction, not proof.
+- **Small sample.** 40 topics. Breakdown cells hold 5 topics, so they show direction, not proof.
 - **Topic and question type are confounded.** Each question type is represented by a handful of specific topics.
 - **Labels.**
-  - Pending provenance: if a single annotator labeled everything, there is no agreement measure (open decision 7.4).
-  - If the labeler relied on the structured fields, models that read those fields have an advantage that reflects
-    the labeling, not only retrieval quality.
+  - The labels are made by an LLM (Claude Opus 5.5) in a single run, not by people. There is no human agreement
+    measure; run-to-run consistency is measured on 10 visits only (section 2.3). The labels can be wrong in either
+    direction, and a model that judges relevance the
+    way an LLM does (S3, S5) may be favored.
+  - The labeler sees a visit's records, notes and transcript together. A model that reads a source the labeler leans
+    on has an advantage that reflects the labeling, not only retrieval quality.
+  - The queries are also LLM-generated, so queries and labels share the same kind of source; phrasing that suits
+    LLM-style models (S3, S5) may be favored further.
+  - The labeler sees the coded survey answers without their meaning, so survey-based labels rest mostly on the
+    open-ended answers.
+- **Whole visit vs passages.** The labeler reads the whole visit at once; the models score passages and keep the best
+  one (MaxP), so they can't combine evidence from two passages (e.g. a medication and a lab result).
+- **Study-specific data.** The surveys and the transcript's Affect and Proficiency codes are not part of an ordinary
+  medical record. Results that depend on them say less about searching other records (section 4.4 tests this).
 - **Lay wording gap in S2.** The vocabularies cover clinical terms, drugs and abbreviations, not lay phrasing. The
   consumer health vocabulary needs a UMLS license, so S2 is not expected to help lay wording.
-- **Not blind.**
-  - The team has seen earlier per-category results on other models (3 Dec report).
-  - The queries were written knowing the corpus.
+- **Two reports, one dataset.** Report B reuses Report A's labels and topics. Its ranking is a description of these
+  40 topics, not a separate test, and with 40 topics the lead may well be shared.
+- **Timing is one machine.** Times are from one Mac and show relative cost, not what another setup would see.
 - **External validity.** One site, 104 visits, English only, one data export.
 
 ---
 
-## 7. Open decisions (settle before the freeze tag)
+## 7. Deviations log
 
-- [ ] **7.1** Team sign-off on the five models (S1-S5) and the planned comparisons C1-C5. The supervised re-ranker
-      goes in the appendix (recommended) unless the team wants it among the main models, in which case one of S2 or S4
-      gives way.
-- [ ] **7.2** Cross-encoder for S5: Qwen3-Reranker-0.6B (recommended) or MedCPT.
-- [ ] **7.3** Query and label provenance: how the queries were written; who labeled, what they looked at (notes, transcripts, structured fields, other
-      tables), whether a model such as PennChat assisted, and confirmation that -1 means "unsure".
-- [ ] **7.4** Optional second annotator: about 8 topics (one per question type) against all 104 visits, reported as
-      Cohen's kappa.
-- [ ] **7.5** Corpus scope: confirm that the tables in section 2.1 match what the labeler could see.
-- [ ] **7.6** Confirm that NEG03 having no relevant visit is correct. If it is relabeled, it returns to the evaluation
-      and section 2.4 is updated before the freeze.
-- [ ] **7.7** Confirm the data folder for the run and record its fingerprint.
-
-## 8. Deviations log
-
-Each change made after the freeze tag: date, what changed, why, and whether results had been seen.
+Each change made after the `eval-protocol-v1` tag: date, what changed, why, and whether results had been seen.
 
 | Date | Change | Reason | Results seen before? |
 |---|---|---|---|
 
-## 9. References
-
-To be checked against the original papers before they go on slides.
-
-- Cormack, G. V., Clarke, C. L. A., & Büttcher, S. (2009). Reciprocal rank fusion outperforms Condorcet and individual
-  rank learning methods. *SIGIR 2009*.
-- Dai, Z., & Callan, J. (2019). Deeper text understanding for IR with contextual neural language modeling.
-  *SIGIR 2019*.
-- Eyre, H., et al. (2021). Launching into clinical space with medspaCy: a new clinical text processing toolkit in
-  Python. *AMIA Annual Symposium 2021*.
-- Grossman Liu, L., et al. (2021). A deep database of medical abbreviations and acronyms for natural language
-  processing. *Scientific Data*, 8.
-- Harkema, H., Dowling, J. N., Thornblade, T., & Chapman, W. W. (2009). ConText: an algorithm for determining
-  negation, experiencer, and temporal status from clinical reports. *Journal of Biomedical Informatics*, 42(5).
-- Jin, Q., et al. (2023). MedCPT: Contrastive pre-trained transformers with large-scale PubMed search logs for
-  zero-shot biomedical information retrieval. *Bioinformatics*, 39(11).
-- MacAvaney, S., Macdonald, C., & Ounis, I. (2022). Streamlining evaluation with ir-measures. *ECIR 2022*.
-- Robertson, S., & Zaragoza, H. (2009). The probabilistic relevance framework: BM25 and beyond. *Foundations and
-  Trends in Information Retrieval*, 3(4).
-- Sakai, T. (2007). Alternatives to Bpref. *SIGIR 2007*.
-- Smucker, M. D., Allan, J., & Carterette, B. (2007). A comparison of statistical significance tests for information
-  retrieval evaluation. *CIKM 2007*.
-- Zhang, Y., et al. (2025). Qwen3 Embedding: Advancing text embedding and reranking through foundation models. *arXiv
-  preprint*.

@@ -1,3 +1,0 @@
-# Optional: trace every model call (OBSERVER_TRACING=langfuse or langsmith; see docs/TRACING.md)
-langfuse>=3
-langsmith>=0.3

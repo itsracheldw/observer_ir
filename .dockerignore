@@ -1,8 +1,0 @@
-# the real Observer export is mounted at run time, never copied into an image
-data/Tables
-results
-logs
-.venv
-**/__pycache__
-.git
-*.zip

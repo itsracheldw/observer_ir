@@ -8,13 +8,10 @@
                       Meta-Inventory (HTN -> hypertension, ...)
 - meta.json           when each was pulled and how many entries
 
-How they're used, with the model deciding:
-- The planner gets the possible senses of the abbreviations in the question and picks the one that fits ("DM" in a
-  diabetes question is diabetes mellitus, not dextromethorphan): the model contextualizes, the list only offers.
-- Each group's terms (the model's own expansion) get the ingredients of a drug class the model named and the brand
-  names of every ingredient among them.
-Without the files (CI, a fresh machine) nothing is added and core/research.py's small built-in list is the fallback;
-/health says which is in use. Nothing here is sent anywhere: the files are read locally.
+Used by S2 (docs/EVAL_PROTOCOL.md, section 3.2) for query expansion: drug classes to their ingredients, ingredients
+to brand names, and abbreviations to their senses (each of n senses at weight 0.5 / n).
+Without the files nothing is added, so S2 must not run until scripts/update_vocab.py has fetched them; their versions
+(meta.json) are recorded with every run. Nothing here is sent anywhere: the files are read locally.
 """
 import json
 import os

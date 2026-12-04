@@ -12,8 +12,16 @@ dist/
 .env
 .env.*
 
-# Clinical data: the real Observer export never goes to GitHub
-data/Tables/
+# Clinical data: the Observer export never goes to GitHub (the folders are kept empty with .gitkeep)
+data/Tables/*
+!data/Tables/.gitkeep
+data/Transcripts/*
+!data/Transcripts/.gitkeep
+# the final label file goes in data/labels/ (committed after the label checks); the repeat run never is
+data/labels/query_visit_labels_repeat.csv
+# TREC run files (visit IDs and scores): kept local
+results/runs/*
+!results/runs/.gitkeep
 *.parquet
 # per-query outputs and failure sheets contain record IDs and note text
 results/*_per_example.csv
@@ -32,4 +40,13 @@ logs/
 .idea/
 
 # public vocabularies downloaded by scripts/update_vocab.py (not committed; rerun to refresh)
-data/vocab/
+data/vocab/*
+!data/vocab/.gitkeep
+
+# repeat labeling run (protocol 2.3): compared locally, never committed
+query_visit_labels_repeat.csv
+# the labeling notebook holds personal workspace paths; commit only the cleaned prompt and settings (labeling/)
+*.ipynb
+# data dictionary and any other spreadsheet stay local
+*.xlsx
+*.xls
