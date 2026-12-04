@@ -59,7 +59,22 @@ python scripts/make_outputs.py                   # every file in docs/OUTPUTS.md
 ```
 
 S5 is cached per query, so a stopped run resumes where it left off: run the same command again (S1-S4 take minutes
-and S3's embeddings are cached; `timing.csv` holds only the models of the last run, so always rerun all five). Smoke test first with `--first 5`, and delete its files from `results/` before the real run.
+and S3's embeddings are cached; `timing.csv` holds only the models of the last run, so always rerun all five). Smoke test first
+with `--first 5`, and delete its files from `results/` before the real run.
+
+**S5 on a Databricks GPU (protocol 3.5).** On a single-node GPU cluster (A10 or T4), from a clone of this repo:
+
+```bash
+pip install -r requirements.lock
+export OBSERVER_TABLES_DIR=<the workspace copy of data/Tables> OBSERVER_TRANSCRIPTS_DIR=<... data/Transcripts>
+export OBSERVER_LABELS_CSV=<path to query_visit_labels.csv>   # only hashed into the manifest; S5 reads no labels
+export OBSERVER_DEVICE=cuda OBSERVER_RERANK_BATCH=32        # 16 on a T4 if memory runs short
+python scripts/run_models.py --models S5                      # S1, S3, S4 come along; red-team queries included
+```
+
+Then copy the folder `results/runs/cache/S5_<revision>_<passages>/` (scores and times only, no text) into the same
+place on the Mac and run `python scripts/run_models.py` there: S5 is read from the cache without loading the model,
+and `timing.csv` lists S5's device as the GPU. Use the same Python version and `requirements.lock` on both machines.
 
 ## Privacy
 

@@ -151,15 +151,21 @@ def headline(summary_rows, rank_rows, timing):
             for m in leaders if m in ap]
     out = {"best_models": best, "baseline_S1_AP": ap.get("S1", {}).get("mean"),
            "random_AP": ap.get("random", {}).get("mean")}
-    timed = [m for m in leaders if m in timing]
+    main_device = timing.get("S1", {}).get("device")
+    timed = [m for m in leaders if m in timing and timing[m]["device"] == main_device]
+    other = [m for m in leaders if m in timing and timing[m]["device"] != main_device]
+    if other:
+        out["leaders_timed_on_another_device"] = {m: timing[m]["device"] for m in other}
     if timed:
         rec = min(timed, key=lambda m: float(timing[m]["median_ms_per_query"]))
         out.update({"recommended_model": rec, "recommended_AP": ap.get(rec, {}).get("mean"),
                     "median_ms_per_query": float(timing[rec]["median_ms_per_query"]),
                     "setup_seconds": float(timing[rec]["setup_seconds"]),
                     "reason": ("the only model whose rank interval includes first place" if len(leaders) == 1 else
-                               f"fastest per query of the {len(leaders)} models whose rank interval includes "
-                               f"first place ({', '.join(leaders)})")})
+                               f"fastest per query on {main_device} of the models whose rank interval includes "
+                               f"first place ({', '.join(leaders)})"
+                               + (f"; {', '.join(other)} timed on another device, not compared (protocol 3.5)"
+                                  if other else ""))})
     return out
 
 
@@ -234,15 +240,20 @@ def figures(summary_rows, breakdown_rows, timing, n_topics, out_dir=None, rank_r
                  "median_ms_per_query": float(timing[m]["median_ms_per_query"]), "device": timing[m]["device"]}
                 for m in timed]
         fig, ax = plt.subplots(figsize=(6, 4))
+        main_device = rows[0]["device"] if rows[0]["model"] == "S1" else timing.get("S1", {}).get("device")
         for r in rows:
+            same = r["device"] == main_device
             ax.errorbar(r["median_ms_per_query"], r["AP"], yerr=[[r["AP"] - r["ci_low"]], [r["ci_high"] - r["AP"]]],
-                        fmt="o", color=MODEL_COLORS[r["model"]], capsize=3)
-            ax.annotate(r["model"], (r["median_ms_per_query"], r["AP"]), textcoords="offset points", xytext=(6, 4))
+                        fmt="o" if same else "s", mfc=MODEL_COLORS[r["model"]] if same else "white",
+                        color=MODEL_COLORS[r["model"]], capsize=3)
+            label = r["model"] if same else f"{r['model']} ({r['device']}, not comparable)"
+            ax.annotate(label, (r["median_ms_per_query"], r["AP"]), textcoords="offset points", xytext=(6, 4),
+                        fontsize=8 if not same else 10)
         if rand is not None:
             ax.axhline(rand, color=MODEL_COLORS["random"], linestyle="--", label="random")
             ax.legend(frameon=False)
         ax.set_xscale("log")
-        ax.set_xlabel(f"median time per query (ms, log scale; {rows[0]['device']})")
+        ax.set_xlabel(f"median time per query (ms, log scale; {main_device} unless marked)")
         ax.set_ylabel(f"mean {metric} (95% CI), n = {n_topics} topics")
         ax.set_title("Quality vs time per query")
         written.append(_save(fig, out, "quality_vs_cost", rows,

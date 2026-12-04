@@ -145,3 +145,25 @@ def test_stats_tables_and_predictions(scored, monkeypatch):
     assert ("wording", "lay") in levels and ("question_type", "Neg") in levels
     for name in ("comparisons.csv", "pairwise_grid.csv", "breakdown_diffs.csv"):
         assert (tmp / "stats" / name).exists()
+
+
+def test_a_model_with_missing_queries_is_left_out(scored):
+    """A partial run (e.g. a leftover smoke-run file) must not reach a test: no NaN read as significant."""
+    _, _, q_rows, _, _, _, _, _ = scored
+    partial = [dict(r, model="S9") for r in q_rows if r["model"] == "S2" and r["topic_id"] != "NEG01"]
+    ts = stats.TopicScores(q_rows + partial)
+    assert "S9" not in ts.models and ts.incomplete == ["S9"]
+    assert all(not np.isnan(r["mean"]) for r in stats.summary(ts, stats.resamples(len(ts.topics), b=50)))
+
+
+def test_headline_compares_times_on_one_device_only():
+    from eval import reports
+    summary = [{"model": m, "metric": "AP", "mean": a, "ci_low": a - 0.1, "ci_high": a + 0.1}
+               for m, a in (("S1", 0.3), ("S4", 0.5), ("S5", 0.52), ("random", 0.1))]
+    ranks = [{"model": "S1", "rank_ci_low": 3}, {"model": "S4", "rank_ci_low": 1}, {"model": "S5", "rank_ci_low": 1}]
+    timing = {"S1": {"device": "mps", "median_ms_per_query": "1", "setup_seconds": "1"},
+              "S4": {"device": "mps", "median_ms_per_query": "900", "setup_seconds": "60"},
+              "S5": {"device": "cuda: NVIDIA A10", "median_ms_per_query": "500", "setup_seconds": "20"}}
+    head = reports.headline(summary, ranks, timing)
+    assert head["recommended_model"] == "S4"                      # S5's GPU time is not compared with the Mac's
+    assert head["leaders_timed_on_another_device"] == {"S5": "cuda: NVIDIA A10"}

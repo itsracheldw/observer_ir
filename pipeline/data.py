@@ -232,10 +232,10 @@ def table_lines(table, rows, seen):
 
 
 def demographic_columns(columns):
-    """The demographic check's columns (protocol 4.6): race, ethnicity and year of birth, with their concept names and
-    source values. Used on `person` and `provider` only; gender stays (INF05 asks about it)."""
+    """The demographic check's columns (protocol 4.6): race, ethnicity and birth (year, month, day, date-time), with
+    their concept names and source values. Used on `person` and `provider` only; gender stays (INF05 asks about it)."""
     return [c for c in columns
-            if c.startswith(("race", "ethnicity")) or c == "year_of_birth"]
+            if c.startswith(("race", "ethnicity")) or "birth" in c]
 
 
 def structured_order(names):

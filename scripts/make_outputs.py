@@ -50,6 +50,9 @@ def main(argv=None):
 
     say("2. Intervals, tests, breakdowns, predictions (results/metrics, results/stats)")
     ts, tables = stats.run_stats(q_rows, random)
+    if ts.incomplete:
+        say(f"   left out of every table, no score for every query (partial or leftover run files): "
+            f"{', '.join(ts.incomplete)}")
     for r in tables["comparisons"]:
         if r["metric"] == config.PRIMARY_METRIC:
             say(f"   {r['id']} {r['model_a']} - {r['model_b']}: {r['mean_diff']:+.3f} "
@@ -85,14 +88,19 @@ def main(argv=None):
 
     say("5. Supervised re-ranker (results/appendix)")
     counts = reranker.load_context_counts()
-    if counts is None or missing:
-        say("   skipped: needs all five main run files and results/runs/context_counts.json")
+    scored = {q.query_id for q in queries if q.topic_id not in exclude}
+    complete = all(ts.has(m) for m in config.MAIN_MODELS)
+    if counts is None or missing or not complete or not scored <= set(counts):
+        counts = None
+        say("   skipped: needs all five main models scored on every query and results/runs/context_counts.json "
+            "covering every query (rerun run_models.py with S2 if the file is from a smoke run)")
     else:
         visits = sorted(next(iter(labels.values())))
         ties = tie_order([q.query_id for q in queries], visits)
         rows = reranker.nested_cv(runs, counts, queries, labels, ties, exclude=exclude)
         reranker.write_reranker(rows)
-        say(f"   mean AP over {len(rows)} topics: {sum(r['AP'] for r in rows) / len(rows):.3f}")
+        if rows:
+            say(f"   mean AP over {len(rows)} topics: {sum(r['AP'] for r in rows) / len(rows):.3f}")
     appendix = [r for r in tables["summary"] if r["model"] in config.APPENDIX_MODELS]
     if appendix:
         scoring.write_rows(out / "appendix" / "ablations.csv", appendix,

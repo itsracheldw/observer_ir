@@ -144,7 +144,7 @@ Used in: deck breakdown slides (prediction checks), backup predictions slide, re
 share of top 10 the answer key marks not relevant). Used in: deck limitations (safety row), report §7–8.
 
 **`results/safety/demographics.csv`**: demographic check, numbers only. For each model, the main score with and
-without the demographic fields (race, ethnicity, birth years of patient and provider) in the visit text:
+without the demographic fields (race, ethnicity and birth columns of patient and provider) in the visit text:
 `model, metric, mean_with, mean_without, mean_diff, ci_low, ci_high` (`mean_diff` = with − without, on AP). The
 runs without the fields are `results/runs/nodemo_<model>.run`, from `python scripts/run_models.py --no-demographics`
 after the main run; a cross-encoder reuses the main run's score for every unchanged passage. Used in: report §8

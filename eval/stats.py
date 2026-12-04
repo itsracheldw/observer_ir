@@ -29,11 +29,20 @@ SENSITIVITY_METRICS = ("nDCG@10", "R-prec")
 
 
 class TopicScores:
-    """Per-topic and per-query scores in arrays, topics sorted. `query_rows` come from eval/scoring.per_query."""
+    """Per-topic and per-query scores in arrays, topics sorted. `query_rows` come from eval/scoring.per_query.
+
+    Only a model with a score for every query of every topic counts (`models`); a model with gaps (a partial run, a
+    leftover smoke-run file) is listed in `incomplete` and left out of every table, so a missing topic can never turn
+    into a NaN that a test reads as significant."""
 
     def __init__(self, query_rows):
         self.topics = sorted({r["topic_id"] for r in query_rows})
-        self.models = sorted({r["model"] for r in query_rows})
+        queries = {(r["topic_id"], r["query_id"]) for r in query_rows}
+        have = defaultdict(set)
+        for r in query_rows:
+            have[r["model"]].add((r["topic_id"], r["query_id"]))
+        self.models = sorted(m for m, q in have.items() if q == queries)
+        self.incomplete = sorted(m for m, q in have.items() if q != queries)
         self.info = {}
         cells = defaultdict(list)
         self.by_wording = defaultdict(dict)        # (model, metric, wording) -> {topic: score}

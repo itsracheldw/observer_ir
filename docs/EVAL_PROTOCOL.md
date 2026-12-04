@@ -410,11 +410,21 @@ Reported in an appendix, with no p-values:
   with the tag, without the notebook's personal workspace paths.
 - **Versions:** model revisions (Hugging Face commit hashes), vocabulary versions, `requirements.lock`, the Python
   version and the device are written into every report.
-- **Caching:** embeddings are cached by model revision and data fingerprint.
+- **Caching:** embeddings are cached by model revision and data fingerprint. Cross-encoder scores are cached per
+  query by model revision and the passages' content, with the seconds each query took and the device that scored it.
 - **Seeds:** 5980 everywhere.
-- **Device for timing:** Apple M4, 16 GB, Apple GPU (MPS) for S3 and S5, fp32. The device and software versions are
-  recorded with the timings. If S5 has to run on the Penn-account Colab instead (too slow on the Mac), its time
-  is reported separately and not compared with times from the Mac.
+- **Device for timing:** Apple M4, 16 GB, Apple GPU (MPS) for S1-S4 (S3 on the GPU), fp32. The device and software
+  versions are recorded with the timings.
+- **S5 on a Databricks GPU.** S5 reads every passage of every visit for each query, about 30 minutes per query on
+  the M4 (some 135 hours for the 200 queries and 71 red-team queries). It therefore runs on an NVIDIA GPU (A10 or
+  T4; the model is recorded) in the lab's Penn Databricks workspace, where the data already sit for labeling, with the same code, pinned revision,
+  `requirements.lock` and fp32 (`OBSERVER_DEVICE=cuda`). This requires the lab's confirmation that GPU compute in
+  that workspace is approved for these data; without it, S5 runs on the M4.
+  - Its cached scores (numbers only, no text) are copied to the Mac, where the same command builds every run file;
+    the passages must be identical on both machines, which the cache key checks.
+  - S5's timing is reported with its device (e.g. "cuda: NVIDIA A10"): setup = loading the model on the GPU; per
+    query = the GPU's scoring plus S4 and MaxP on the Mac. It is not compared with times from the Mac.
+  - fp32 on the GPU as on the Mac; half precision would be faster but is a different setting, so it is not used.
 - **Run files:** each model's rankings are written in the standard TREC run format (query, visit, rank, score). They
   hold visit IDs only and stay in `results/runs/`, which git ignores.
 - **Metrics:** computed with `ir-measures` (MacAvaney et al., 2022) and checked against `eval/metrics.py` on the same
@@ -532,7 +542,8 @@ All of this uses the same per-topic scores as question A. Nothing here is a conf
     alpha = 0.05.
   - Result: the set of models that can't be ruled out as best.
   - Labelled secondary. It is not part of the question A family and does not share its Holm correction.
-- **Time per query** (Apple M4, 16 GB, settings of section 3.5):
+- **Time per query** (Apple M4, 16 GB, settings of section 3.5; S5 on the Databricks GPU, reported with its
+  device):
   - **One-time setup** per model, measured once: index building, embedding all passages.
   - **Per query:** wall-clock time to rank all 104 visits, with the index and models already loaded. Run once per
     query; report the median and the 95th percentile over the 200 queries.
@@ -563,7 +574,8 @@ None of these is a test or changes a C1-C5 result. Together with the negation fa
 tie check (section 3.1), they make up the safety section of each report.
 
 - **Demographic check.** Every main model is run again with the demographic fields left out of the visit text: the
-  race, ethnicity and year-of-birth columns of `person` and `provider`, with their concept names. For each model,
+  race, ethnicity and birth (year, month, day, date-time) columns of `person` and `provider`, with their concept
+  names; the run lists the columns it left out. For each model,
   report mean AP with and without them, the paired difference and its 95% topic bootstrap interval (section 4.3).
   - Why: no query asks about demographics, so a model whose ranking moves when they are removed is leaning on fields
     it shouldn't need. The main corpus keeps them (section 2.1), because the labeler sees them.
@@ -679,7 +691,9 @@ evidence."
   who reads only the first page sees what nDCG@10 measures. Both are reported, and a model that is best on AP may not
   give the best first page.
 - **Cost is time on one laptop.** The retrieval models are compared by time on an Apple M4, not in dollars
-  (section 4.5); on other hardware the times, and possibly their order, can differ. The labeling cost is an
+  (section 4.5); on other hardware the times, and possibly their order, can differ. S5's time is from a Databricks GPU
+  (section 3.5), so it is not directly comparable with the others; on the M4 it would be far slower, and the GPU's
+  compute is billed to the lab, which the dollar-free comparison leaves out. The labeling cost is an
   estimate at public prices, not a bill.
 - **Topic and question type are confounded.** Each question type is represented by a handful of specific topics.
 - **Labels.**

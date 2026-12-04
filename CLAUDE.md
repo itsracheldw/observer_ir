@@ -22,7 +22,8 @@
 3. **No record text in docs or reports:** visit IDs and numbers only. Run `python scripts/check_no_notes.py` before
    every commit.
 4. **Remote models only on the approved endpoint.** Records go only to the lab-approved Databricks endpoint used for
-   labeling. Every retrieval model runs locally.
+   labeling. Every retrieval model runs locally, except S5 on a GPU (A10 or T4) in the lab's Databricks workspace (protocol
+   3.5), once the lab confirms that compute is approved for these data.
 5. **No synthetic data.** Colab only with a Penn-managed Google account.
 6. **Never write the user's email** into any file or request.
 7. **Commits carry no Claude attribution.**

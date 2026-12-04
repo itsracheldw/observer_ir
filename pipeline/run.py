@@ -13,7 +13,7 @@ shared seeded tie order, and writes:
   device, seed and run times (docs/OUTPUTS.md section 1).
 
 With --no-demographics it runs the demographic check instead (protocol 4.6): the same models on the visit text
-without the race, ethnicity and year-of-birth columns of `person` and `provider`, written as
+without the race, ethnicity and birth columns of `person` and `provider`, written as
 results/runs/nodemo_<model>.run (no timing, no red-team queries). A cross-encoder reuses the main run's cached score
 for every passage whose text is unchanged and scores only the passages that changed, so this run does not cost a
 second full S5 run; run the main S5 first.
@@ -25,12 +25,16 @@ Timing (protocol 4.5): setup = building the index (S1, S2), the ConText pass (S2
 or loading the cross-encoder (S5, S5b), measured once. Per query = wall-clock time to rank all 104 visits with
 everything loaded; a fusion model's time includes the models it fuses, and S5's includes S4's, which it needs for its
 tie order. S3's embedding time is kept with its cache, so a run that reuses cached embeddings reports the time they
-took to make. Cross-encoder scores are cached per query with the seconds they took, so a long S5 run can stop and
-resume (or run on another machine) without changing a number.
+took to make. Cross-encoder scores are cached per query with the seconds they took and the device that made them, so
+a long S5 run can stop and resume, or run on another machine (protocol 3.5: S5 on a Databricks GPU), without
+changing a number. The cache folder is keyed by the model, its revision and the passages' content, so it matches on
+any copy of the data that yields the same passages; the model is loaded only when a query is not cached, and its
+load time and device are kept in the folder (setup.json), so the timing table reports the machine that scored.
 
 Prints counts and times only, never record text.
 """
 import hashlib
+from collections import Counter
 import json
 import platform
 import subprocess
@@ -86,6 +90,7 @@ class Scorers:
         self.cache_dir = Path(cache_dir or config.CACHE_DIR)
         self.factories = factories or {}
         self.setup, self._shared, self.fns = {}, {}, {}
+        self.devices = {}                         # model -> device label, where it differs from the run's device
 
     def _timed(self, key, build):
         if key not in self._shared:
@@ -153,25 +158,39 @@ class Scorers:
         return s3.score
 
     def _cross_encoder(self, model):
+        """A cached cross-encoder whose model is loaded on the first query not in the cache. Its setup time and
+        device come from the cache folder's setup.json when another machine made it."""
         from pipeline.models import neural
-        t0 = time.perf_counter()
-        make = self.factories.get(model)
-        if make:
-            scorer = make()
-        else:
-            scorer = neural.QwenRerankScorer() if model == "S5" else neural.MedCPTScorer()
-        self.setup[model] = time.perf_counter() - t0
+        folder = self.cross_encoder_folder(model, self.passages)
+        side = folder / "setup.json"
+
+        def build():
+            t0 = time.perf_counter()
+            make = self.factories.get(model)
+            if make:
+                scorer = make()
+            else:
+                scorer = neural.QwenRerankScorer() if model == "S5" else neural.MedCPTScorer()
+            seconds = time.perf_counter() - t0
+            folder.mkdir(parents=True, exist_ok=True)
+            loads = json.loads(side.read_text(encoding="utf-8")) if side.exists() else {}
+            loads.setdefault(current_label(), {"seconds": seconds, "batch": config.RERANK_BATCH})
+            side.write_text(json.dumps(loads, indent=1), encoding="utf-8")
+            return scorer
+
+        self.setup[model] = 0.0                      # set by settle_cross_encoders() from the device that scored
         reuse = None
         if self.reuse_passages:
             reuse = (self.cross_encoder_folder(model, self.reuse_passages), [p.text for p in self.reuse_passages])
-        return CachedCrossEncoder(neural.CrossEncoderRetriever(self.passages, scorer=scorer),
-                                  self.cross_encoder_folder(model, self.passages), reuse=reuse)
+        return CachedCrossEncoder(self.passages, build, folder, reuse=reuse)
 
     def cross_encoder_folder(self, model, passages):
+        """Keyed by model, revision and the passages' content (not the files' bytes), so a cache made on another
+        copy of the data is found whenever the passages are the same."""
         from pipeline.models import neural
         name = config.RERANK_MODEL if model == "S5" else config.MEDCPT_MODEL
         rev = (config.MODEL_REVISIONS.get(name) or "latest")[:12]
-        return self.cache_dir / f"{model}_{rev}_{self.fingerprint[:12]}_{neural.passages_key(passages)}"
+        return self.cache_dir / f"{model}_{rev}_{neural.passages_key(passages)}"
 
 
 class CachedCrossEncoder:
@@ -181,11 +200,21 @@ class CachedCrossEncoder:
     `reuse` = (another run's cache folder, that run's passage texts): when that run has scored the query, its score is
     taken for every passage with the same text and only the other passages are scored (the demographic check)."""
 
-    def __init__(self, retriever, folder, reuse=None):
-        self.retriever, self.folder = retriever, Path(folder)
+    def __init__(self, passages, build, folder, reuse=None):
+        self.passages, self.texts = passages, [p.text for p in passages]
+        self.build, self.folder = build, Path(folder)
+        self._retriever = None
         self.reuse = reuse
         self.last_seconds = None
         self.rescored = 0                         # passages scored afresh while reusing another run's scores
+        self.devices = Counter()                  # device -> queries it scored, of those served so far
+
+    @property
+    def retriever(self):
+        if self._retriever is None:
+            from pipeline.models import neural
+            self._retriever = neural.CrossEncoderRetriever(self.passages, scorer=self.build())
+        return self._retriever
 
     def path(self, text):
         return self.folder / (hashlib.sha256(text.encode("utf-8")).hexdigest()[:20] + ".npz")
@@ -195,6 +224,7 @@ class CachedCrossEncoder:
         if path.exists():
             saved = np.load(path)
             self.last_seconds = float(saved["seconds"])
+            self.devices[str(saved["device"]) if "device" in saved.files else current_label()] += 1
             return saved["scores"]
         t0 = time.perf_counter()
         scores = self._reused(text, path.name)
@@ -202,7 +232,8 @@ class CachedCrossEncoder:
             scores = self.retriever.score(text)
         self.last_seconds = time.perf_counter() - t0
         path.parent.mkdir(parents=True, exist_ok=True)
-        np.savez(path, scores=scores, seconds=self.last_seconds)
+        self.devices[current_label()] += 1
+        np.savez(path, scores=scores, seconds=self.last_seconds, device=current_label())
         return scores
 
     def _reused(self, text, filename):
@@ -213,11 +244,11 @@ class CachedCrossEncoder:
         if not other.exists():
             return None
         known = dict(zip(texts, np.load(other)["scores"]))
-        new = sorted({t for t in self.retriever.texts if t not in known})
+        new = sorted({t for t in self.texts if t not in known})
         if new:
             known.update(zip(new, np.asarray(self.retriever.scorer(text, new), dtype=float)))
         self.rescored += len(new)
-        return np.array([known[t] for t in self.retriever.texts], dtype=float)
+        return np.array([known[t] for t in self.texts], dtype=float)
 
 
 # ---------------------------------------------------------------- ranking every query
@@ -280,24 +311,31 @@ def write_runs(out_dir, orders, scores, prefix=""):
         write_run(Path(out_dir) / f"{prefix}{model}.run", orders[model], scores[model], model)
 
 
-def timing_rows(seconds, setup, device):
+def timing_rows(seconds, setup, device, devices=None):
     """docs/OUTPUTS.md: model, setup_seconds, median_ms_per_query, p95_ms_per_query, n_queries, device. A fusion
-    model's setup is the sum of the models it fuses; S5's includes S4's."""
+    model's setup is the sum of the models it fuses; S5's includes S4's when both ran here. `devices` gives a model's
+    own device where it differs (S5 scored on a Databricks GPU): its setup is then its own model load on that device
+    (protocol 3.5), and its per-query time = the GPU's scoring + S4 and MaxP on this machine."""
+    devices = devices or {}
+
     def total_setup(m):
         own = setup.get(m, 0.0)
+        if devices.get(m) and devices[m] != device:
+            return own
         return own + sum(total_setup(d) for d in DEPENDS[m])
     rows = []
     for m, per_q in seconds.items():
         ms = np.array(list(per_q.values())) * 1000
         rows.append([m, round(total_setup(m), 3), round(float(np.median(ms)), 3),
-                     round(float(np.percentile(ms, 95)), 3), len(ms), device])
+                     round(float(np.percentile(ms, 95)), 3), len(ms), devices.get(m) or device])
     return rows
 
 
-def write_timing(out_dir, reports_dir, seconds, setup, device):
+def write_timing(out_dir, reports_dir, seconds, setup, device, devices=None):
     import csv
-    raw = {m: {"setup_seconds_own": setup.get(m, 0.0), "per_query_seconds": per_q, "device": device}
-           for m, per_q in seconds.items()}
+    devices = devices or {}
+    raw = {m: {"setup_seconds_own": setup.get(m, 0.0), "per_query_seconds": per_q,
+               "device": devices.get(m) or device} for m, per_q in seconds.items()}
     Path(out_dir).mkdir(parents=True, exist_ok=True)
     (Path(out_dir) / "timing_raw.json").write_text(json.dumps(raw, indent=1), encoding="utf-8")
     path = Path(reports_dir) / "timing" / "timing.csv"
@@ -305,7 +343,7 @@ def write_timing(out_dir, reports_dir, seconds, setup, device):
     with open(path, "w", encoding="utf-8", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["model", "setup_seconds", "median_ms_per_query", "p95_ms_per_query", "n_queries", "device"])
-        w.writerows(timing_rows(seconds, setup, device))
+        w.writerows(timing_rows(seconds, setup, device, devices))
     return path
 
 
@@ -371,6 +409,38 @@ def current_device(models):
     return neural.device()
 
 
+def current_label():
+    """This machine's device label (protocol 3.5), for cached cross-encoder scores."""
+    try:
+        from pipeline.models import neural
+        return neural.device_label()
+    except ImportError:                       # no torch: nothing could have run on a GPU
+        return "cpu"
+
+
+def model_devices(scorers):
+    """{model: device label} for cross-encoders, from the devices that made their scores (protocol 3.5: S5 on a
+    Databricks GPU). Several devices are listed most-used first."""
+    return {m: ", ".join(d for d, _ in fn.devices.most_common())
+            for m, fn in scorers.fns.items() if isinstance(fn, CachedCrossEncoder) and fn.devices}
+
+
+def settle_cross_encoders(scorers):
+    """Each cross-encoder's setup = the model load time on the device that scored most of its queries (its
+    setup.json keeps one entry per device), and {model: {device: {seconds, batch}}} for the manifest."""
+    loads = {}
+    for m, fn in scorers.fns.items():
+        if not isinstance(fn, CachedCrossEncoder):
+            continue
+        side = fn.folder / "setup.json"
+        entries = json.loads(side.read_text(encoding="utf-8")) if side.exists() else {}
+        loads[m] = entries
+        if fn.devices:
+            top = fn.devices.most_common(1)[0][0]
+            scorers.setup[m] = entries.get(top, {}).get("seconds", 0.0)
+    return loads
+
+
 def now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -411,11 +481,15 @@ def main(argv=None):
     print(f"   {len(passages)} passages, {n_split} windows split to fit {token_info['limit']} tokens")
 
     device = current_device(models)
+    if device != "cpu":
+        device = current_label()                  # e.g. "mps" or "cuda: NVIDIA A10", the same label everywhere
     print(f"Ranking (device {device}, cross-encoder batch {config.RERANK_BATCH})")
     scorers = Scorers(passages, corpus.fingerprint)
     orders, scores, seconds = rank_queries(models, todo, passages, corpus.visits, ties, scorers)
     write_runs(config.RUNS_DIR, orders, scores)
-    timing = write_timing(config.RUNS_DIR, config.REPORTS_DIR, seconds, scorers.setup, device)
+    settle_cross_encoders(scorers)
+    devices = model_devices(scorers)
+    timing = write_timing(config.RUNS_DIR, config.REPORTS_DIR, seconds, scorers.setup, device, devices)
     if "S2" in orders:
         (config.RUNS_DIR / "context_counts.json").write_text(
             json.dumps(context_counts(scorers, todo, passages, corpus.visits)), encoding="utf-8")
@@ -425,15 +499,17 @@ def main(argv=None):
     if red_team and main_models:
         print(f"Red-team queries ({len(red_team)}, protocol 4.6)")
         rt_ties = tie_order([q for q, _ in red_team], corpus.visits)
-        rt_orders, rt_scores, _ = rank_queries(main_models, red_team, passages, corpus.visits, rt_ties, scorers,
-                                               progress=lambda s: None)
+        rt_orders, rt_scores, _ = rank_queries(main_models, red_team, passages, corpus.visits, rt_ties, scorers)
         write_runs(config.RUNS_DIR, {m: rt_orders[m] for m in main_models},
                    {m: rt_scores[m] for m in main_models}, prefix="redteam_")
 
-    manifest = update_manifest(config.REPORTS_DIR, run_fields(
-        corpus, resolve(models), device, started, now(), passages, n_split, token_info, bool(red_team)))
+    fields = run_fields(corpus, resolve(models), device, started, now(), passages, n_split, token_info,
+                        bool(red_team))
+    fields["model_devices"] = model_devices(scorers)      # after the red-team queries too (protocol 3.5)
+    fields["cross_encoder_loads"] = settle_cross_encoders(scorers)   # device -> load seconds and batch size
+    manifest = update_manifest(config.REPORTS_DIR, fields)
     print(f"Wrote run files to {config.show(config.RUNS_DIR)}/, {config.show(timing)} and {config.show(manifest)}")
-    for row in timing_rows(seconds, scorers.setup, device):
+    for row in timing_rows(seconds, scorers.setup, device, devices):
         print(f"   {row[0]}: setup {row[1]:.1f}s, median {row[2]:.1f} ms per query, 95th percentile {row[3]:.1f} ms")
 
 

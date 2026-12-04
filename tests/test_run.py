@@ -4,7 +4,7 @@ import json
 import numpy as np
 import pytest
 
-from pipeline import run
+from pipeline import config, run
 from pipeline.data import load_corpus
 from pipeline.models import neural
 from pipeline.passages import build_passages
@@ -115,18 +115,19 @@ def structured_text(corpus):
 def test_demographic_columns_left_out_only_when_asked(toy_data):
     from conftest import write
     tables, transcripts = toy_data
-    write(tables / "person.csv", ["id", "year_of_birth", "gender_source_value", "race_source_value",
+    write(tables / "person.csv", ["id", "year_of_birth", "birth_datetime", "gender_source_value", "race_source_value",
                                   "ethnicity_concept_id"],
-          [[10, "1950", "gx", "racex", "9001"], [20, "1960", "gy", "racey", "9002"]])
+          [[10, "1950", "1950-01-01", "gx", "racex", "9001"], [20, "1960", "1960-01-01", "gy", "racey", "9002"]])
     full = load_corpus(tables, transcripts)
     nodemo = load_corpus(tables, transcripts, drop_demographics=True)
     assert "year_of_birth: 1950" in structured_text(full) and "race_source_value" in structured_text(full)
     text = structured_text(nodemo)
-    for gone in ("year_of_birth", "race_source_value", "ethnicity_concept_name", "conceptone"):
+    for gone in ("year_of_birth", "birth_datetime", "race_source_value", "ethnicity_concept_name", "conceptone"):
         assert gone not in text
     assert "gender_source_value: gx" in text                       # gender stays (INF05)
     assert nodemo.counts["dropped_columns"] == {
-        "person.csv": ["year_of_birth", "race_source_value", "ethnicity_concept_id", "ethnicity_concept_name"],
+        "person.csv": ["year_of_birth", "birth_datetime", "race_source_value", "ethnicity_concept_id",
+                       "ethnicity_concept_name"],
         "provider.csv": ["year_of_birth"]}
     # notes and transcripts are untouched
     keep = lambda c: [s.text for d in c.docs.values() for s in d if s.kind != "structured"]
@@ -163,3 +164,31 @@ def test_context_counts_for_the_reranker(toy_run):
     assert set(counts) == {"Q1", "Q2", "Q3"} and all(set(c) == {"1", "2"} for c in counts.values())
     assert counts["Q1"]["1"][0] > 0                 # "progress words" affirmed in visit 1's note
     assert counts["Q3"]["1"] == [0, 0, 0, 0, 0]     # the empty query counts nothing
+
+
+def test_a10_cache_is_used_on_another_machine_without_loading_the_model(toy_run, monkeypatch):
+    """Protocol 3.5: S5 scored on the A10, then the cache folder copied to the Mac. The folder is found even when the
+    data fingerprint differs, the model is never loaded, and timing reports the A10's setup time and device."""
+    corpus, passages, ties, scorers, scorer, factories, tmp_path = toy_run
+    monkeypatch.setattr(run, "current_label", lambda: "cuda: NVIDIA A10")
+    _, first, t1 = run.rank_queries(["S5"], QUERIES, passages, corpus.visits, ties, scorers, progress=lambda s: None)
+    folder = scorers.cross_encoder_folder("S5", passages)
+    assert (folder / "setup.json").exists() and "f" * 12 not in folder.name
+
+    monkeypatch.setattr(run, "current_label", lambda: "mps")
+
+    def never():
+        raise AssertionError("the model must not be loaded when every query is cached")
+    mac = run.Scorers(passages, "0" * 64, cache_dir=tmp_path, factories=dict(factories, S5=never))
+    _, again, t2 = run.rank_queries(["S5"], QUERIES, passages, corpus.visits, ties, mac, progress=lambda s: None)
+    assert again["S5"] == first["S5"]
+    devices = run.model_devices(mac)
+    assert devices == {"S5": "cuda: NVIDIA A10"}
+    rows = {r[0]: r for r in run.timing_rows(t2, mac.setup, "mps", devices)}
+    assert rows["S5"][5] == "cuda: NVIDIA A10" and rows["S1"][5] == "mps"
+    loads = run.settle_cross_encoders(mac)
+    assert list(loads["S5"]) == ["cuda: NVIDIA A10"] and loads["S5"]["cuda: NVIDIA A10"]["batch"] == config.RERANK_BATCH
+    assert mac.setup["S5"] == loads["S5"]["cuda: NVIDIA A10"]["seconds"]
+    mac.setup["S1"], mac.setup["S3"] = 100.0, 200.0                 # S5's setup on the GPU excludes S4's on the Mac
+    rows = {r[0]: r for r in run.timing_rows(t2, mac.setup, "mps", devices)}
+    assert rows["S5"][1] == pytest.approx(round(mac.setup["S5"], 3)) and rows["S4"][1] == pytest.approx(300.0)

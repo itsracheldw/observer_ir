@@ -59,8 +59,18 @@ def medcpt_ids(tokenizer, query, passage):
 # ---------------------------------------------------------------- loading
 
 
+def device_label(name=None):
+    """The device as recorded with timings: the GPU's name on CUDA (e.g. "cuda: NVIDIA A10"), else "mps" or "cpu"."""
+    name = name or device()
+    if str(name).startswith("cuda"):
+        import torch
+        return f"cuda: {torch.cuda.get_device_name(0)}"
+    return str(name)
+
+
 def device():
-    """"mps" on an Apple GPU, else "cpu" (override with OBSERVER_DEVICE). Recorded with every run."""
+    """"mps" on an Apple GPU, else "cpu" (override with OBSERVER_DEVICE, e.g. "cuda" on the A10). Recorded with every
+    run."""
     import os
     if os.getenv("OBSERVER_DEVICE"):
         return os.getenv("OBSERVER_DEVICE")
