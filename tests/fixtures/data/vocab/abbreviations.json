@@ -1,0 +1,18 @@
+{
+ "abbreviations": {
+  "cp": [
+   "chest pain",
+   "cerebral palsy"
+  ],
+  "etoh": [
+   "alcohol"
+  ],
+  "pt": [
+   "patient",
+   "physical therapy"
+  ],
+  "med": [
+   "medication"
+  ]
+ }
+}

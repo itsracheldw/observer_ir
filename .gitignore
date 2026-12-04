@@ -1,0 +1,27 @@
+# data (never committed): only the query, red-team and label files and the vocabularies are tracked
+data/Tables/*
+data/Transcripts/*
+data/dictionary/*
+!data/Tables/.gitkeep
+!data/Tables/README.md
+!data/Transcripts/.gitkeep
+!data/Transcripts/README.md
+!data/dictionary/.gitkeep
+!data/dictionary/README.md
+data/labels/query_visit_labels_repeat.csv
+data/labels/llm_label_usage.json
+data/labels/llm_label_usage_repeat.json
+data/vocab/nltk_data/
+models_cache/*
+!models_cache/.gitkeep
+!models_cache/README.md
+results/*
+!results/.gitkeep
+!results/README.md
+results_fixtures/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.egg-info/
+.DS_Store

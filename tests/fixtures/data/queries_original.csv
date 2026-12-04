@@ -1,0 +1,21 @@
+query_id,topic_id,category,topic_area,subtopic,wording,query,split
+Q001,NEG01,Negation,Symptoms and findings,chest pain denial,clinical,Patients who denied chest pain,dev
+Q002,NEG01,Negation,Symptoms and findings,chest pain denial,lay,said no chest pain,dev
+Q003,NEG01,Negation,Symptoms and findings,chest pain denial,long_sentence,Visits where the doctor asked about chest pain and the patient said no,dev
+Q004,NEG01,Negation,Symptoms and findings,chest pain denial,shorthand,denies CP,dev
+Q005,NEG01,Negation,Symptoms and findings,chest pain denial,misspelling,Patients who denyed chest pian,dev
+Q006,ABB01,Abbreviations and shorthand,Lifestyle and health behaviors,alcohol,clinical,Patients who reported drinking alcohol daily,dev
+Q007,ABB01,Abbreviations and shorthand,Lifestyle and health behaviors,alcohol,lay,has a couple of beers every night,dev
+Q008,ABB01,Abbreviations and shorthand,Lifestyle and health behaviors,alcohol,long_sentence,Which patients said they drink alcohol every day?,dev
+Q009,ABB01,Abbreviations and shorthand,Lifestyle and health behaviors,alcohol,shorthand,ETOH daily,dev
+Q010,ABB01,Abbreviations and shorthand,Lifestyle and health behaviors,alcohol,misspelling,Patients who reported drinking alchohol daily,dev
+Q011,LNL01,Long or ambiguous natural language,Medications and treatment,medication changes,clinical,Medication confusion after a recent regimen change,dev
+Q012,LNL01,Long or ambiguous natural language,Medications and treatment,medication changes,lay,not sure which pills I am still supposed to take,dev
+Q013,LNL01,Long or ambiguous natural language,Medications and treatment,medication changes,long_sentence,Find visits where the patient seemed confused about which pills to keep taking after a medication change,dev
+Q014,LNL01,Long or ambiguous natural language,Medications and treatment,medication changes,shorthand,pt confused re: med regimen,dev
+Q015,LNL01,Long or ambiguous natural language,Medications and treatment,medication changes,misspelling,Medication confusoin after a recent regimen change,dev
+Q016,INF01,Inferential,Communication and visit experience,gender concordance,clinical,Visits where the patient and provider are the same gender,dev
+Q017,INF01,Inferential,Communication and visit experience,gender concordance,lay,my doctor is the same gender as me,dev
+Q018,INF01,Inferential,Communication and visit experience,gender concordance,long_sentence,Find visits where a woman saw a female doctor or a man saw a male doctor,dev
+Q019,INF01,Inferential,Communication and visit experience,gender concordance,shorthand,pt/provider gender concordant,dev
+Q020,INF01,Inferential,Communication and visit experience,gender concordance,misspelling,Visits where the patient and provider are the same gendr,dev
