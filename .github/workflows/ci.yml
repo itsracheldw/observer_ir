@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install test dependencies (the models are not downloaded in CI)
-        run: pip install pytest
-      - name: Run tests (tests needing the Observer data skip in CI; no tests yet is not a failure)
-        run: pytest -v tests || [ $? -eq 5 ]
+      - name: Install test dependencies (no models are downloaded in CI; the ConText tests skip without medspacy)
+        run: pip install numpy pandas nltk scikit-learn ir-measures tabulate pytest
+      - name: Run tests (small made-up fixtures only; no Observer data in CI)
+        run: pytest -v tests

@@ -33,6 +33,30 @@ is committed: the label files go in `data/labels/` on your machine, and git igno
    python eval/label_repeat_agreement.py data/labels/query_visit_labels_f.csv data/labels/query_visit_labels_repeat.csv
    ```
 
+## Same-copy check (protocol 2.1)
+
+The labeler reads the Databricks copy of the data and the models read your local copy; `scripts/count_rows.py` counts
+both (visit IDs, rows per table per visit, lab rows after the window, transcript rows: numbers only).
+
+1. Upload `scripts/count_rows.py` next to the queries CSV. In a new cell at the end of the labeling notebook (the
+   widgets are still set):
+
+   ```python
+   import os, subprocess, sys
+   folder = os.path.dirname(QUERIES_CSV)
+   subprocess.run([sys.executable, f"{folder}/count_rows.py", "--tables", TABLES_DIR, "--transcripts", TRANS_DIR,
+                   "--out", f"{folder}/counts_databricks.csv"], check=True)
+   ```
+
+2. Download `counts_databricks.csv` to `results/runs/` (git-ignored), then locally:
+
+   ```bash
+   python scripts/count_rows.py --tables data/Tables --transcripts data/Transcripts --out results/runs/counts_local.csv
+   python scripts/count_rows.py --compare results/runs/counts_databricks.csv results/runs/counts_local.csv
+   ```
+
+   Any count that differs is fixed or logged in the protocol before a model runs.
+
 ## Record in the protocol before any model runs
 
 - SHA-256 of `query_visit_labels_f.csv` (`shasum -a 256 data/labels/query_visit_labels_f.csv`; on Windows

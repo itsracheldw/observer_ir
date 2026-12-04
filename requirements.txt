@@ -1,11 +1,15 @@
 # Evaluation protocol pipeline (docs/EVAL_PROTOCOL.md). Pin exact versions in requirements.lock before the
 # eval-protocol-v1 tag (section 3.5): pip freeze > requirements.lock
 numpy>=1.24
-rank_bm25==0.2.2          # S1/S2: Okapi BM25
-nltk>=3.8                 # S1/S2: Porter stemmer and English stopwords
-medspacy>=1.1             # S2: ConText mention status
-sentence-transformers>=3.0  # S3: Qwen3-Embedding-0.6B; S5: Qwen3-Reranker-0.6B; S5b: MedCPT cross-encoder
-transformers>=4.51
+pandas>=2.0               # reading the tables exactly as the labeling notebook does
+openpyxl>=3.1             # transcripts saved as .xlsx under a .csv name
+nltk>=3.8                 # S1/S2: Porter stemmer and the English stopword list
+medspacy>=1.1             # S2: ConText mention status (PyRuSH sentence splitting)
+torch>=2.2                # S3, S5, S5b on the Apple GPU (MPS)
+transformers>=4.51        # S5: Qwen3-Reranker-0.6B; S5b: MedCPT cross-encoder
+sentence-transformers>=3.0  # S3: Qwen3-Embedding-0.6B
 scikit-learn>=1.3         # appendix: supervised re-ranker (logistic regression, nested CV)
 ir-measures>=0.3          # metrics (section 3.5)
+tabulate>=0.9             # Markdown tables in the results summary
+matplotlib>=3.8           # report figures
 pytest>=8.0
