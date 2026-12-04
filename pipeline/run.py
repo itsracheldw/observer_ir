@@ -6,8 +6,17 @@ shared seeded tie order, and writes:
 - results/runs/<model>.run: TREC run files for the 200 queries (visit IDs and scores only; git-ignored);
 - results/runs/redteam_<model>.run: the same for the red-team queries (main models only, protocol 4.6);
 - results/runs/timing_raw.json and results/timing/timing.csv: one-time setup and per-query times (protocol 4.5);
+- results/runs/context_counts.json, when S2 runs: per query and visit, the counts of the query's (expanded) terms
+  that ConText marks affirmed, negated, historical, family and hypothetical (the supervised re-ranker's inputs,
+  protocol 3.3; counts only);
 - results/manifest.json: commit, tag, data fingerprint, file hashes, model revisions, vocabularies, versions,
   device, seed and run times (docs/OUTPUTS.md section 1).
+
+With --no-demographics it runs the demographic check instead (protocol 4.6): the same models on the visit text
+without the race, ethnicity and year-of-birth columns of `person` and `provider`, written as
+results/runs/nodemo_<model>.run (no timing, no red-team queries). A cross-encoder reuses the main run's cached score
+for every passage whose text is unchanged and scores only the passages that changed, so this run does not cost a
+second full S5 run; run the main S5 first.
 
 It reads no labels, so running it is not scoring. The passages are those of the token check (protocol 3.1), the same
 for every model.
@@ -71,8 +80,9 @@ class Scorers:
     """Builds each model's passage scorer once, timing its setup. `factories` replaces the real S3, S5 and S5b
     (unit tests use made-up ones)."""
 
-    def __init__(self, passages, fingerprint, cache_dir=None, factories=None):
+    def __init__(self, passages, fingerprint, cache_dir=None, factories=None, reuse_passages=None):
         self.passages, self.fingerprint = passages, fingerprint
+        self.reuse_passages = reuse_passages      # the main run's passages, whose cross-encoder scores can be reused
         self.cache_dir = Path(cache_dir or config.CACHE_DIR)
         self.factories = factories or {}
         self.setup, self._shared, self.fns = {}, {}, {}
@@ -151,19 +161,31 @@ class Scorers:
         else:
             scorer = neural.QwenRerankScorer() if model == "S5" else neural.MedCPTScorer()
         self.setup[model] = time.perf_counter() - t0
+        reuse = None
+        if self.reuse_passages:
+            reuse = (self.cross_encoder_folder(model, self.reuse_passages), [p.text for p in self.reuse_passages])
+        return CachedCrossEncoder(neural.CrossEncoderRetriever(self.passages, scorer=scorer),
+                                  self.cross_encoder_folder(model, self.passages), reuse=reuse)
+
+    def cross_encoder_folder(self, model, passages):
+        from pipeline.models import neural
         name = config.RERANK_MODEL if model == "S5" else config.MEDCPT_MODEL
         rev = (config.MODEL_REVISIONS.get(name) or "latest")[:12]
-        folder = self.cache_dir / f"{model}_{rev}_{self.fingerprint[:12]}_{neural.passages_key(self.passages)}"
-        return CachedCrossEncoder(neural.CrossEncoderRetriever(self.passages, scorer=scorer), folder)
+        return self.cache_dir / f"{model}_{rev}_{self.fingerprint[:12]}_{neural.passages_key(passages)}"
 
 
 class CachedCrossEncoder:
     """A cross-encoder whose scores for each query are saved with the seconds they took, so an interrupted run
-    resumes where it stopped and reports the same times. `last_seconds` is the recorded time of the last call."""
+    resumes where it stopped and reports the same times. `last_seconds` is the recorded time of the last call.
 
-    def __init__(self, retriever, folder):
+    `reuse` = (another run's cache folder, that run's passage texts): when that run has scored the query, its score is
+    taken for every passage with the same text and only the other passages are scored (the demographic check)."""
+
+    def __init__(self, retriever, folder, reuse=None):
         self.retriever, self.folder = retriever, Path(folder)
+        self.reuse = reuse
         self.last_seconds = None
+        self.rescored = 0                         # passages scored afresh while reusing another run's scores
 
     def path(self, text):
         return self.folder / (hashlib.sha256(text.encode("utf-8")).hexdigest()[:20] + ".npz")
@@ -175,11 +197,27 @@ class CachedCrossEncoder:
             self.last_seconds = float(saved["seconds"])
             return saved["scores"]
         t0 = time.perf_counter()
-        scores = self.retriever.score(text)
+        scores = self._reused(text, path.name)
+        if scores is None:
+            scores = self.retriever.score(text)
         self.last_seconds = time.perf_counter() - t0
         path.parent.mkdir(parents=True, exist_ok=True)
         np.savez(path, scores=scores, seconds=self.last_seconds)
         return scores
+
+    def _reused(self, text, filename):
+        if not self.reuse:
+            return None
+        folder, texts = self.reuse
+        other = Path(folder) / filename
+        if not other.exists():
+            return None
+        known = dict(zip(texts, np.load(other)["scores"]))
+        new = sorted({t for t in self.retriever.texts if t not in known})
+        if new:
+            known.update(zip(new, np.asarray(self.retriever.scorer(text, new), dtype=float)))
+        self.rescored += len(new)
+        return np.array([known[t] for t in self.retriever.texts], dtype=float)
 
 
 # ---------------------------------------------------------------- ranking every query
@@ -218,6 +256,19 @@ def rank_queries(models, queries, passages, visits, ties, scorers, progress=prin
         progress(f"   {model}: {len(queries)} queries ranked")
     return orders, scores, seconds
 
+
+
+def context_counts(scorers, queries, passages, visits):
+    """{qid: {visit: [affirmed, negated, historical, family, hypothetical]}} from S2's query plan and the passage
+    mentions S2 already computed (protocol 3.3)."""
+    from pipeline.models import clinical
+    s2 = scorers.get("S2").__self__
+    out = {}
+    for qid, text in queries:
+        weights, _ = s2.plan(text)
+        counts = clinical.mention_counts(s2.mentions, weights, passages)
+        out[qid] = {str(v): list(counts.get(v, [0, 0, 0, 0, 0])) for v in visits}
+    return out
 
 
 # ---------------------------------------------------------------- outputs
@@ -339,7 +390,11 @@ def main(argv=None):
                     help="comma-separated, e.g. S1,S2 or S5 (dependencies are added); default the five main models")
     ap.add_argument("--no-red-team", action="store_true", help="skip the red-team queries")
     ap.add_argument("--first", type=int, help="only the first N queries (a smoke test; ties as in the full run)")
+    ap.add_argument("--no-demographics", action="store_true",
+                    help="the demographic check (protocol 4.6): writes nodemo_<model>.run; run the main models first")
     args = ap.parse_args(argv)
+    if args.no_demographics:
+        return main_no_demographics(args)
     models = [m.strip() for m in args.models.split(",") if m.strip()]
     started = now()
 
@@ -361,6 +416,9 @@ def main(argv=None):
     orders, scores, seconds = rank_queries(models, todo, passages, corpus.visits, ties, scorers)
     write_runs(config.RUNS_DIR, orders, scores)
     timing = write_timing(config.RUNS_DIR, config.REPORTS_DIR, seconds, scorers.setup, device)
+    if "S2" in orders:
+        (config.RUNS_DIR / "context_counts.json").write_text(
+            json.dumps(context_counts(scorers, todo, passages, corpus.visits)), encoding="utf-8")
 
     red_team = [] if args.no_red_team else load_red_team()
     main_models = [m for m in resolve(models) if m in config.MAIN_MODELS]
@@ -377,6 +435,40 @@ def main(argv=None):
     print(f"Wrote run files to {config.show(config.RUNS_DIR)}/, {config.show(timing)} and {config.show(manifest)}")
     for row in timing_rows(seconds, scorers.setup, device):
         print(f"   {row[0]}: setup {row[1]:.1f}s, median {row[2]:.1f} ms per query, 95th percentile {row[3]:.1f} ms")
+
+
+def main_no_demographics(args):
+    """The demographic check's runs (protocol 4.6): see the module docstring."""
+    from pipeline.data import load_corpus
+    from pipeline.models import neural
+    from pipeline.passages import build_passages
+    from pipeline.queries import load_queries
+
+    models = [m.strip() for m in args.models.split(",") if m.strip()]
+    started = now()
+    print("Loading the corpus without the demographic columns (protocol 4.6)")
+    corpus = load_corpus(drop_demographics=True)
+    for table, cols in corpus.counts.get("dropped_columns", {}).items():
+        print(f"   {table}: left out {', '.join(cols) or 'nothing'}")
+    queries = load_queries()
+    ties = tie_order([q.query_id for q in queries], corpus.visits)       # the same tie order as the main run
+    todo = [(q.query_id, q.text) for q in queries][:args.first]
+    limits, token_info = neural.token_limits(queries)
+    passages, n_split = build_passages(corpus, limits=limits)
+    main_passages = None
+    if any(m in CROSS_ENCODERS for m in resolve(models)):
+        main_passages, _ = build_passages(load_corpus(), limits=limits)
+    print(f"   {len(passages)} passages ({n_split} split); models {', '.join(resolve(models))}")
+    scorers = Scorers(passages, corpus.fingerprint, reuse_passages=main_passages)
+    orders, scores, _ = rank_queries(models, todo, passages, corpus.visits, ties, scorers)
+    write_runs(config.RUNS_DIR, orders, scores, prefix="nodemo_")
+    rescored = {m: fn.rescored for m, fn in scorers.fns.items() if isinstance(fn, CachedCrossEncoder)}
+    update_manifest(config.REPORTS_DIR, {"no_demographics_run": {
+        "models_run": resolve(models), "dropped_columns": corpus.counts.get("dropped_columns", {}),
+        "passages_total": len(passages), "passages_split_for_token_limit": n_split,
+        "cross_encoder_passages_rescored": rescored, "git_commit": git("rev-parse", "HEAD"),
+        "run_started": started, "run_finished": now()}})
+    print(f"Wrote nodemo_<model>.run to {config.show(config.RUNS_DIR)}/; passages rescored: {rescored or 'none'}")
 
 
 if __name__ == "__main__":

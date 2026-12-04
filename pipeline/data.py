@@ -231,21 +231,32 @@ def table_lines(table, rows, seen):
 # ---------------------------------------------------------------- the corpus
 
 
+def demographic_columns(columns):
+    """The demographic check's columns (protocol 4.6): race, ethnicity and year of birth, with their concept names and
+    source values. Used on `person` and `provider` only; gender stays (INF05 asks about it)."""
+    return [c for c in columns
+            if c.startswith(("race", "ethnicity")) or c == "year_of_birth"]
+
+
 def structured_order(names):
     """visit_occurrence, person, provider first; then the other visit-keyed structured tables by name."""
     first = ["visit_occurrence.csv", "person.csv", "provider.csv"]
     return [n for n in first if n in names] + sorted(n for n in names if n not in first)
 
 
-def load_corpus(tables_dir=None, transcripts_dir=None, n_visits=config.N_VISITS, transcript_codes=True):
-    """Build every visit's document. Returns a Corpus (documents, fingerprint, column parity and counts)."""
+def load_corpus(tables_dir=None, transcripts_dir=None, n_visits=config.N_VISITS, transcript_codes=True,
+                drop_demographics=False):
+    """Build every visit's document. Returns a Corpus (documents, fingerprint, column parity and counts).
+
+    `drop_demographics` leaves the demographic columns of `person` and `provider` out of the text (the demographic
+    check, protocol 4.6); the dropped column names are in counts["dropped_columns"]."""
     tables_dir = Path(tables_dir or config.TABLES_DIR)
     transcripts_dir = Path(transcripts_dir or config.TRANSCRIPTS_DIR)
     names = concept_names(tables_dir)
     tfiles = transcript_files(transcripts_dir)
     visits = sorted(tfiles)[:n_visits]
 
-    by_visit, labeler_columns, raw = {}, {}, {}
+    by_visit, labeler_columns, raw, dropped = {}, {}, {}, {}
     for path in sorted(tables_dir.glob("*.csv")):
         name = path.name
         if name in config.EXCLUDED_TABLES | config.LOOKUP_TABLES or name == config.LABS_TABLE:
@@ -253,6 +264,10 @@ def load_corpus(tables_dir=None, transcripts_dir=None, n_visits=config.N_VISITS,
         df = add_concept_names(read_csv(path), names)
         raw[name] = df
         if name in config.JOINED_TABLES:
+            if drop_demographics:
+                gone = demographic_columns(df.columns)
+                dropped[name] = gone
+                df = raw[name] = df.drop(columns=gone)
             df.index = df["id"].map(to_id)
             labeler_columns[name] = list(df.columns)
             continue
@@ -309,6 +324,8 @@ def load_corpus(tables_dir=None, transcripts_dir=None, n_visits=config.N_VISITS,
         for name, groups in by_visit.items():
             counts["rows"].setdefault(name, {})[vid] = len(groups.get(vid, []))
         docs[vid] = sources
+    if drop_demographics:
+        counts["dropped_columns"] = dropped
 
     return Corpus(visits=visits, docs=docs, fingerprint=fingerprint(tables_dir, transcripts_dir),
                   labeler_columns=labeler_columns, written_columns={k: sorted(v) for k, v in seen.items()},

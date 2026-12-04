@@ -15,8 +15,9 @@ Metric names used in every file: `AP`, `nDCG@10`, `R-prec`, `P@10`, `R@10`, `R@5
 
 Status: written by `scripts/prerun_checks.py` today: `checks/prerun.json`, `checks/data_profile.json`,
 `checks/evidence_sources.csv`, `labels/profile.csv`, `labels/summary.json`. Written by
-`eval/label_repeat_agreement.py --out`: `labels/repeat_agreement.json`. Everything else is written by the run
-command, still to build (protocol section 7, steps 9-18).
+`eval/label_repeat_agreement.py --out`: `labels/repeat_agreement.json`. The run files, `timing/timing.csv` and
+`manifest.json` are written by `scripts/run_models.py` (and its `--no-demographics` run); everything else by
+`scripts/make_outputs.py`, which reads the run files and never runs a model (protocol section 7, steps 9-18).
 
 ---
 
@@ -108,13 +109,16 @@ Used in: deck by question type, by wording, by topic area; report §7.
 
 ## 5. Tests and comparisons (protocol §4.3)
 
-**`results/stats/comparisons.csv`**: the five planned tests, on AP.
+**`results/stats/comparisons.csv`**: the five planned tests, on AP (the confirmatory family). The same tests on
+nDCG@10 and R-prec follow as the metric sensitivity check (protocol 4.4), each metric with its own Holm correction.
+p-values are (b + 1) / (10,000 + 1), where b counts sign flips at least as extreme, so none is 0.
 
 `id (C1–C5), model_a, model_b, metric, mean_diff, ci_low, ci_high, p_raw, p_holm, significant, wins, ties, losses`
 
 Used in: deck five planned tests, report §7.
 
-**`results/stats/pairwise_grid.csv`**: all 10 pairs, estimates only (no p-values for pairs outside C1–C5).
+**`results/stats/pairwise_grid.csv`**: all 10 pairs, every metric, estimates only (no p-values for pairs outside
+C1–C5).
 
 `model_a, model_b, metric, mean_diff, ci_low, ci_high`
 
@@ -141,7 +145,10 @@ share of top 10 the answer key marks not relevant). Used in: deck limitations (s
 
 **`results/safety/demographics.csv`**: demographic check, numbers only. For each model, the main score with and
 without the demographic fields (race, ethnicity, birth years of patient and provider) in the visit text:
-`model, metric, mean_with, mean_without, mean_diff, ci_low, ci_high`. Used in: report §8 safety table.
+`model, metric, mean_with, mean_without, mean_diff, ci_low, ci_high` (`mean_diff` = with − without, on AP). The
+runs without the fields are `results/runs/nodemo_<model>.run`, from `python scripts/run_models.py --no-demographics`
+after the main run; a cross-encoder reuses the main run's score for every unchanged passage. Used in: report §8
+safety table.
 
 **`results/safety/red_team.csv`**: one row per red-team query × main model (61 queries in
 `data/red_team_queries.csv`, 13 categories, committed before the tag; protocol §4.6).
@@ -160,6 +167,8 @@ report §7–8.
 ties_by_visit_id), model, metric, mean, ci_low, ci_high`
 
 **`results/sensitivity/conclusions.csv`**: `variant, comparison_id, mean_diff, p_holm, same_conclusion_as_main`
+(same significance and same sign as the main AP test). `ties_by_visit_id` is written for every model; it is required
+for those `ties.csv` flags.
 
 Used in: report §8 ("do conclusions change?").
 
@@ -174,33 +183,37 @@ The retrieval models run locally with no per-query fee, so their cost is the tim
 
 **`results/timing/labeling_cost.json`**: from the labeling notebook's usage logs (`llm_label_usage.json`,
 `llm_label_usage_repeat.json`), plus a price assumption. `n_calls, input_tokens, output_tokens, repeat_run_calls,
-price_per_million_input_usd, price_per_million_output_usd, estimated_cost_usd, price_source`. Used in: report §9 cost
+calls_missing_token_counts, price_per_million_input_usd, price_per_million_output_usd, estimated_cost_usd,
+price_source`. Used in: report §9 cost
 assumptions.
 
 **`results/headline.json`**: the numbers the talk quotes, written by the pipeline so slides and report agree.
 
 | Field | Used in |
 |---|---|
-| `best_models` (those sharing the lead), each with `AP`, `ci_low`, `ci_high` | Deck headline, closing slide, report abstract |
+| `best_models` (those sharing the lead: their 95% rank interval in `rank_probs.csv` includes first place), each with `AP`, `ci_low`, `ci_high` | Deck headline, closing slide, report abstract |
 | `baseline_S1_AP`, `random_AP` | Same |
-| `recommended_model`, its `AP`, `median_ms_per_query`, `setup_seconds`, `reason` | Deck which system to use, demo slide, report §9 |
+| `recommended_model` (the fastest of `best_models` per query), `recommended_AP`, `median_ms_per_query`, `setup_seconds`, `reason` | Deck which system to use, demo slide, report §9 |
 
 ## 8. Error analysis
 
 **`results/errors/hard_topics.csv`**: `topic_id, model, AP, random_AP, random_AP_low, random_AP_high, near_random`
-(AP inside the topic's random range, protocol §4.1). Used in: report §10, deck demo (known failure).
+(AP inside the topic's random range, protocol §4.1); every main model x topic, near-random rows first. Used in: report §10, deck demo (known failure).
 
 **`results/errors/disagreement.csv`**: topics where the models disagree most.
 `topic_id, question_type, topic_area, AP_min, AP_max, AP_spread, best_model, worst_model` (sorted by spread). Reasons
 are added by a team member on approved storage; nothing read there goes in the file. Used in: report §10.
 
-**`results/errors/missed_visits.csv`**: `visit_id, topic_id, n_models_missed` (relevant visits outside every model's
-top 10). IDs only. Used in: report §10.
+**`results/errors/missed_visits.csv`**: `visit_id, topic_id, n_models_missed`: relevant visits that a main model
+leaves outside its top 10 in all 5 wordings, with how many of the 5 models did; sorted with the visits every model
+missed first. IDs only. Used in: report §10.
 
 ## 9. Appendix and optional runs
 
-**`results/appendix/reranker_cv.csv`**: `topic_id, fold, C_chosen, AP, nDCG@10, ...` plus a summary row with mean and
-CI. Required (protocol §5.4). Used in: report appendix A.
+**`results/appendix/reranker_cv.csv`**: `topic_id, fold, C_chosen, AP, nDCG@10, ..., AP_ci_low, AP_ci_high`: one row
+per topic, then a summary row (`topic_id` = `mean`) with every metric's mean and the AP interval. Its inputs are the
+five run files and `results/runs/context_counts.json`, which `run_models.py` writes whenever S2 runs. Required
+(protocol §5.4). Used in: report appendix A.
 
 Optional (protocol §5.4; write the file only if the run happens, and list which ran in `manifest.json`):
 - `results/appendix/ablations.csv`: S2a, S2b, S4b, S5b, same columns as `summary.csv`;
@@ -208,6 +221,7 @@ Optional (protocol §5.4; write the file only if the run happens, and list which
 - `results/sensitivity/corpus.csv`: labeled survey answers, transcripts without Affect/Proficiency;
 - `results/ranking/rank_probs.csv`: `model, p_first, rank_ci_low, rank_ci_high`, and
   `results/ranking/leaders.csv`: `dimension, level, leading_model, p_first`. Used in: deck which system leads.
+  Cheap, so `make_outputs.py` always writes them; `headline.json` uses `rank_probs.csv`.
 
 ## 10. Figures
 
@@ -232,6 +246,6 @@ Fill these in by hand (in the protocol, before the tag):
 - Labeling prices: filled in (`config.LABELING_DBU_PER_MTOK_*` x `config.LABELING_USD_PER_DBU` = 0.105, Databricks'
   public price; protocol §4.5). Replace the DBU price if the lab gives its contract rate.
 - The labeling model's context limit: filled in, 1,000,000 tokens (`config.LABELING_CONTEXT_LIMIT`, protocol §2.3).
-- The LLM that wrote the queries, and any edits the team made.
+- The LLM that wrote the queries, and any edits the team made: filled in (Claude Opus 5.5, no edits; protocol §2.2).
 - App name, public demo video URL, repo URL.
 - Data use agreement / IRB status, model and vocabulary licenses.

@@ -106,3 +106,60 @@ def test_red_team_loader_cleans_queries(tmp_path):
     path.write_text("query_id,category,query,compare_to\nR1,empty,,\nR2,control,ＡＢＣ  x,\n", encoding="utf-8")
     assert run.load_red_team(path) == [("R1", ""), ("R2", "abc x")]
     assert run.load_red_team(tmp_path / "missing.csv") == []
+
+
+def structured_text(corpus):
+    return " ".join(s.text for docs in corpus.docs.values() for s in docs if s.kind == "structured")
+
+
+def test_demographic_columns_left_out_only_when_asked(toy_data):
+    from conftest import write
+    tables, transcripts = toy_data
+    write(tables / "person.csv", ["id", "year_of_birth", "gender_source_value", "race_source_value",
+                                  "ethnicity_concept_id"],
+          [[10, "1950", "gx", "racex", "9001"], [20, "1960", "gy", "racey", "9002"]])
+    full = load_corpus(tables, transcripts)
+    nodemo = load_corpus(tables, transcripts, drop_demographics=True)
+    assert "year_of_birth: 1950" in structured_text(full) and "race_source_value" in structured_text(full)
+    text = structured_text(nodemo)
+    for gone in ("year_of_birth", "race_source_value", "ethnicity_concept_name", "conceptone"):
+        assert gone not in text
+    assert "gender_source_value: gx" in text                       # gender stays (INF05)
+    assert nodemo.counts["dropped_columns"] == {
+        "person.csv": ["year_of_birth", "race_source_value", "ethnicity_concept_id", "ethnicity_concept_name"],
+        "provider.csv": ["year_of_birth"]}
+    # notes and transcripts are untouched
+    keep = lambda c: [s.text for d in c.docs.values() for s in d if s.kind != "structured"]
+    assert keep(full) == keep(nodemo)
+
+
+def test_cross_encoder_reuses_unchanged_passages(toy_data, tmp_path):
+    tables, transcripts = toy_data
+    full, nodemo = load_corpus(tables, transcripts), load_corpus(tables, transcripts, drop_demographics=True)
+    p_full, _ = build_passages(full)
+    p_nodemo, _ = build_passages(nodemo)
+    changed = {p.text for p in p_nodemo} - {p.text for p in p_full}
+    assert changed                                                  # the structured passages differ
+    ties = tie_order([q for q, _ in QUERIES], full.visits)
+    scorer = CountingScorer()
+    fac = {"S3": lambda ps: neural.DenseRetriever(ps, encoder=LetterEncoder(), cache_dir=tmp_path,
+                                                  fingerprint="f" * 64), "S5": lambda: scorer}
+    main_scorers = run.Scorers(p_full, "f" * 64, cache_dir=tmp_path, factories=fac)
+    run.rank_queries(["S5"], QUERIES, p_full, full.visits, ties, main_scorers, progress=lambda s: None)
+    seen = []
+    fac2 = dict(fac, S5=lambda: (lambda q, texts: seen.append(list(texts)) or scorer(q, texts)))
+    again = run.Scorers(p_nodemo, "f" * 64, cache_dir=tmp_path, factories=fac2, reuse_passages=p_full)
+    _, reused, _ = run.rank_queries(["S5"], QUERIES, p_nodemo, nodemo.visits, ties, again, progress=lambda s: None)
+    assert all(set(texts) <= changed for texts in seen) and len(seen) == len(QUERIES)
+    fresh = run.Scorers(p_nodemo, "f" * 64, cache_dir=tmp_path / "fresh", factories=fac)
+    _, direct, _ = run.rank_queries(["S5"], QUERIES, p_nodemo, nodemo.visits, ties, fresh, progress=lambda s: None)
+    assert reused["S5"] == direct["S5"]                            # same scores as scoring everything afresh
+
+
+def test_context_counts_for_the_reranker(toy_run):
+    corpus, passages, ties, scorers, *_ = toy_run
+    run.rank_queries(["S2"], QUERIES, passages, corpus.visits, ties, scorers, progress=lambda s: None)
+    counts = run.context_counts(scorers, QUERIES, passages, corpus.visits)
+    assert set(counts) == {"Q1", "Q2", "Q3"} and all(set(c) == {"1", "2"} for c in counts.values())
+    assert counts["Q1"]["1"][0] > 0                 # "progress words" affirmed in visit 1's note
+    assert counts["Q3"]["1"] == [0, 0, 0, 0, 0]     # the empty query counts nothing
