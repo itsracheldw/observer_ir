@@ -2,7 +2,7 @@
 
 Written before any model is scored on these labels. It fixes the data, the models, the metrics, the statistics and the
 outputs, so the choices can't drift after we see results. A change made after scoring goes in the deviations log
-(section 7) and is reported as exploratory.
+(section 8) and is reported as exploratory.
 
 Status: **draft**. The tag `eval-protocol-v1` is set before any model is scored.
 The tag marks the commit whose code produces every reported number.
@@ -32,8 +32,7 @@ between them is not extra evidence.
 ### 1.2 Planned comparisons (question A)
 
 Question A asks **which design choices make retrieval better, and by how much**. Its formal tests are five planned
-comparisons. Each isolates one design factor (section 3.2), so a difference has a
-single explanation:
+comparisons. Each changes as little as possible between the two models (section 3.2):
 
 | ID | Comparison | Question |
 |---|---|---|
@@ -41,7 +40,14 @@ single explanation:
 | C2 | S3 vs S1 | Does meaning-based (dense) search beat keyword search? |
 | C3 | S4 vs S1 | Does adding dense search to keyword search help? |
 | C4 | S4 vs S3 | Does adding keyword search to dense search help? |
-| C5 | S5 vs S4 | Does a cross-encoder, reading question and passage together, improve the ranking? |
+| C5 | S5 vs S4 | Does a cross-encoder, reading question and passage together, rank better than the keyword + dense hybrid? |
+
+Two comparisons change more than one thing, and are read that way:
+- **C1** adds two parts at once (query expansion and mention context). The appendix models S2a and S2b split them
+  (section 3.3).
+- **C5** replaces the hybrid's ranking with the cross-encoder's: S5 scores every passage with the cross-encoder alone,
+  and S4 only breaks exact ties (section 3.2). So C5 asks whether the cross-encoder beats the hybrid, not whether
+  adding a reranker on top of the hybrid helps.
 
 ### 1.3 Ranking (question B)
 
@@ -194,6 +200,10 @@ These are written down so they can't be invented after the fact. They are **not*
     what was said in the visit.
   - **Nothing cut short:** each visit goes whole into one call. Answers that stop early or miss a topic are retried,
     and only complete answers are kept.
+  - **Input-size check (before any model runs):** the input tokens of every call are counted (from the endpoint's
+    usage record, or the notebook's own count), and the largest is recorded here next to the model's context limit:
+    largest call [_____] tokens, limit [_____]. If any call was over the limit, that is logged and those visits'
+    labels are treated as possibly incomplete (section 6).
 - **Unsure labels:** handled as described in section 4.1.
 - **Evidence-source check (before any model runs):**
   - For each topic, count the relevant visits whose topic terms appear in none of the sources used (section 2.1).
@@ -206,9 +216,12 @@ These are written down so they can't be invented after the fact. They are **not*
     folder and its own file (`query_visit_labels_repeat.csv`).
   - `eval/label_repeat_agreement.py` compares the two runs on those visits (40 topics x 10 visits = 400 labels) and
     prints counts only: the share of labels that repeat, how many moved between 1 and 0, the 3 x 3 table of main vs
-    repeat labels, and Cohen's kappa.
+    repeat labels, Cohen's kappa, and positive agreement (of the labels either run marked 1, the share both marked 1).
+    Most labels are 0, which can pull kappa down even when agreement is high, so positive agreement is read with it.
   - The result is recorded before any model runs and reported with the limitations (section 6). It does not change any label:
     the main run stays the answer key. The repeat file is not committed.
+  - **What the result means for the report:** if Cohen's kappa is below 0.6 **and** positive agreement is below 0.7,
+    the results are called preliminary in every report and slide, and the label caveat leads the limitations.
   - Cost: about 10 calls on the approved endpoint (roughly a tenth of the main run's cost).
 
 ### 2.4 Exclusions
@@ -252,19 +265,30 @@ Every model gets exactly the same input. The models differ only in how they scor
    The structured fields appear **once**, as their own passage. They are not repeated on every passage, so code-based
    facts don't count several times over.
 2. **Passages.** Windows of 250 words with a 50-word overlap, within each source, so a passage never mixes sources
-   (e.g. note and transcript). 250 words fits every model's input limit, including about 512 tokens for the
-   cross-encoder.
+   (e.g. note and transcript). 250 words is chosen to fit every model's input limit, including the cross-encoder's
+   (about 512 tokens), not taken from the literature; 128 and 512 words are tested in section 4.4.
+   - **Token check (before any model runs):** every passage is counted with the S5 tokenizer, together with the
+     query and task text. Lab and structured lines ("column: value", numbers, units) can use more tokens per word
+     than prose.
+   - If any passage is over the limit, it is split at the limit **for all models**, so every model still gets the
+     same passages. The number of passages split is recorded here: [_____].
 3. **Visit score.** A visit's score is the score of its best passage (MaxP; Dai & Callan, 2019).
 4. **Query cleanup,** the same for all models: Unicode normalization, removal of invisible and control characters,
    lowercasing. Any other query rewriting belongs to S2 only, because rewriting is what S2 tests.
-5. **Depth.** Every model scores and ranks **all 104 visits**. Nothing is limited to a candidate pool. Ties are broken
-   by ascending visit ID.
-6. **No tuning on labels.** Every setting below is taken from the literature or the model card and fixed here.
+5. **Depth.** Every model scores and ranks **all 104 visits**. Nothing is limited to a candidate pool.
+6. **Ties.** Visits with exactly the same score are put in a random order, drawn once per query with seed 5980 and
+   shared by all models. Breaking ties by visit ID would give low-numbered visits a steady edge, and keyword models
+   (S2 especially, after context filtering) can leave many visits tied at zero.
+   - Each report states, per model, the share of queries with a tie inside the top 10.
+   - If that share is above 10% for any model, its main metrics are also reported with ties broken by visit ID, as a
+     sensitivity check (section 4.4).
+7. **No tuning on labels.** Every setting is taken from the literature or the model card, or chosen for input
+   limits as above, and fixed here.
 
 ### 3.2 Models
 
-The five models compare along four factors: keyword vs meaning, clinical knowledge, fusion and reranking. **None
-learns from the labels.**
+The five models compare along four factors: keyword vs meaning, clinical knowledge, fusion and cross-encoder
+scoring. **None learns from the labels.**
 
 #### S1: BM25 (keyword baseline)
 
@@ -286,7 +310,8 @@ learns from the labels.**
 - **Mention context:**
   - ConText (Harkema et al., 2009; the medspaCy implementation, Eyre et al., 2021) labels each matched mention in a
     passage as affirmed, negated, historical, family or hypothetical.
-  - Questions in transcripts ("any chest pain?") count as hypothetical.
+  - Questions in transcripts ("any chest pain?") count as hypothetical. ConText reads one sentence at a time, so a
+    denial given in the patient's reply ("No.") is not linked to the question it answers (section 6).
 - **Query intent:** ConText also runs on the query. If the query asks about a denial, a family history or a past
   history, only mentions with that status count. Otherwise, only affirmed mentions count. A passage's BM25 score is
   computed over the counted mentions only.
@@ -307,11 +332,13 @@ learns from the labels.**
 - **Why S1 and not S2:** fusing S1 keeps the comparison to one factor. The fusion of S2 and S3 is in the appendix.
 - **Settings:** k = 60 (the published default). Nothing to tune.
 
-#### S5: Hybrid + cross-encoder
+#### S5: Cross-encoder
 
 - **What:** Qwen3-Reranker-0.6B (Zhang et al., 2025), zero-shot. It reads the query and each passage together and
   scores every passage of all 104 visits, with MaxP.
-- **Score:** the cross-encoder score alone, with no blending weight to choose. S4's ranking only breaks exact ties.
+- **Score:** the cross-encoder score alone, with no blending weight to choose. Exact ties are broken by S4's ranking
+  first, then by the shared random order (section 3.1). So S5 is the cross-encoder on its own, not the hybrid with a
+  reranker added; C5 is read accordingly (section 1.2).
 - **Settings:** the pinned model revision, with the same task text as S3.
 
 ### 3.3 Appendix models
@@ -324,17 +351,19 @@ Reported in an appendix, with no p-values:
 | **S2b:** S1 + mention context only | Splits S2: negation and context effect |
 | **S4b:** fusion of S2 and S3 | Best combination of the label-free parts |
 | **S5b:** S5 with the MedCPT cross-encoder (Jin et al., 2023) in place of Qwen3-Reranker | Domain-specific (PubMed-trained) vs general cross-encoder |
-| **Supervised re-ranker:** logistic regression on the S1-S5 scores and the ConText flags | Does training on about 30 labeled topics beat the zero-shot models? |
+| **Supervised re-ranker:** logistic regression on the S1-S5 scores and the ConText flags | Does training on 32 labeled topics beat the zero-shot models? |
 
 **Supervised re-ranker: design and evaluation.**
 
 - **What it is:** a model fit for this study, on the answer key (section 2.3).
   - **Inputs per (query, visit):** the S1-S5 scores and the ConText mention flags (counts of affirmed, negated,
     historical, family and hypothetical mentions).
-  - **Model:** L2-regularized logistic regression; the only setting learned from labels is the penalty C.
+  - **Model:** L2-regularized logistic regression. Its weights are fit on the training folds; its one setting, the
+    penalty C, is chosen by the inner cross-validation on the training folds only.
 - **Why in the appendix:** questions A and B compare models that never learn from the labels. A model trained on the
   same topics it is scored on would mix "which design helps" with "what can be learned from these labels". In the
-  appendix it answers one question of its own: does training on about 30 labeled topics beat the zero-shot models?
+  appendix it answers one question of its own: does training on 32 labeled topics (each outer training fold) beat
+  the zero-shot models?
 - **Evaluated by nested topic-grouped cross-validation over all 40 topics:**
   - outer: 5 folds, stratified by question type, seed 5980. Each topic is scored by a model that never saw it; all
     5 wordings of a topic stay in the same fold;
@@ -383,7 +412,12 @@ Relevance is binary. R = the number of relevant visits for the query.
   - R-precision (precision at rank R, which adjusts for how many visits are relevant);
   - P@10;
   - Recall@10 (it can't reach 1 when R > 10, so it is reported but not ranked on);
+  - Recall@50: building a cohort means finding all the relevant visits, not only a good first page, so this shows
+    how much of each topic's cohort a researcher reaches by reading about half the visits;
   - reciprocal rank.
+- **Negation false-hit rate** (safety, descriptive): for the 5 negation-type topics, the share of each model's top 10
+  visits that the answer key marks not relevant (1 − P@10 on those topics), on the condensed lists. It is measured
+  against the labels, not against ConText, because S2 uses ConText and would agree with it by construction.
 - **Random baseline:** the expected value of each metric under a random order of the condensed visit list, from 1,000
   shuffles (seed 5980). It is shown on every chart, because R varies widely between topics: on a topic with most
   visits relevant, random order already scores high.
@@ -406,7 +440,8 @@ Relevance is binary. R = the number of relevant visits for the query.
   - Each uses a paired randomization test on per-topic differences: sign flips, 10,000 permutations, two-sided
     (Smucker, Allan & Carterette, 2007).
   - Holm correction across the 5, family-wise alpha = 0.05.
-  - Every p-value is reported next to the mean paired difference and its bootstrap interval.
+  - Every p-value is reported next to the mean paired difference and its bootstrap interval, and the number of
+    topics where the first model wins, ties and loses.
   - A difference that is not significant is reported as "no clear difference", not "no difference".
 - **All 10 pairs as estimates, not tests.**
   - Every pair of the five models gets its mean paired difference and bootstrap interval, shown as a 5 x 5 grid.
@@ -417,8 +452,8 @@ Relevance is binary. R = the number of relevant visits for the query.
   - Why not test all 10 pairs with Holm: that answers "which system should we use?", costs power, and doesn't
     explain why systems differ. Question B is answered by the ranking analysis in section 4.5 instead, which adds no
     tests to question A.
-- **Power:** the smallest paired difference detectable at 80% power, estimated from the observed spread of per-topic
-  differences, is reported with the tests.
+- **Power:** no power figure computed from the observed results (it adds nothing beyond the intervals). Each
+  interval's width shows how large a difference these 40 topics can resolve.
 - **Breakdowns (exploratory):** by question type, topic area and wording.
   - Each model's mean with its interval, and the C1-C5 paired differences with intervals.
   - No p-values or significance marks. Cells have 5 topics (question type), 8 (topic area) or 40 (wording).
@@ -433,6 +468,8 @@ Relevance is binary. R = the number of relevant visits for the query.
 
 - **Unsure labels:** counted as relevant, then as not relevant.
 - **Topic subset:** every result without the one-relevant-visit topics (section 2.4).
+- **Ties:** main metrics with ties broken by visit ID, for any model with ties inside the top 10 on more than 10% of
+  queries (section 3.1).
 - **Metrics:** each slide repeated with AP and R-precision.
 - **Settings,** run on all 40 topics and never adopted (they show how sensitive the results are, not a better
   setting):
@@ -513,7 +550,16 @@ evidence."
 - The sensitivity analyses (section 4.4).
 - A per-topic table of scores.
 
-### 5.4 Privacy
+### 5.4 Required and optional analyses
+
+- **Required:** everything in sections 4.1-4.3, the unsure-label and one-relevant-topic checks of section 4.4, the
+  tie check (if triggered), time per query and the quality-vs-cost slide (sections 4.5, 5.2), and the supervised
+  re-ranker.
+- **If time allows:** S2a, S2b, S4b and S5b; the settings and corpus runs of section 4.4; rank probabilities, the
+  best-model test and the per-cell leader table (sections 4.5, 5.2). Not running these is not a deviation; the report
+  lists which were run.
+
+### 5.5 Privacy
 
 - Reports, charts and run files hold visit IDs and numbers only, never note or transcript text.
 - `scripts/check_no_notes.py` runs before every commit.
@@ -528,7 +574,9 @@ evidence."
 
 ## 6. Limitations and threats to validity
 
-- **Small sample.** 40 topics. Breakdown cells hold 5 topics, so they show direction, not proof.
+- **Small sample.** 40 topics. Breakdown cells hold 5 to 8 topics, so they show direction, not proof.
+- **Primary metric vs the task.** nDCG@10 measures the first page of results. Building a cohort needs recall, so
+  Recall@50 is reported alongside it, and a model that is best on nDCG@10 may not be best for finding every visit.
 - **Topic and question type are confounded.** Each question type is represented by a handful of specific topics.
 - **Labels.**
   - The labels are made by an LLM (Claude Opus 5.5) in a single run, not by people. There is no human agreement
@@ -543,6 +591,10 @@ evidence."
     open-ended answers.
 - **Whole visit vs passages.** The labeler reads the whole visit at once; the models score passages and keep the best
   one (MaxP), so they can't combine evidence from two passages (e.g. a medication and a lab result).
+- **Visit length.** Under MaxP, a visit with more passages has more chances of one high-scoring passage, so long
+  visits may be ranked higher partly for their length.
+- **Negation in conversation.** ConText reads one sentence at a time, so S2 can miss a denial given as the reply to
+  a question ("Any chest pain?" / "No.").
 - **Study-specific data.** The surveys and the transcript's Affect and Proficiency codes are not part of an ordinary
   medical record. Results that depend on them say less about searching other records (section 4.4 tests this).
 - **Lay wording gap in S2.** The vocabularies cover clinical terms, drugs and abbreviations, not lay phrasing. The
@@ -554,10 +606,65 @@ evidence."
 
 ---
 
-## 7. Deviations log
+## 7. Build checklist
+
+What the code has to produce, in order. Each step prints counts, IDs and numbers only (section 5.5).
+
+**Before any model runs (results recorded in this file, then the tag is set):**
+1. Data fingerprint (section 2.1) and SHA-256 of the query and label files (sections 2.2, 2.3).
+2. Same-copy check: the counting script on the Databricks and local copies agrees (section 2.1).
+3. Label checks: 200 rows matching the query file; columns `visit_1`-`visit_104`; every cell 1, 0 or -1; the five
+   wordings of each topic identical. Label profile: relevant and unsure visits per topic, topics with zero or one
+   relevant visit (section 2.4).
+4. Column check: every column the labeler sees appears in the models' text, apart from the bare IDs (section 2.1).
+5. Input-size check for the labeling calls, and the passage token check under the S5 tokenizer (sections 2.3, 3.1).
+6. Evidence-source check (section 2.3) and repeat-run agreement (section 2.3).
+7. Unit tests pass: document builder, passage splitter, MaxP, RRF, tie order, every metric.
+
+**Runs (from the tagged commit):**
+8. S1-S5 rankings of all 104 visits for all 200 queries, as TREC run files in `results/runs/`, with the shared tie
+   order (section 3.1).
+9. Timing: one-time setup per model, and per-query time for all 200 queries (section 4.5).
+10. Supervised re-ranker by nested cross-validation (section 3.3).
+11. Optional runs, if time allows (section 5.4).
+
+**Outputs:**
+12. Per-query and per-topic scores for every metric in section 4.1, plus the random baseline; `ir-measures` and
+    `eval/metrics.py` agree.
+13. Bootstrap intervals, C1-C5 tests with Holm-adjusted p-values and win/tie/loss counts, the 5 x 5 grid (section
+    4.3); share of queries with a tie in the top 10, per model.
+14. Breakdowns by question type, topic area and wording (section 4.3); required sensitivity checks (section 4.4).
+15. Report A and Report B figures and tables (sections 5.1, 5.2), with model revisions, vocabulary versions, Python
+    version and device written into each.
+
+## 8. Deviations log
 
 Each change made after the `eval-protocol-v1` tag: date, what changed, why, and whether results had been seen.
 
 | Date | Change | Reason | Results seen before? |
 |---|---|---|---|
 
+## 9. References
+
+To be checked against the original papers before they go on slides.
+
+- Cormack, G. V., Clarke, C. L. A., & Büttcher, S. (2009). Reciprocal rank fusion outperforms Condorcet and individual
+  rank learning methods. *SIGIR 2009*.
+- Dai, Z., & Callan, J. (2019). Deeper text understanding for IR with contextual neural language modeling.
+  *SIGIR 2019*.
+- Eyre, H., et al. (2021). Launching into clinical space with medspaCy: a new clinical text processing toolkit in
+  Python. *AMIA Annual Symposium 2021*.
+- Grossman Liu, L., et al. (2021). A deep database of medical abbreviations and acronyms for natural language
+  processing. *Scientific Data*, 8.
+- Harkema, H., Dowling, J. N., Thornblade, T., & Chapman, W. W. (2009). ConText: an algorithm for determining
+  negation, experiencer, and temporal status from clinical reports. *Journal of Biomedical Informatics*, 42(5).
+- Jin, Q., et al. (2023). MedCPT: Contrastive pre-trained transformers with large-scale PubMed search logs for
+  zero-shot biomedical information retrieval. *Bioinformatics*, 39(11).
+- MacAvaney, S., Macdonald, C., & Ounis, I. (2022). Streamlining evaluation with ir-measures. *ECIR 2022*.
+- Robertson, S., & Zaragoza, H. (2009). The probabilistic relevance framework: BM25 and beyond. *Foundations and
+  Trends in Information Retrieval*, 3(4).
+- Sakai, T. (2007). Alternatives to Bpref. *SIGIR 2007*.
+- Smucker, M. D., Allan, J., & Carterette, B. (2007). A comparison of statistical significance tests for information
+  retrieval evaluation. *CIKM 2007*.
+- Zhang, Y., et al. (2025). Qwen3 Embedding: Advancing text embedding and reranking through foundation models. *arXiv
+  preprint*.

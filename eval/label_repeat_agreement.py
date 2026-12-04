@@ -7,7 +7,9 @@ The repeat file comes from the labeling notebook with REPEAT_RUN = True: the sam
 10 visits drawn with seed 5980. Labels are per topic (all five wordings share them), so each topic is counted once.
 
 Prints counts only (no record content): visits and topics compared, the share of labels that repeat, a 3 x 3 table
-of main vs repeat labels (1 / 0 / -1), how many moved between 1 and 0, and Cohen's kappa.
+of main vs repeat labels (1 / 0 / -1), how many moved between 1 and 0, Cohen's kappa, and positive agreement (of the
+labels either run marked 1, the share both marked 1). Per protocol 2.3, kappa < 0.6 and positive agreement < 0.7 together
+mean the results are reported as preliminary.
 """
 import csv
 import sys
@@ -55,7 +57,14 @@ def main(main_path, repeat_path):
     print(f"visits compared: {len(visits)}  topics: {len(topics)}  labels: {len(pairs)}")
     print(f"labels that repeat: {same} of {len(pairs)} ({same / len(pairs):.1%})")
     print(f"moved between 1 and 0: {flips} ({flips / len(pairs):.1%}); the rest of the changes involve unsure (-1)")
-    print(f"Cohen's kappa: {kappa(pairs):.3f}")
+    k = kappa(pairs)
+    either = sum("1" in (a, b) for a, b in pairs)
+    both = sum(a == b == "1" for a, b in pairs)
+    pos = both / either if either else float("nan")
+    print(f"Cohen's kappa: {k:.3f}")
+    print(f"positive agreement: {both} of {either} labels either run marked 1 ({pos:.3f})")
+    if k < 0.6 and pos < 0.7:
+        print("protocol 2.3: kappa < 0.6 and positive agreement < 0.7 -> report results as preliminary")
     table = Counter(pairs)
     print("\nmain \\ repeat" + "".join(f"{k:>8}" for k in LABELS))
     for a in LABELS:
