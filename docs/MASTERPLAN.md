@@ -144,7 +144,7 @@ These are written down so they can't be invented after the fact. They are **not*
   - A column or code the data dictionary does not describe is shown as it stands; the pre-run column check counts how many there are.
 - **Lab window (the labeler and the models use the same rule):**
   - `labs` holds each patient's whole lab history and is keyed by `person_id`, not by visit. About 125,000 rows in the local copy: a median of about 730 per visit, up to about 6,400.
-  - Each visit gets that patient's labs ordered from **365 days before to 30 days after** the visit date, keeping only the **most recent result per test** (procedure + component).
+  - Each visit gets that patient's labs ordered from **365 days before to 30 days after** the visit date, keeping only the **most recent result per test** (procedure + component: `procedure_name` + `comp_result_name`, as the labeling notebook keys it).
   - A lab can count for more than one visit of the same patient. Labs with a missing order date are not used.
   - In the local copy, 96 of 104 visits get labs: a median of about 57 rows, up to about 373.
   - Why: the whole history does not fit in one labeling call, and years-old results say little about the visit.
@@ -170,7 +170,7 @@ These are written down so they can't be invented after the fact. They are **not*
 - **Judging:** every query is judged against **all 104 visits**: 1 = relevant, 0 = not relevant, -1 = unsure.
   - Judging every visit means there is no pooling bias: no model's output decides which visits are judged.
 - **Provenance:** produced with the labeling notebook. These are **model-made labels, not human judgments** (section 6).
-  - **Notebook:** `llm_labels_notebook.ipynb`, kept in the repo as `labeling/llm_labeler.py` (Databricks source format; the same code, with the paths set in widgets instead of the file, and each call's token counts saved for the input-size check; run steps in `labeling/README.md`). The labels come from the repo file. It writes `query_visit_labels.csv` from an empty cache folder (`llm_label_cache`), so every label comes from this run, and it stops instead of writing the file if any visit fails.
+  - **Notebook:** `llm_labels_notebook.ipynb`, kept in the repo as `labeling/llm_labeler.py` (Databricks source format; the same code, with the paths set in widgets instead of the file, and each call's token counts saved for the input-size check; run steps in `labeling/README.md`). One addition to the original notebook: the **data-dictionary step** (question text in survey headers, answer labels next to codes), done by the repo's `observer_eval.io.dictionary.apply_labels`, the same function the models' document builder uses, so the labeler and the models see the same labels (section 2.1). The labels come from the repo file. It writes `query_visit_labels.csv` from an empty cache folder (`llm_label_cache`), so every label comes from this run, and it stops instead of writing the file if any visit fails.
   - **Model:** Claude Opus 5.5, served by Databricks (endpoint `system.ai.claude-opus-5-5`). Default sampling settings, one run.
   - **No topic rules:** the model gets only each topic's clinical wording; no topics file with relevance rules is used (`TOPICS_CSV = None`).
   - **One call per visit**, for the 104 visits that have a transcript. Each call holds:

@@ -84,6 +84,7 @@ def disagreement(per_topic: pd.DataFrame, models, metric="AP"):
 
 
 def labeling_cost(cfg) -> dict:
+    from observer_eval.io.labels import usage_tokens
     lab = cfg.labeling
 
     def load(p):
@@ -94,11 +95,11 @@ def labeling_cost(cfg) -> dict:
         return {"available": False, "note": "llm_label_usage.json not found"}
 
     def tot(d):
-        vals = list(d.values()) if isinstance(d, dict) else list(d)
-        i = sum(int(v.get("input_tokens") or 0) for v in vals)
-        o = sum(int(v.get("output_tokens") or 0) for v in vals)
-        missing = sum(1 for v in vals if v.get("input_tokens") is None or v.get("output_tokens") is None)
-        return len(vals), i, o, missing, [int(v.get("input_tokens") or 0) for v in vals]
+        vals = [usage_tokens(v) for v in (d.values() if isinstance(d, dict) else d)]
+        i = sum(a or 0 for a, _ in vals)
+        o = sum(b or 0 for _, b in vals)
+        missing = sum(1 for a, b in vals if a is None or b is None)
+        return len(vals), i, o, missing, [a for a, _ in vals if a is not None]
     n, i, o, miss, inputs = tot(main)
     rn, ri, ro, rmiss, _ = tot(rep) if rep else (0, 0, 0, 0, [])
     pi, po = float(lab.price_input_usd_per_million), float(lab.price_output_usd_per_million)

@@ -1,26 +1,26 @@
 {
  "1": {
-  "input_tokens": 1037,
-  "output_tokens": 51
+  "prompt_tokens": 1037,
+  "completion_tokens": 51
  },
  "2": {
-  "input_tokens": 1074,
-  "output_tokens": 52
+  "prompt_tokens": 1074,
+  "completion_tokens": 52
  },
  "3": {
-  "input_tokens": 1111,
-  "output_tokens": 53
+  "prompt_tokens": 1111,
+  "completion_tokens": 53
  },
  "4": {
-  "input_tokens": 1148,
-  "output_tokens": 54
+  "prompt_tokens": 1148,
+  "completion_tokens": 54
  },
  "5": {
-  "input_tokens": 1185,
-  "output_tokens": 55
+  "prompt_tokens": 1185,
+  "completion_tokens": 55
  },
  "6": {
-  "input_tokens": 1222,
-  "output_tokens": 56
+  "prompt_tokens": 1222,
+  "completion_tokens": 56
  }
 }

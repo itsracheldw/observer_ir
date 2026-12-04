@@ -13,7 +13,7 @@ import numpy as np
 
 from observer_eval.infra.cache import atomic_write_json
 from observer_eval.infra.guards import InputError
-from observer_eval.io.labels import load_labels, visit_columns
+from observer_eval.io.labels import usage_tokens, load_labels, visit_columns
 from observer_eval.io.labs_window import window_labs
 from observer_eval.io.queries import load_queries, load_red_team
 from observer_eval.io.tables import extra_files, load_tables, read_csv
@@ -203,11 +203,23 @@ def input_size_check(cfg) -> dict:
     if not p.exists():
         raise InputError(f"{p} not found (written by the labeling notebook)")
     d = json.loads(p.read_text())
-    vals = [int(v.get("input_tokens") or 0) for v in (d.values() if isinstance(d, dict) else d)]
+    entries = list(d.values()) if isinstance(d, dict) else list(d)
+    got = [usage_tokens(v)[0] for v in entries]
+    vals = [v for v in got if v is not None]
+    missing = len(got) - len(vals)
     limit = int(cfg.labeling.context_limit)
-    return {"ok": bool(vals) and max(vals) <= limit, "n_calls": len(vals), "largest": max(vals) if vals else None,
-            "median": float(np.median(vals)) if vals else None, "limit": limit,
-            "over_limit": sum(v > limit for v in vals)}
+    n_expected = int(cfg.expected.n_visits)
+    problems = []
+    if missing:
+        problems.append(f"{missing} calls have no input token count (labeled from an older cache?)")
+    if len(entries) != n_expected:
+        problems.append(f"{len(entries)} calls in the usage log, expected {n_expected}")
+    over = sum(v > limit for v in vals)
+    if over:
+        problems.append(f"{over} calls over the context limit")
+    return {"ok": bool(vals) and not problems, "n_calls": len(entries), "calls_missing_token_counts": missing,
+            "largest": max(vals) if vals else None, "median": float(np.median(vals)) if vals else None,
+            "limit": limit, "over_limit": over, "problems": problems}
 
 
 def redteam_count(cfg) -> dict:

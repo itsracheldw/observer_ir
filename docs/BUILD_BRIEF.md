@@ -65,7 +65,6 @@ repo/
   models_cache/        (ignored)    # pinned Hugging Face weights
   labeling/
     llm_labeler.py                  # Databricks notebook, source format (section 5)
-    instructions.md                 # the fixed labeling instructions, as sent to the model
     README.md                       # how to run it on Databricks
   src/observer_eval/
     config.py
@@ -173,7 +172,7 @@ Implement in `src/observer_eval/io/` and `corpus/document_builder.py`. One funct
 
 ### Step 5. Labeling notebook (Databricks)
 
-Write `labeling/llm_labeler.py` in Databricks source format (`# Databricks notebook source`, `# COMMAND ----------` separators). If the team gives you their existing notebook (`llm_labels_notebook.ipynb`), port its instructions text and logic and change only what this step requires; otherwise write it from this spec. Put the instructions text in `labeling/instructions.md` and have the notebook read it.
+Write `labeling/llm_labeler.py` in Databricks source format (`# Databricks notebook source`, `# COMMAND ----------` separators). If the team gives you their existing notebook (`llm_labels_notebook.ipynb`), port its instructions text and logic and change only what this step requires; otherwise write it from this spec. Done: the team's notebook was ported (Rachel's `labeling/llm_labeler.py`), with its instructions text kept in the notebook, plus the data-dictionary step.
 
 - **Widgets:** `TABLES_DIR`, `TRANSCRIPTS_DIR`, `DICTIONARY_PATH`, `QUERIES_CSV` (= `data/queries_original.csv`), `TOPICS_CSV` (= None), `OUT_DIR`, `CACHE_DIR`, `ENDPOINT` (= `system.ai.claude-opus-5-5`), `REPEAT_RUN` (False), `REPEAT_N` (10), `REPEAT_SEED` (5980), `MAX_RETRIES`, `CONCURRENCY` (start at 1; raise only within the endpoint's rate limits).
 - **One call per visit** (104 calls). Each call holds: the fixed instructions; the visit's rows from every table except `audit_logs` and `observation`, as raw CSV, with `*_concept_name` next to every `*_concept_id`, survey question text and answer labels next to the survey codes (same lookup as step 3), `person` and `provider` joined through the visit, and `labs` windowed as in step 3 (tell the model they are the patient's labs from a year before to 30 days after the visit, latest result per test); the full transcript; and the list of topics, each by its clinical wording only.

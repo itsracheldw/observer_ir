@@ -1,12 +1,14 @@
 # Runbook: from files to every result number
 
+Step-by-step guide with full detail for every step: `docs/getting_started/GETTING_STARTED.pdf`.
+
 Commands run from the repo root. `make <target>` wraps each script (see the Makefile).
 
 ## 0. Before anything (your laptop)
 
 ```bash
 make setup
-make test           # 49 tests on synthetic fixtures; all must pass
+make test           # 50 tests on synthetic fixtures; all must pass
 make all-fixtures   # whole pipeline on made-up data with fake models; must end with "all 70 outputs present"
 ```
 
@@ -35,6 +37,12 @@ Commit `data/vocab/` and `config/models_lock.json`. If the Databricks cluster ha
 Follow `labeling/README.md`: main run (104 calls), then the repeat run (10 visits). Copy
 `query_visit_labels.csv` into `data/labels/` (commit it) and the repeat labels and usage logs into `data/labels/`
 (ignored).
+
+## 3b. Check the layout
+
+```bash
+make layout    # every input present? On Databricks: make layout ARGS=--copy-from-repo
+```
 
 ## 4. Pre-run checks
 

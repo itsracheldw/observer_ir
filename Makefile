@@ -3,7 +3,7 @@ PY ?= python3
 export PYTHONPATH := $(CURDIR)/src
 FIXTURE_ENV = OBSERVER_CONFIG_OVERRIDE=$(CURDIR)/tests/fixtures/config_fixture.yaml OBSERVER_FAKE_MODELS=1
 
-.PHONY: setup lock fixtures test all-fixtures vocab models prechecks smoke run1 run2 merge appendix sensitivity results check-notes clean-fixtures
+.PHONY: layout setup lock fixtures test all-fixtures vocab models prechecks smoke run1 run2 merge appendix sensitivity results check-notes clean-fixtures
 
 setup:
 	$(PY) -m pip install -r requirements.lock
@@ -40,6 +40,9 @@ vocab:
 
 models:
 	$(PY) scripts/download_models.py
+
+layout:  ## every input where the config expects it (add ARGS=--copy-from-repo on Databricks)
+	$(PY) scripts/check_layout.py $(ARGS)
 
 prechecks:
 	$(PY) scripts/prechecks/run_all.py

@@ -115,6 +115,19 @@ def test_full_pipeline_outputs(full_run, cfg):
     assert deck["fake_models"] is True and deck["slide17_overall"]["headline"]["best_model"]
     assert len(deck["slide18_tests"]) == 6
     assert deck["slide4_data_and_labels"]["n_visits"] == 6
+    # every placeholder in the deck and the technical report has a filled key (audit of both documents)
+    for key in ("slide4_corpus_detail", "slide7_why_not_sql", "slide9_passages", "slide15_example_wordings",
+                "slide20_wording_drops", "slide22_ranking", "slide23_quality_vs_cost", "slide23_recommended",
+                "slide24_works_well", "slide24_known_failure", "slide25_safety", "slide25_red_team_counts",
+                "report3_label_reliability", "report3_input_size", "report_versions", "report7_pairwise_grid",
+                "report7_leaders", "report8_tests_other_metrics", "report8_table6_findings",
+                "report9_table7_seconds", "report9_measured_runs", "report10_errors",
+                "report10_disagreement_top5", "appendix_A_models", "appendix_B_sensitivity"):
+        assert deck.get(key) not in (None, [], {}), key
+    assert len(deck["slide15_example_wordings"]["wordings"]) == 5
+    assert {r["run"] for r in deck["report9_measured_runs"]} >= {"run1", "run2"}
+    assert set(deck["report8_table6_findings"]) >= {"negation", "demographic", "red_team", "ties", "length",
+                                                     "unsure", "one_relevant", "privacy"}
     man = json.loads((root / "manifest" / "manifest.json").read_text())
     assert man["metrics_cross_check"]["max_diff"] == 0
     assert "FIXTURE RUN" in (root / "deck" / "deck_inputs.md").read_text()

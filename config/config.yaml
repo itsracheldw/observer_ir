@@ -52,7 +52,7 @@ tables:
   concept_id: concept_id
   concept_name: concept_name
   note: {date: note_date, type: note_type, status: note_status, text: note_text, progress_pattern: progress}
-  labs: {table: labs, order_date: ordering_date_shifted, test: [procedure_name, procedure_code],
+  labs: {table: labs, order_date: ordering_date_shifted, test: [procedure_name],
          component: comp_result_name, days_before: 365, days_after: 30}
   required_columns:
     visit_occurrence: [id, person_id, visit_start_date]
@@ -61,6 +61,7 @@ tables:
     concept: [concept_id, concept_name]
     person: [id]
     provider: [id]
+  drop_columns: {labs: [person_display_id]}   # the labeling notebook drops it (not part of the export)
   bare_ids: [id, person_id, provider_id, visit_occurrence_id, procedure_id, order_proc_deid]
   skip_empty_values: true
 

@@ -52,3 +52,21 @@ def load_labels(cfg, queries=None, path=None) -> dict[str, dict[int, int]]:
             raise InputError(f"label file rows do not match the query file: {len(missing)} queries missing "
                              f"{missing[:5]}, {len(extra)} extra {extra[:5]}")
     return out
+
+
+def usage_tokens(entry) -> tuple[int | None, int | None]:
+    """(input, output) tokens of one labeling call from the usage log. The notebook writes the endpoint's names
+    (prompt_tokens, completion_tokens) and the pipeline's (input_tokens, output_tokens); either is read."""
+    if not isinstance(entry, dict):
+        return None, None
+
+    def first(*keys):
+        for k in keys:
+            v = entry.get(k)
+            if v is not None and str(v).strip() not in ("", "None"):
+                try:
+                    return int(float(v))
+                except (TypeError, ValueError):
+                    return None
+        return None
+    return first("input_tokens", "prompt_tokens"), first("output_tokens", "completion_tokens")

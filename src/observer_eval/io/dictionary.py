@@ -132,3 +132,23 @@ class Renderer:
             self.unmapped_codes += 1
             return v
         return v
+
+
+def apply_labels(renderer: "Renderer", table: str, df: pd.DataFrame, bare=()) -> pd.DataFrame:
+    """The dictionary step, shared by the document builder and the labeling notebook (masterplan 2.1, 2.3):
+    every coded value gets its answer label, and survey columns get their question text in the header. Concept
+    ID and concept name columns and bare IDs keep their names; concept columns keep their values. Returns a copy
+    whose attrs["raw_columns"] holds the original column names."""
+    bare = set(bare)
+    raw = list(df.columns)
+    data = {}
+    for c in raw:
+        if c.endswith("_concept_id") or c.endswith("_concept_name"):
+            data[c] = df[c].tolist()
+        else:
+            data[c] = [renderer.value(table, c, v) if str(v).strip() else "" for v in df[c]]
+    out = pd.DataFrame(data, columns=raw)
+    out.columns = [c if (c in bare or c.endswith("_concept_id") or c.endswith("_concept_name"))
+                   else renderer.column_label(table, c) for c in raw]
+    out.attrs["raw_columns"] = raw
+    return out

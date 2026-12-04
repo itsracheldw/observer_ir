@@ -1,7 +1,10 @@
 """Pre-run checks, labeling notebook logic, vocabulary parsers and the privacy guard (brief steps 1, 5, 6, 14)."""
 import json
+from pathlib import Path
 
 import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_prechecks_on_fixtures(cfg):
@@ -37,35 +40,106 @@ def test_repeat_agreement_math(cfg):
     assert r["n_labels"] == sum(map(sum, t))
 
 
-def test_labeling_parse_and_dry_run(cfg, corpus, tmp_path):
-    from observer_eval.io.queries import load_queries
-    from observer_eval.labeling.run import FakeModel, label_visits, parse_answer
-    assert parse_answer('noise {"A": 1, "B": -1} end', ["A", "B"]) == {"A": 1, "B": -1}
-    assert parse_answer('{"A": 1}', ["A", "B"]) is None                       # a missing topic -> retry
-    assert parse_answer('{"A": 2, "B": 0}', ["A", "B"]) is None
-    assert parse_answer("not json", ["A"]) is None
-    b, _ = corpus
-    from observer_eval.io.transcripts import load_transcripts
-    tr, _ = load_transcripts(cfg)
-    qs = load_queries(cfg)
-    res = label_visits(b, tr, qs, "Label.", FakeModel([q.topic_id for q in qs if q.wording == "clinical"]),
-                       tmp_path / "cache", tmp_path / "out", log=lambda m: None)
-    assert res["ok"]
+def _run_notebook(tmp_path, fx_env, answer, workers=4):
+    """Execute labeling/llm_labeler.py as Databricks would, with stand-ins for dbutils, spark, display and the
+    OpenAI client (nothing is sent anywhere). `answer(visit_id, item_ids)` returns the model's text."""
+    import json as _json
+    import re as _re
+    import runpy
+    import shutil
+    import sys
+    import types
+    from unittest import mock
+
+    data = ROOT / "tests" / "fixtures" / "data"
+    work = tmp_path / "upload"
+    work.mkdir()
+    shutil.copy(data / "queries_original.csv", work / "queries_original.csv")
+    widgets = {"QUERIES_CSV": str(work / "queries_original.csv"), "TABLES_DIR": str(data / "Tables"),
+               "TRANS_DIR": str(data / "Transcripts"),
+               "DICTIONARY_PATH": str(data / "dictionary" / "observer_data_dic_tables_and_cols.xlsx"),
+               "REPO_DIR": str(ROOT)}
+    dbutils = mock.MagicMock()
+    dbutils.widgets.get.side_effect = lambda k: widgets[k]
+    sent = []
+
+    class Completions:
+        def create(self, model, max_tokens, messages, **kw):
+            user = messages[-1]["content"]
+            vid = int(_re.match(r"Visit (\d+):", user).group(1))
+            ids = [ln.split("\t")[0] for ln in user.split("Queries (id, text):\n", 1)[1].splitlines() if "\t" in ln]
+            sent.append((vid, user))
+            msg = types.SimpleNamespace(content=answer(vid, ids))
+            return types.SimpleNamespace(choices=[types.SimpleNamespace(message=msg, finish_reason="stop")],
+                                         usage=types.SimpleNamespace(prompt_tokens=len(user) // 4,
+                                                                     completion_tokens=20))
+
+    class OpenAI:
+        def __init__(self, **kw):
+            self.chat = types.SimpleNamespace(completions=Completions())
+
+    fake_openai = types.ModuleType("openai")
+    fake_openai.OpenAI, fake_openai.BadRequestError = OpenAI, type("BadRequestError", (Exception,), {})
+    spark = mock.MagicMock()
+    spark.conf.get.return_value = "example.invalid"
+    with mock.patch.dict(sys.modules, {"openai": fake_openai}):
+        g = runpy.run_path(str(ROOT / "labeling" / "llm_labeler.py"),
+                           init_globals={"dbutils": dbutils, "spark": spark, "display": lambda *a, **k: None})
+    return work, sent, g
+
+
+def _labels_json(vid, ids):
+    import json as _json
+    return _json.dumps({"labels": [{"id": i, "label": [1, 0, -1][(vid + k) % 3]} for k, i in enumerate(ids)]})
+
+
+def test_labeling_notebook_end_to_end(cfg, fx_env, tmp_path):
+    """Rachel's notebook + the dictionary step, run on the fixtures: the label file and usage log it writes load
+    in the pipeline, and every call carries the dictionary labels."""
+    import json as _json
     import pandas as pd
-    df = pd.read_csv(tmp_path / "out" / "query_visit_labels.csv")
-    assert len(df) == 20 and list(df.columns)[1:] == [f"visit_{i}" for i in range(1, 7)]
-    assert set(df.iloc[:, 1:].to_numpy().ravel()) <= {1, 0, -1}
-    bad = label_visits(b, tr, qs, "Label.", lambda p: ("garbage", {}), tmp_path / "c2", tmp_path / "o2",
-                       max_retries=1, log=lambda m: None)
-    assert not bad["ok"] and not (tmp_path / "o2" / "query_visit_labels.csv").exists()
+    from observer_eval.io.labels import load_labels, usage_tokens
+    from observer_eval.io.queries import load_queries
+    work, sent, g = _run_notebook(tmp_path, fx_env, _labels_json)
+    assert sorted(v for v, _ in sent) == [1, 2, 3, 4, 5, 6]          # one call per visit
+    out = work / "query_visit_labels.csv"
+    df = pd.read_csv(out)
+    assert list(df.columns)[:2] == ["query_id", "topic_id"] and df.shape[0] == 20
+    labels = load_labels(cfg, load_queries(cfg), path=out)              # the pipeline reads it as is
+    assert len(labels) == 20 and all(len(v) == 6 for v in labels.values())
+    by_topic = df.groupby("topic_id")[[f"visit_{i}" for i in range(1, 7)]].nunique()
+    assert (by_topic.to_numpy() == 1).all()                              # the five wordings share labels
+    usage = _json.loads((work / "llm_label_usage.json").read_text())
+    assert len(usage) == 6 and all(usage_tokens(u)[0] for u in usage.values())
+    payload = dict(sent)[1]
+    assert "visit_related_2 (During your most recent visit" in payload    # survey question text
+    assert "(clinic)" in payload or "(selected)" in payload               # answer labels
+    assert "gender_concept_name" in payload and '<table name="labs.csv">' in payload
+    assert "audit_logs" not in payload and "observation.csv" not in payload
+    assert "person_display_id" not in payload
 
 
-def test_labeler_sees_the_same_fields(corpus):
-    from observer_eval.labeling.run import build_payload
+def test_labeling_notebook_refuses_incomplete(fx_env, tmp_path):
+    """An answer that misses a topic is retried and then fails: no label file is written."""
+    import json as _json
+
+    def partial(vid, ids):
+        return _json.dumps({"labels": [{"id": i, "label": 0} for i in ids[:-1]]}) if vid == 3 else \
+            _labels_json(vid, ids)
+    with pytest.raises(RuntimeError, match="no labels"):
+        _run_notebook(tmp_path, fx_env, partial)
+    assert not (tmp_path / "upload" / "query_visit_labels.csv").exists()
+
+
+def test_labeler_and_models_see_the_same_labels(corpus, fx_env, tmp_path):
+    """Masterplan 2.1 parity: every survey header and coded value the labeler sends appears in the models' text."""
+    work, sent, g = _run_notebook(tmp_path, fx_env, _labels_json)
     b, _ = corpus
-    payload = build_payload(b, 1, None)
-    assert "gender_concept_name" in payload and "visit_related_2 (During your most recent visit" in payload
-    assert "forbiddenmarker" not in payload and "### Table: labs" in payload
+    payload = dict(sent)[1]
+    text = "\n".join("\n".join(map(str, s.lines)) for s in b.document(1).sources)
+    for col in g["tables"]["patient_survey.csv"][1].columns:
+        if col not in b.bare:
+            assert col in text, col
 
 
 def test_vocab_parsers():

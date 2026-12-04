@@ -82,9 +82,16 @@ Each choice is the most literal reading of docs/MASTERPLAN.md, set in `config/co
 
 ## Labeling notebook
 
-- Logic in `src/observer_eval/labeling/run.py`; the notebook is a thin Databricks wrapper. `MAX_TOKENS` (4096) is a
-  widget: Databricks endpoints may need an explicit output limit; sampling settings stay at their defaults.
-- An answer cut short (`finish_reason` = length) counts as a failed attempt and is retried.
+- `labeling/llm_labeler.py` is Rachel's notebook (the protocol's `llm_labels_notebook.ipynb` with widgets and token
+  counts) plus the data-dictionary step, which imports `observer_eval.io.dictionary.apply_labels` from the repo so
+  the labeler and the models render surveys and coded values with the same code. Its prompt, model, output limit
+  (16,000), 4 workers and retries are unchanged. See `labeling/README.md`.
+- The usage log carries both `prompt_tokens`/`completion_tokens` and `input_tokens`/`output_tokens`; the pipeline reads
+  either (`io/labels.usage_tokens`). The input-size check fails if any call has no token count or the number of calls
+  is not 104.
+- **Lab test key** follows the notebook: `procedure_name` + `comp_result_name` (no fallback to `procedure_code`).
+  `person_display_id`, which the notebook drops from labs, is dropped from the models' text too
+  (`tables.drop_columns`).
 
 ## Environment
 

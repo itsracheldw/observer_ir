@@ -229,8 +229,227 @@ def write_deck_inputs(ctx: dict) -> dict:
         md.insert(md.index("## Slide 7 · Why not just SQL?"),
                   f"- Labeling input size: largest call {isz.get('largest')} tokens, median {isz.get('median')} "
                   f"(limit {isz.get('limit')})\n")
+    _supplement(ctx, J, md, ra, lp, dp)
     out = root / "deck"
     out.mkdir(parents=True, exist_ok=True)
     (out / "deck_inputs.md").write_text("\n".join(md), encoding="utf-8")
     atomic_write_json(out / "deck_inputs.json", J)
     return J
+
+
+PACKAGES = ("torch", "transformers", "sentence-transformers", "medspacy", "spacy", "nltk", "ir-measures", "numpy",
+            "pandas", "scipy", "scikit-learn", "matplotlib")
+
+
+def _versions() -> dict:
+    from importlib import metadata
+    out = {}
+    for pkg in PACKAGES:
+        try:
+            out[pkg] = metadata.version(pkg)
+        except metadata.PackageNotFoundError:
+            out[pkg] = "not installed"
+    return out
+
+
+def _read_csv(path: Path):
+    return pd.read_csv(path) if Path(path).exists() else pd.DataFrame()
+
+
+def _supplement(ctx, J, md, ra, lp, dp) -> None:
+    """Everything else a deck placeholder or a report [x] needs (audited against final_presentation.pptx and
+    final_technical_report.docx): appended to deck_inputs.md / .json by slide and section."""
+    from observer_eval.io.queries import load_queries
+    cfg, root, models = ctx["cfg"], ctx["root"], ctx["models"]
+    metric = cfg.evaluation.primary_metric
+    summ, rec = ctx["summary"], ctx["rec"] or {}
+    try:
+        queries = load_queries(cfg)
+    except Exception:  # noqa: BLE001 - the deck file must still be written
+        queries = []
+    clinical = {q.topic_id: q.text for q in queries if q.wording == "clinical"}
+    md += ["---", "", "# Supplement: every remaining placeholder in the deck and the report", ""]
+
+    # slide 4 / report 3: corpus detail
+    corpus = {k: (dp or {}).get(k) for k in ("visits_with_note", "visits_without_note", "visits_with_labs",
+                                              "lab_rows_per_visit_median", "lab_rows_per_visit_max",
+                                              "unmapped_codes", "undescribed_survey_columns", "missing_concepts")}
+    J["slide4_corpus_detail"] = corpus
+    nn = corpus.get("visits_without_note") or []
+    md += ["## Slide 4 / report §3 · Corpus detail", "",
+           f"- Visits with a clinic note: {corpus.get('visits_with_note', 'n/a')}; without: {len(nn)} "
+           f"(visit IDs {nn})",
+           f"- Visits with labs in the window: {corpus.get('visits_with_labs', 'n/a')}; lab rows per visit median "
+           f"{corpus.get('lab_rows_per_visit_median', 'n/a')}, max {corpus.get('lab_rows_per_visit_max', 'n/a')}",
+           f"- Dictionary: coded values with no label {corpus.get('unmapped_codes', 'n/a')}; survey columns not "
+           f"described {corpus.get('undescribed_survey_columns', 'n/a')}; concept IDs with no name "
+           f"{corpus.get('missing_concepts', 'n/a')}", ""]
+
+    # report 3: label reliability and profile
+    rel = {}
+    if ra and ra.get("ok", True):
+        rel = {k: ra.get(k) for k in ("n_labels", "n_visits", "share_repeat", "moved_between_1_and_0", "cohens_kappa",
+                                      "positive_specific_agreement", "strict_positive_share", "preliminary",
+                                      "table_rows_main_cols_repeat_order_-1_0_1")}
+    J["report3_label_reliability"] = rel
+    md += ["## Report §3 · Label reliability and profile (slide 25 kappa)", ""]
+    if rel:
+        md += [f"- {rel['n_visits']} visits relabeled ({rel['n_labels']} labels): agreement "
+               f"{f(100 * rel['share_repeat'], 1)}%, Cohen's kappa {f(rel['cohens_kappa'])}, positive specific "
+               f"agreement {f(rel['positive_specific_agreement'])} (strict share {f(rel['strict_positive_share'])}); "
+               f"moved between 1 and 0: {rel['moved_between_1_and_0']}; preliminary: "
+               f"{'YES' if rel['preliminary'] else 'no'}",
+               "- 3 x 3 table (rows main, columns repeat; order -1, 0, 1): "
+               f"{rel['table_rows_main_cols_repeat_order_-1_0_1']}"]
+    else:
+        md.append("- repeat run not available")
+    if lp:
+        md.append(f"- Relevant visits per topic: min {lp.get('relevant_min')}, median {lp.get('relevant_median')}, "
+                  f"max {lp.get('relevant_max')}; unsure labels {lp.get('unsure_total')}; topics excluded "
+                  f"{len(lp.get('topics_excluded') or [])}; one-relevant topics {lp.get('topics_one_relevant')}")
+    md.append("")
+
+    # report 3 / 9 / table 2: versions
+    man = ctx["manifest"] or {}
+    ver = {"python": man.get("python"), "model_revisions": man.get("model_revisions"),
+           "vocab_versions": man.get("vocab_versions"), "packages": _versions(),
+           "data_fingerprint": man.get("data_fingerprint"), "inputs": man.get("inputs"),
+           "git_commit": man.get("git_commit")}
+    J["report_versions"] = ver
+    md += ["## Report §3, §9, Table 2 · Versions (licenses: see README 'Licenses')", "",
+           f"- Python {ver['python']}; model revisions {ver['model_revisions']}",
+           f"- Vocabularies: {ver['vocab_versions']}",
+           "- Packages: " + ", ".join(f"{k} {v}" for k, v in ver["packages"].items()),
+           f"- Data fingerprint (SHA-256 over the input files) `{ver['data_fingerprint']}`; inputs {ver['inputs']}",
+           ""]
+
+    # slide 15: the five wordings of the example topic
+    ex = next((q.topic_id for q in queries if q.topic_id.startswith("PLN")), queries[0].topic_id if queries else None)
+    wl = [{"wording": q.wording, "query_id": q.query_id, "text": q.text} for q in queries if q.topic_id == ex]
+    J["slide15_example_wordings"] = {"topic_id": ex, "wordings": wl}
+    md += [f"## Slide 15 · Five wordings of {ex} (from the query file)", ""]
+    md += [f"- {w['wording']} ({w['query_id']}): {w['text']}" for w in wl] + [""]
+
+    # report 7: all 15 pairs and leaders
+    grid = _read_csv(root / "stats" / "pairwise_grid.csv")
+    if not grid.empty:
+        g = grid[grid.metric == metric]
+        mat = pd.DataFrame("", index=models, columns=models)
+        for _, r in g.iterrows():
+            if r.model_a in mat.index and r.model_b in mat.columns:
+                mat.loc[r.model_a, r.model_b] = f"{r.mean_diff:+.3f} [{f(r.ci_low, 3)}, {f(r.ci_high, 3)}]"
+        J["report7_pairwise_grid"] = g.to_dict("records")
+        md += ["## Report §7 · All 15 pairs (row minus column, AP, 95% CI; estimates only, no p-values)", "",
+               _md_table(mat.reset_index().rename(columns={"index": "row - col"}))]
+    lead = _read_csv(root / "stats" / "leaders.csv")
+    if not lead.empty:
+        lead = lead.assign(p_first=lead.p_first.map(lambda x: f"{100 * x:.0f}%"))
+        J["report7_leaders"] = lead.to_dict("records")
+        md += ["## Report §7 · Question B: leader per question type, topic area and wording", "", _md_table(lead)]
+    comps = ctx["comps"]
+    if comps is not None and not comps.empty:
+        other = comps[comps.metric != metric]
+        if not other.empty:
+            o = other.assign(change=other.mean_diff.map(lambda x: f"{x:+.3f}"),
+                             ci=other.apply(lambda r: f"[{f(r.ci_low, 3)}, {f(r.ci_high, 3)}]", axis=1),
+                             p=other.p_holm.map(lambda x: f(x, 4)))[["id", "metric", "change", "ci", "p", "significant"]]
+            J["report8_tests_other_metrics"] = o.to_dict("records")
+            md += ["## Report §8 / Appendix B · The six tests with nDCG@10 and R-precision (sensitivity)", "",
+                   _md_table(o)]
+
+    # slide 23 / table 7: recommendation line and timing in seconds; measured run time
+    tm = ctx["timing"]
+    ap = summ[summ.metric == metric].set_index("model")
+    recm = rec.get("recommended_fastest_of_leaders")
+    if recm and not tm.empty and recm in set(tm.model):
+        row = tm.set_index("model").loc[recm]
+        J["slide23_recommended"] = {"model": recm, "AP": float(ap.loc[recm, "mean"]) if recm in ap.index else None,
+                                    "median_seconds_per_query": float(row.median_ms) / 1000,
+                                    "setup_minutes": float(row.setup_seconds) / 60}
+        r = J["slide23_recommended"]
+        md += ["## Slide 23 · Recommended box", "",
+               f"- Recommended: **{recm}** · AP {f(r['AP'])} · per query {f(r['median_seconds_per_query'], 3)} s · "
+               f"one-time setup {f(r['setup_minutes'], 1)} min", ""]
+    if not tm.empty:
+        t7 = tm.assign(setup=tm.setup_seconds.map(lambda x: f"{x / 60:.1f} min"),
+                       median_s=tm.median_ms.map(lambda x: f"{x / 1000:.3f} s"),
+                       p95_s=tm.p95_ms.map(lambda x: f"{x / 1000:.3f} s"))[["model", "setup", "median_s", "p95_s",
+                                                                            "n_queries", "device"]]
+        J["report9_table7_seconds"] = t7.to_dict("records")
+        md += ["## Report §9 · Table 7 in the report's units", "", _md_table(t7)]
+    runs = []
+    for dpath in sorted((root / "runs").glob("*/*_done.json")):
+        try:
+            d = json.loads(dpath.read_text())
+            t0, t1 = pd.Timestamp(d["started"]), pd.Timestamp(d["finished"])
+            runs.append({"run": d.get("run", dpath.parent.name), "models": ",".join(d.get("models", [])),
+                         "device": d.get("device"), "hours": round((t1 - t0).total_seconds() / 3600, 3)})
+        except Exception:  # noqa: BLE001
+            continue
+    J["report9_measured_runs"] = runs
+    if runs:
+        md += ["## Report §9 · Measured wall-clock per run (GPU hours used)", "", _md_table(pd.DataFrame(runs)),
+               f"- Total: {sum(r['hours'] for r in runs):.2f} h of the {cfg.runs.gpu_budget_hours} h budget", ""]
+
+    # slide 24 / report 10: works well, known failure, disagreement, missed visits
+    pt = _read_csv(root / "scores" / "per_topic.csv")
+    if not pt.empty and recm:
+        sub = pt[(pt.model == recm) & (pt.metric == metric)] if "metric" in pt.columns else pt[pt.model == recm]
+        valcol = "value" if "value" in sub.columns else ("mean" if "mean" in sub.columns else metric)
+        if not sub.empty and valcol in sub.columns:
+            best = sub.sort_values(valcol, ascending=False).iloc[0]
+            J["slide24_works_well"] = {"topic_id": best.topic_id, "AP": float(best[valcol]),
+                                       "clinical_wording": clinical.get(best.topic_id)}
+            md += ["## Slide 24 · Demo examples", "",
+                   f"- Works well ({recm}): {best.topic_id} '{clinical.get(best.topic_id, '')}', AP {f(best[valcol])}"]
+    always = J.get("report10_errors", {}).get("topics_near_random_for_every_model") or []
+    J["slide24_known_failure"] = [{"topic_id": t, "clinical_wording": clinical.get(t)} for t in always]
+    md += [f"- Known failure (near random for every model): " +
+           ("; ".join(f"{t} '{clinical.get(t, '')}'" for t in always) or "none"), ""]
+    dis = _read_csv(root / "errors" / "disagreement.csv")
+    mv = _read_csv(root / "errors" / "missed_visits.csv")
+    J["report10_disagreement_top5"] = dis.head(5).to_dict("records") if not dis.empty else []
+    md += ["## Report §10 · Where models disagree most (top 5 topics by AP spread)", "",
+           _md_table(dis.head(5).round(3) if not dis.empty else dis)]
+    if not mv.empty:
+        top = (mv.groupby("visit_id").size().sort_values(ascending=False).head(10).rename("times_missed")
+               .reset_index())
+        J["report10_most_missed_visits"] = top.to_dict("records")
+        md += ["Relevant visits most often ranked below R (visit IDs, over models and topics):", "", _md_table(top)]
+
+    # table 6 findings in one line each
+    neg, ties, demo = ctx["neg"], ctx["ties"], ctx["demo"]
+    rt = ctx["rt"]
+    find = {}
+    if neg is not None and not neg.empty:
+        find["negation"] = "; ".join(f"{r.model} {f(r.top10_error_rate)}" for r in neg.itertuples()) + \
+            f" (best possible {f(neg.best_possible.iloc[0])}, random {f(neg.random.iloc[0])})"
+    if demo is not None and not demo.empty:
+        find["demographic"] = "; ".join(f"{r.model} {r.mean_diff:+.3f} [{f(r.ci_low, 3)}, {f(r.ci_high, 3)}]"
+                                        for r in demo.itertuples())
+    if rt is not None and not rt.empty:
+        nq = rt.query_id.nunique()
+        ncat = rt.category.nunique()
+        skipped = rt[~rt.scored.astype(bool)].groupby("model").query_id.nunique().to_dict()
+        flag = rt[rt.scored.astype(bool)].groupby("model").flagged_low.mean().round(2).to_dict()
+        find["red_team"] = (f"{nq} queries in {ncat} categories; not scored per model {skipped or 'none'}; "
+                            f"share flagged low-scoring per model {flag}")
+        J["slide25_red_team_counts"] = {"n_queries": nq, "n_categories": ncat, "not_scored": skipped}
+    if ties is not None and not ties.empty:
+        thr = float(cfg.evaluation.get("tie_share_threshold", 0.10))
+        find["ties"] = "; ".join(f"{r.model} {100 * r.share_queries_tie_top10:.0f}%" for r in ties.itertuples()) + \
+            f" (rerun with ties by visit ID where above {thr:.0%})"
+    lc = _read_csv(root / "stats" / "length_check.csv")
+    lcr = _load(root / "stats", "length_check_relevance")
+    if not lc.empty:
+        find["length"] = "; ".join(f"{r.model} {f(r.spearman_passages_vs_rank)}" for r in lc.itertuples()) + \
+            (f" (passages vs relevant topics {f((lcr or {}).get('spearman_passages_vs_topics_relevant'))})")
+    sens = ctx["sens"]
+    if sens is not None and not sens.empty and "variant" in sens.columns:
+        for v, key in (("unsure_as_relevant", "unsure"), ("no_one_relevant_topics", "one_relevant")):
+            s2 = sens[(sens.variant == v) & sens.model.notna() & sens["mean"].notna()]
+            if not s2.empty:
+                find[key] = f"{v}: " + "; ".join(f"{r.model} {f(r.mean)}" for r in s2.itertuples())
+    find["privacy"] = "outputs hold IDs and numbers only; run `make check-notes` before every commit"
+    J["report8_table6_findings"] = find
+    md += ["## Report §8 Table 6 · Findings column", ""] + [f"- **{k}**: {v}" for k, v in find.items()] + [""]

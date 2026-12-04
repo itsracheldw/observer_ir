@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 import pandas as pd
 
-from observer_eval.io.dictionary import Renderer
+from observer_eval.io.dictionary import Renderer, apply_labels
 from observer_eval.io.labs_window import window_labs
 
 _TAG = re.compile(r"<[^>]+>")
@@ -128,12 +128,12 @@ class CorpusBuilder:
     def _render(self, table: str, df: pd.DataFrame) -> pd.DataFrame:
         """Concept names next to every *_concept_id; codes with their labels; survey headers with questions."""
         df = self._drop_demographic(table, df.copy())
-        cols = []
-        data = {}
+        df = df.drop(columns=[c for c in self.t.get("drop_columns", {}).get(table, []) if c in df.columns])
+        cols, data = [], {}
         for c in df.columns:
+            cols.append(c)
+            data[c] = df[c].tolist()
             if c.endswith("_concept_id"):
-                cols.append(c)
-                data[c] = df[c].tolist()
                 name_col = c[: -len("_concept_id")] + "_concept_name"
                 names = []
                 for v in df[c]:
@@ -143,14 +143,7 @@ class CorpusBuilder:
                     names.append(self.concepts.get(key, "") if key else "")
                 cols.append(name_col)
                 data[name_col] = names
-            else:
-                cols.append(c)
-                data[c] = [self.renderer.value(table, c, v) if str(v).strip() else "" for v in df[c]]
-        out = pd.DataFrame(data, columns=cols)
-        out.columns = [self.renderer.column_label(table, c) if c in df.columns and c not in self.bare
-                       and not c.endswith("_concept_id") else c for c in cols]
-        out.attrs["raw_columns"] = cols
-        return out
+        return apply_labels(self.renderer, table, pd.DataFrame(data, columns=cols), self.bare)
 
     def visit_tables(self, vid: int) -> dict[str, pd.DataFrame]:
         """Every table's rows for one visit, rendered as the labeler sees them (bare IDs kept)."""
