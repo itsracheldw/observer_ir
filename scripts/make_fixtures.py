@@ -115,7 +115,8 @@ def tables():
             [6, 101, "", "CBC", "L3", "WBC", "7.0", "K/uL"],
             [7, 102, "2024-04-01", "LIPID PANEL", "L1", "LDL", "160", "mg/dL"],
             [8, 102, "2024-09-01", "LIPID PANEL", "L1", "LDL", "150", "mg/dL"],
-            [9, 105, "2024-09-30T10:00:00Z", "TROPONIN", "L4", "TROP", "0.01", "ng/mL"]]
+            [9, 105, "2024-09-30T10:00:00Z", "TROPONIN", "L4", "TROP", "0.01", "ng/mL"],
+            [10, 102, "2024-04-05", "A1C", "L2", "HBA1C", "5.9", "%"]]
     write_csv(t / "labs.csv", ["id", "person_id", "ordering_date_shifted", "procedure_name", "procedure_code",
                                "comp_result_name", "ord_value", "reference_unit"], labs)
     write_csv(t / "audit_logs.csv", ["id", "visit_occurrence_id", "action"], [[1, 1, "forbiddenmarker"]])
@@ -233,6 +234,13 @@ def vocab():
     (v / "hpo.json").write_text(json.dumps({"groups": [["chest pain", "thoracic pain"],
                                                        ["confusion", "disorientation"]]}, indent=1))
     (v / "VERSIONS.json").write_text(json.dumps({"fixture": "made-up vocabulary for tests"}, indent=1))
+    try:                                   # NLTK's public English stopword list (not data), when available offline
+        import nltk
+        nltk.data.path.insert(0, str(ROOT / "data" / "vocab" / "nltk_data"))
+        from nltk.corpus import stopwords
+        (v / "stopwords_english.txt").write_text("\n".join(sorted(stopwords.words("english"))) + "\n")
+    except LookupError:
+        pass
 
 
 CONFIG = """# Fixture settings, merged over config/config.yaml (OBSERVER_CONFIG_OVERRIDE). Made-up data only.
@@ -241,7 +249,7 @@ paths:
   results_root: results_fixtures
   nltk_data: data/vocab/nltk_data
 expected: {n_visits: 6, n_queries: 20, n_topics: 4, n_red_team: 6}
-passages: {words: 40, overlap: 8, token_limit: 160}
+passages: {words: 40, overlap: 8, token_limit: 50}
 ce_top_visits: 3
 models: {fake: true}
 evaluation: {bootstrap: 2000, permutations: 2000, random_shuffles: 200}

@@ -7,7 +7,7 @@ import pandas as pd
 
 def parse_dates(series: pd.Series) -> pd.Series:
     """Dates from text; times and time zones are dropped; unreadable -> NaT."""
-    d = pd.to_datetime(series.astype(str).str.strip().replace("", None), errors="coerce", utc=True)
+    d = pd.to_datetime(series.astype(str).str.strip().replace("", None), errors="coerce", utc=True, format="mixed")
     return d.dt.tz_convert(None).dt.normalize()
 
 

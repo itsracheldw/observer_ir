@@ -98,6 +98,8 @@ def make_passages(docs: dict, size: int, overlap: int, structured_everywhere: bo
                     t = struct_text + "\n" + t
                 out.append(Passage(f"v{vid}-{src.name}-{n}", vid, src.name, src.kind, n, t, text_hash(t)))
     report.total = len(out)
+    for p in out:
+        report.per_visit[p.visit] = report.per_visit.get(p.visit, 0) + 1
     return out, report
 
 

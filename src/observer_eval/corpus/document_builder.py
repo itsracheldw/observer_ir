@@ -147,7 +147,8 @@ class CorpusBuilder:
                 cols.append(c)
                 data[c] = [self.renderer.value(table, c, v) if str(v).strip() else "" for v in df[c]]
         out = pd.DataFrame(data, columns=cols)
-        out.columns = [self.renderer.column_label(table, c) if c in df.columns else c for c in cols]
+        out.columns = [self.renderer.column_label(table, c) if c in df.columns and c not in self.bare
+                       and not c.endswith("_concept_id") else c for c in cols]
         out.attrs["raw_columns"] = cols
         return out
 
@@ -202,10 +203,14 @@ class CorpusBuilder:
             order = sorted(range(len(notes)), key=lambda i: (
                 0 if re.search(nt.progress_pattern, str(notes.iloc[i].get(nt.type, "")), re.I) else 1,
                 str(notes.iloc[i].get(nt.date, "")), i))
+            first = [nt.date, nt.type, nt.status]
+            head_cols = [c for c in first if c in notes.columns] + [
+                c for c in notes.columns if c not in first and c != nt.text and c not in self.bare
+                and not c.endswith("_concept_id")]
             for k, i in enumerate(order, 1):
                 r = notes.iloc[i]
-                header = (f"Note date: {str(r.get(nt.date, '')).strip()}; type: {str(r.get(nt.type, '')).strip()}; "
-                          f"status: {str(r.get(nt.status, '')).strip()}")
+                header = "; ".join(f"{c}: {str(r.get(c, '')).strip()}" for c in head_cols
+                                   if str(r.get(c, "")).strip() or c in first)
                 text = clean_note_text(r.get(nt.text, ""))
                 if text:
                     sources.append(Source("note", f"note-{k}", [header, text], False))

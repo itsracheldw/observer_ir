@@ -1,0 +1,154 @@
+# Pinned versions (resolved 2026-12-04 for Python 3.13 on linux x86_64).
+# Linux-only GPU wheels carry a platform marker so the same file installs on the Mac.
+# If an install fails on another Python version, run `make lock` on that machine and commit the result.
+
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+attrs==26.1.0
+blis==1.3.4
+cachetools==7.3.6
+catalogue==2.0.10
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+click==8.5.1
+cloudpathlib==0.26.0
+cloudpickle==3.1.3
+confection==1.3.4
+contourpy==1.4.0
+cryptography==51.0.1
+cuda-bindings==13.5.0 ; sys_platform == "linux"
+cuda-pathfinder==1.9.1 ; sys_platform == "linux"
+cuda-toolkit==13.2.2 ; sys_platform == "linux"
+cycler==0.12.1
+cymem==2.0.16
+Cython==3.1.8
+databricks-sdk==0.172.0
+defusedxml==0.7.1
+et_xmlfile==2.0.0
+fastapi==0.165.1
+filelock==4.3.3
+fonttools==4.69.1
+fsspec==2026.9.0
+gitdb==4.0.12
+GitPython==3.2.1
+google-auth==2.63.3
+h11==0.16.0
+hf-xet==1.8.0
+httpcore==1.0.9
+httpcore2==2.18.0
+httpx==0.29.0
+httpx2==2.18.0
+huggingface_hub==2.6.0
+idna==3.21
+importlib_metadata==10.2.0
+iniconfig==2.3.1
+ir_measures==0.4.3
+Jinja2==3.1.6
+joblib==1.6.0
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+kernels==0.19.1
+kiwisolver==1.5.1
+lazy-importer==0.1.0
+loguru==0.8.0
+markdown-it-py==4.3.0
+MarkupSafe==3.0.4
+matplotlib==3.11.2
+mdurl==0.1.2
+medspacy==1.3.1
+medspacy-quickumls==3.2
+medspacy_unqlite==0.9.8
+mlflow-skinny==3.18.0
+mpmath==1.3.0
+murmurhash==1.0.16
+narwhals==2.30.0
+networkx==3.7
+nltk==3.10.4
+numpy==2.5.5
+nvidia-cublas==13.4.1.3 ; sys_platform == "linux"
+nvidia-cuda-cccl==13.3.5.0.6 ; sys_platform == "linux"
+nvidia-cuda-cupti==13.2.86 ; sys_platform == "linux"
+nvidia-cuda-nvrtc==13.2.86 ; sys_platform == "linux"
+nvidia-cuda-runtime==13.2.86 ; sys_platform == "linux"
+nvidia-cudnn-cu13==9.26.0.51 ; sys_platform == "linux"
+nvidia-cufft==12.2.0.57 ; sys_platform == "linux"
+nvidia-cufile==1.17.1.22 ; sys_platform == "linux"
+nvidia-cusolver==12.2.0.11 ; sys_platform == "linux"
+nvidia-cusparse==12.7.10.12 ; sys_platform == "linux"
+nvidia-cusparselt-cu13==0.8.1 ; sys_platform == "linux"
+nvidia-nccl-cu13==2.30.7 ; sys_platform == "linux"
+nvidia-nvjitlink==13.5.37 ; sys_platform == "linux"
+nvidia-nvshmem-cu13==3.7.2 ; sys_platform == "linux"
+nvidia-nvtx==13.2.86 ; sys_platform == "linux"
+openpyxl==3.1.5
+opentelemetry-api==1.46.1
+opentelemetry-proto==1.46.1
+opentelemetry-sdk==1.46.1
+opentelemetry-semantic-conventions==0.67b1
+packaging==26.4
+pandas==3.1.2
+pillow==13.0.0
+pluggy==1.7.0
+preshed==3.0.15
+protobuf==7.36.2
+pyasn1==0.6.5
+pyasn1_modules==0.4.2
+pycparser==3.12
+pydantic==2.14.4
+pydantic_core==2.50.5
+PyFastNER==1.0.10
+Pygments==2.21.0
+pyparsing==3.3.3
+PyRuSH==1.0.13
+pysbd==0.3.4
+pysimstring==1.3.0
+pytest==9.2.0
+python-dateutil==4.0.0
+python-dotenv==1.2.4
+python-multipart==0.0.34
+pytrec_eval-terrier==0.5.11
+PyYAML==6.0.4
+quicksectx==0.4.1
+referencing==0.37.0
+regex==2026.12.2
+requests==2.34.2
+rich==15.0.0
+rpds-py==2026.9.1
+safetensors==0.8.0
+scikit-learn==1.9.1
+scipy==1.18.1
+sentence-transformers==6.3.0
+setuptools==84.2.1
+shellingham==1.5.4
+six==1.17.0
+smart_open==10.0.3
+smmap==5.0.3
+spacy==3.8.18
+spacy-legacy==3.0.12
+spacy-loggers==1.0.5
+sqlparse==0.6.1
+srsly==2.5.6
+starlette==1.10.0
+sympy==1.14.0
+thinc==8.3.14
+threadpoolctl==3.8.0
+tokenizers==0.23.3
+tomlkit==0.15.3
+torch==2.15.0
+tqdm==4.70.1
+transformers==5.26.0
+triton==3.9.0 ; sys_platform == "linux"
+truststore==0.10.5
+typer==0.29.3
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+tzdata==2026.6
+Unidecode==1.4.0
+urllib3==2.8.0
+uvicorn==0.55.0
+wasabi==1.1.3
+weasel==1.0.1
+wrapt==2.5.2
+zipp==4.1.2

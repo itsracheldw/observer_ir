@@ -74,11 +74,11 @@ def load_config(path: str | os.PathLike | None = None, overrides: dict | None = 
     if extra:
         with open(extra, encoding="utf-8") as fh:
             data = _merge(data, yaml.safe_load(fh) or {})
-    if overrides:
-        data = _merge(data, overrides)
     for env, key in ENV_PATHS.items():
         if os.getenv(env):
             data["paths"][key] = os.getenv(env)
+    if overrides:                                    # explicit overrides win over the environment
+        data = _merge(data, overrides)
     data["paths"] = _resolve_paths(data["paths"])
     if os.getenv("OBSERVER_FAKE_MODELS", "").lower() in ("1", "true", "yes"):
         data["models"]["fake"] = True

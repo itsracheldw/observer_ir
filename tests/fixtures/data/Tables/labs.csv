@@ -8,3 +8,4 @@ id,person_id,ordering_date_shifted,procedure_name,procedure_code,comp_result_nam
 7,102,2024-04-01,LIPID PANEL,L1,LDL,160,mg/dL
 8,102,2024-09-01,LIPID PANEL,L1,LDL,150,mg/dL
 9,105,2024-09-30T10:00:00Z,TROPONIN,L4,TROP,0.01,ng/mL
+10,102,2024-04-05,A1C,L2,HBA1C,5.9,%

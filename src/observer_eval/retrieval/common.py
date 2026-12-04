@@ -23,7 +23,12 @@ def clean_query(text: str) -> str:
 
 
 @lru_cache(maxsize=4)
-def _stopwords(nltk_dir: str):
+def _stopwords(nltk_dir: str, vocab_dir: str = ""):
+    """NLTK's English stopword list: from data/vocab/stopwords_english.txt (committed by `make vocab`, so a
+    cluster without internet has it), else from NLTK's data folder, else downloaded."""
+    f = Path(vocab_dir) / "stopwords_english.txt" if vocab_dir else None
+    if f is not None and f.exists():
+        return frozenset(w.strip() for w in f.read_text(encoding="utf-8").split() if w.strip())
     import nltk
     if nltk_dir:
         os.makedirs(nltk_dir, exist_ok=True)
@@ -57,7 +62,7 @@ class Tokenizer:
 
     def __init__(self, cfg):
         self.pattern = re.compile(r"[a-z0-9]+" if cfg.bm25.split_underscores else r"[a-z0-9_]+")
-        self.stop = _stopwords(str(cfg.paths.nltk_data))
+        self.stop = _stopwords(str(cfg.paths.nltk_data), str(cfg.paths.vocab_dir))
 
     def with_offsets(self, text: str):
         """[(stemmed token, start, end)] in the original text (stopwords dropped)."""

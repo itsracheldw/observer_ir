@@ -4,7 +4,7 @@ paths:
   results_root: results_fixtures
   nltk_data: data/vocab/nltk_data
 expected: {n_visits: 6, n_queries: 20, n_topics: 4, n_red_team: 6}
-passages: {words: 40, overlap: 8, token_limit: 160}
+passages: {words: 40, overlap: 8, token_limit: 50}
 ce_top_visits: 3
 models: {fake: true}
 evaluation: {bootstrap: 2000, permutations: 2000, random_shuffles: 200}

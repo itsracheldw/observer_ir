@@ -1,0 +1,19 @@
+# Top-level dependencies; pinned versions are in requirements.lock (make lock regenerates it on the run machine).
+pandas
+numpy
+scipy
+openpyxl
+pyyaml
+nltk
+medspacy
+spacy
+torch
+transformers
+sentence-transformers
+huggingface_hub
+ir-measures
+scikit-learn
+matplotlib
+pytest
+tqdm
+mlflow-skinny  # labeling notebook (Databricks model serving client)

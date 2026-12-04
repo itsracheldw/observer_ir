@@ -1,0 +1,8 @@
+repos:
+  - repo: local
+    hooks:
+      - id: check-no-notes
+        name: no record text or data files in commits
+        entry: python scripts/check_no_notes.py
+        language: system
+        pass_filenames: true

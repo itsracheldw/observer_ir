@@ -337,6 +337,7 @@ class Pipeline:
                 "passages_median_per_visit": float(np.median(per)) if per else None,
                 "windows_split_for_tokens": r.windows_split_for_tokens, "long_lines_split": r.long_lines_split,
                 "longest_query_tokens": self.longest_query_tokens, "n_visits": len(self.visits),
+                "per_visit_passages": {str(k): v for k, v in sorted(r.per_visit.items())},
                 "corpus_report": self.builder.report.as_dict(),
                 "transcript_report": self.transcript_report.__dict__}
 
