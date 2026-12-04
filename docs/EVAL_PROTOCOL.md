@@ -171,7 +171,8 @@ These are written down so they can't be invented after the fact. They are **not*
   judgments** (section 6).
   - **Notebook:** `llm_labels_notebook (5).ipynb` (SHA-256 `63879e006a583530...`, before its workspace paths are
     filled in), kept in the repo as `labeling/llm_labeler.py` (Databricks source format; the same code, with the
-    paths set in widgets instead of the file; run steps in `labeling/README.md`). It writes `query_visit_labels_f.csv` from an empty cache folder (`llm_label_cache_f`), so every label
+    paths set in widgets instead of the file, and each call's token counts saved for the input-size check; run steps
+    in `labeling/README.md`). The labels come from the repo file. It writes `query_visit_labels_f.csv` from an empty cache folder (`llm_label_cache_f`), so every label
     comes from this run, and it stops instead of writing the file if any visit fails.
   - **Model:** Claude Opus 5.5, served by Databricks (endpoint `system.ai.claude-opus-5-5`). Default sampling
     settings, one run.
@@ -199,8 +200,9 @@ These are written down so they can't be invented after the fact. They are **not*
     what was said in the visit.
   - **Nothing cut short:** each visit goes whole into one call. Answers that stop early or miss a topic are retried,
     and only complete answers are kept.
-  - **Input-size check (before any model runs):** the input tokens of every call are counted (from the endpoint's
-    usage record, or the notebook's own count), and the largest is recorded here next to the model's context limit:
+  - **Input-size check (before any model runs):** the input tokens of every call come from the endpoint's usage
+    record (saved by the notebook in `llm_label_usage_f.json`), and the largest is recorded here next to the model's
+    context limit:
     largest call [_____] tokens, limit [_____]. If any call was over the limit, that is logged and those visits'
     labels are treated as possibly incomplete (section 6).
 - **Unsure labels:** handled as described in section 4.1.
@@ -475,7 +477,9 @@ Relevance is binary. R = the number of relevant visits for the query.
 - **Metrics:** each slide repeated with AP and R-precision.
 - **Settings,** run on all 40 topics and never adopted (they show how sensitive the results are, not a better
   setting):
-  - passage size 128 / 250 / 512 words;
+  - passage size 128 / 250 / 512 words. At 512 words the token check uses only the S5 tokenizer, against
+    Qwen3-Reranker's own input limit, and S5b is not run: under MedCPT's 512 tokens most 512-word passages would be
+    split, and the run would no longer test longer passages;
   - BM25 k1 in {0.9, 1.2, 1.5} and b in {0.4, 0.75};
   - the structured fields repeated on every passage, instead of once.
 - **Corpus:** run on all 40 topics, because these change the documents, not a tuned setting.

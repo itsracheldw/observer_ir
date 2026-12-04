@@ -1,9 +1,10 @@
 # Labeling: how the answer key is made (protocol section 2.3)
 
 `llm_labeler.py` is the labeling notebook in Databricks source format. Its code is the same as the notebook the
-protocol names (`llm_labels_notebook (5).ipynb`, SHA-256 `63879e006a583530...`), with two changes: the three paths
-are set in widgets, so no personal workspace path is ever in the repo, and the intro text says so. The fixed
-instructions (the prompt), the model, the tables sent and the lab window are all in the file.
+protocol names (`llm_labels_notebook (5).ipynb`, SHA-256 `63879e006a583530...`), with three changes: the three paths
+are set in widgets, so no personal workspace path is ever in the repo; the intro text says so; and each call's token
+counts are saved for the input-size check. The fixed instructions (the prompt), the model, the tables sent and the
+lab window are unchanged. Run the labeling from this file.
 
 Records go only to the lab-approved Databricks endpoint (`system.ai.claude-opus-5-5`). Nothing this notebook writes
 is committed: the label files go in `data/labels/` on your machine, and git ignores the cache folders.
@@ -61,5 +62,7 @@ both (visit IDs, rows per table per visit, lab rows after the window, transcript
 
 - SHA-256 of `query_visit_labels_f.csv` (`shasum -a 256 data/labels/query_visit_labels_f.csv`; on Windows
   `Get-FileHash data\labels\query_visit_labels_f.csv`).
-- The largest call's input tokens and the model's context limit (input-size check).
+- The largest call's input tokens, printed by cell 7 (and saved in `llm_label_usage_f.json` next to the label file),
+  and the model's context limit from the Databricks model page (input-size check). A call over the limit fails at the
+  endpoint, so cell 7 would refuse to write the label file.
 - Cohen's kappa and positive agreement from the repeat run.

@@ -91,6 +91,7 @@ RETRIES        = 2       # extra attempts per visit if the JSON comes back incom
 OUT_DIR   = os.path.dirname(QUERIES_CSV)
 OUT_CSV   = f"{OUT_DIR}/query_visit_labels_f.csv" if not REPEAT_RUN else f"{OUT_DIR}/query_visit_labels_repeat.csv"
 CACHE_DIR = f"{OUT_DIR}/llm_label_cache_f" if not REPEAT_RUN else f"{OUT_DIR}/llm_label_cache_repeat"   # repeat: own empty folder, nothing reused
+USAGE_JSON = f"{OUT_DIR}/llm_label_usage_f.json" if not REPEAT_RUN else f"{OUT_DIR}/llm_label_usage_repeat.json"  # input-size check (protocol 2.3): token counts only
 
 # ---------- Databricks-served model (OpenAI-style API) ----------
 DATABRICKS_TOKEN = dbutils.notebook.entry_point.getDbutils().notebook().getContext().apiToken().get()
@@ -337,9 +338,14 @@ def label_visit(vid):
         return json.load(open(cache))
     context = visit_context(vid)
     for attempt in range(1 + RETRIES):
-        labels = parse(call_model(vid, context), vid)
+        resp = call_model(vid, context)
+        labels = parse(resp, vid)
         missing = set(IDS) - set(labels)
         if not missing:
+            usage = getattr(resp, "usage", None)   # the endpoint's token counts, for the input-size check
+            json.dump({"prompt_tokens": getattr(usage, "prompt_tokens", None),
+                       "completion_tokens": getattr(usage, "completion_tokens", None)},
+                      open(f"{CACHE_DIR}/{vid}.usage.json", "w"))
             json.dump(labels, open(cache, "w"))  # cached only when complete
             return labels
     raise RuntimeError(f"visit {vid}: still missing {len(missing)} labels after {1 + RETRIES} attempts")
@@ -381,6 +387,17 @@ visit_cols = pd.DataFrame({f"visit_{v}": [results[v][i] for i in item_of] for v 
 out = pd.concat([queries, visit_cols], axis=1)
 out.to_csv(OUT_CSV, index=False)
 print("wrote", OUT_CSV, out.shape)
+
+# input-size check (protocol 2.3): the endpoint's input token count per call; visit IDs and numbers only
+usage = {v: json.load(open(f"{CACHE_DIR}/{v}.usage.json")) for v in run_visits
+         if os.path.exists(f"{CACHE_DIR}/{v}.usage.json")}
+json.dump({str(v): u for v, u in sorted(usage.items())}, open(USAGE_JSON, "w"), indent=1)
+tokens = sorted((u["prompt_tokens"], v) for v, u in usage.items() if u.get("prompt_tokens") is not None)
+if tokens:
+    print(f"input tokens per call: largest {tokens[-1][0]} (visit {tokens[-1][1]}), "
+          f"median {tokens[len(tokens) // 2][0]}, over {len(tokens)} calls -> record the largest in protocol 2.3")
+print(f"{len(run_visits) - len(tokens)} visits have no token count (e.g. labeled from an older cache)"
+      f"; wrote {USAGE_JSON}")
 
 # quick check: topics/queries with fewer than 5 relevant visits
 vcols = [c for c in out.columns if c.startswith("visit_")]
