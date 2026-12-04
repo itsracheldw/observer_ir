@@ -309,6 +309,10 @@ scoring. **None learns from the labels.**
       in both directions.
   - Matched terms are expanded with their synonyms. Each expansion term has query weight 0.5, the original terms 1.0.
   - An abbreviation with n senses adds each sense at weight 0.5 / n.
+  - A query word is read as an abbreviation only if it has two characters or more, is not an English stopword
+    (NLTK) and is not in a fixed list of about 100 ordinary question words (`core/knowledge.py`, e.g. "men", "age",
+    "use"), so ordinary words are not expanded into medical senses. The list is written before any scoring and is
+    not chosen on the labels.
   - The vocabulary files are fetched by `scripts/update_vocab.py`, and their versions are recorded.
 - **Mention context:**
   - ConText (Harkema et al., 2009; the medspaCy implementation, Eyre et al., 2021) labels each matched mention in a
@@ -317,7 +321,8 @@ scoring. **None learns from the labels.**
     denial given in the patient's reply ("No.") is not linked to the question it answers (section 6).
 - **Query intent:** ConText also runs on the query. If the query asks about a denial, a family history or a past
   history, only mentions with that status count. Otherwise, only affirmed mentions count. A passage's BM25 score is
-  computed over the counted mentions only.
+  computed over the counted mentions only. The words that state the intent (ConText's own cue words, e.g. "denied",
+  "history of") are left out of S2's query terms: they say which mentions count, not what to find.
 - **No other weights:** no hand-set score multipliers and no hand-written synonym lists. Every resource is published
   and fixed before scoring.
 

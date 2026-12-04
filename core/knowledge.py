@@ -20,7 +20,8 @@ from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# words that look like abbreviations but are ordinary English in a question
+# Words that look like abbreviations but are ordinary English in a question: S2 never reads them as short forms
+# (protocol 3.2). A fixed list, written before any scoring and not chosen on the labels.
 _COMMON = set("""a an and are as at be but by did do does for from had has have how i if in is it its many me more most
 my no not of on only or over per she so than that the their them these they this those to under up us was we were what
 when which who whom why with without you all any age ages year years men man women woman show list give find take
@@ -62,7 +63,7 @@ def status():
     if k["abbrev"]:
         parts.append(f"abbreviation meta-inventory {len(k['abbrev'])} short forms")
     if not parts:
-        return "built-in list only (run scripts/update_vocab.py)"
+        return "no vocabulary files (run scripts/update_vocab.py)"
     pulled = k["meta"].get("pulled")
     return "; ".join(parts) + (f" (pulled {pulled})" if pulled else "")
 
@@ -96,46 +97,3 @@ def class_members(term):
         if words <= set(key.split()):
             out += [m for m in members if m not in out]
     return out[:60]
-
-
-def expand_drug_terms(concept, terms, limit=80):
-    """The model's terms plus: the ingredients of any drug class named among them, and the brand names of every
-    ingredient among them. Returns (terms, what was added) so the page can show it."""
-    k = load()
-    if not (k["classes"] or k["brands"]):
-        return list(terms), []
-    out = list(dict.fromkeys([t for t in terms if t]))
-    have = {t.lower() for t in out}
-    added = []
-    def add(x):
-        if x.lower() not in have:
-            out.append(x)
-            have.add(x.lower())
-            added.append(x)
-    for t in [concept] + list(terms):
-        for m in class_members(t):
-            add(m)
-    for t in list(out):
-        for b in k["brands"].get(t.lower(), [])[:6]:
-            add(b)
-    return out[:limit], added[: max(0, limit - len(terms))]
-
-
-def abbreviation_hints(message, senses=5, limit=8):
-    """'HTN: hypertension | hypertensive | ...' lines for the abbreviations in a question, for the planner to choose
-    from. Only short forms in the inventory; ordinary English words are skipped."""
-    ab = load()["abbrev"]
-    if not ab:
-        return ""
-    lines, seen = [], set()
-    for tok in re.findall(r"[A-Za-z][A-Za-z0-9/\-]{1,9}", message):
-        key = tok.upper()
-        if key in seen or tok.lower() in _COMMON or key not in ab:
-            continue
-        if not (tok.isupper() or len(tok) <= 4):  # longer lowercase words are words, not abbreviations
-            continue
-        seen.add(key)
-        lines.append(f"{key}: " + " | ".join(ab[key][:senses]))
-        if len(lines) >= limit:
-            break
-    return "\n".join(lines)
