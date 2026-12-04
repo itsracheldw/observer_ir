@@ -64,8 +64,7 @@ A lab member reviews the code before it is tagged. The parts written last, worth
 2. Smoke test on the real data: `python scripts/run_models.py --models S1,S2,S3,S4 --first 5 --no-red-team`, then
    `python scripts/make_outputs.py` to see the whole chain run. Delete the smoke-run files under `results/` (and
    `results/runs/`) afterwards.
-3. **Ask the lab (Dr. Johnson's group) to confirm** that running S5 on GPU compute (A10 or T4) in the Databricks
-   workspace is approved for these data (protocol §3.5, CLAUDE.md rule 4). If not, S5 runs on the M4 (about 135 h).
+3. Done 2026-12-04: the lab approved GPU compute in the Databricks workspace for S5 (protocol §3.5).
 4. GPU smoke test on Databricks (README, "S5 on a Databricks GPU"): `--models S5 --first 1 --no-red-team`. Its
    timing gives S5's real speed and the full run's length. Check that the cache folder name (passages key) matches
    the Mac's smoke run, i.e. the passages are identical on both machines.

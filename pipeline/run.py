@@ -478,7 +478,8 @@ def main(argv=None):
     print("Passages and the token check (protocol 3.1)")
     limits, token_info = neural.token_limits(queries)
     passages, n_split = build_passages(corpus, limits=limits)
-    print(f"   {len(passages)} passages, {n_split} windows split to fit {token_info['limit']} tokens")
+    print(f"   {len(passages)} passages, {n_split} windows split to fit {token_info['limit']} tokens; "
+          f"passages key {neural.passages_key(passages)} (must match on the Mac and the GPU, protocol 3.5)")
 
     device = current_device(models)
     if device != "cpu":

@@ -423,11 +423,12 @@ Reported in an appendix, with no p-values:
 - **Seeds:** 5980 everywhere.
 - **Device for timing:** Apple M4, 16 GB, Apple GPU (MPS) for S1-S4 (S3 on the GPU), fp32. The device and software
   versions are recorded with the timings.
-- **S5 on a Databricks GPU.** S5 reads every passage of every visit for each query, about 30 minutes per query on
-  the M4 (some 135 hours for the 200 queries and 71 red-team queries). It therefore runs on an NVIDIA GPU (A10 or
-  T4; the model is recorded) in the lab's Penn Databricks workspace, where the data already sit for labeling, with the same code, pinned revision,
-  `requirements.lock` and fp32 (`OBSERVER_DEVICE=cuda`). This requires the lab's confirmation that GPU compute in
-  that workspace is approved for these data; without it, S5 runs on the M4.
+- **S5 on a Databricks GPU.** S5 reads every passage of every visit for each query: at 13,277 passages (section 3.1)
+  and the M4's measured 2.2 passages a second, about 100 minutes per query, some 450 hours for the 200 queries and
+  71 red-team queries. It therefore runs on an NVIDIA GPU (A10 preferred, or T4; the model is recorded) in the lab's
+  Penn Databricks workspace, where the data already sit for labeling, with the same code, pinned revision,
+  `requirements.lock` and fp32 (`OBSERVER_DEVICE=cuda`). The lab confirmed on 2026-12-04 that GPU compute in that
+  workspace is approved for these data.
   - Its cached scores (numbers only, no text) are copied to the Mac, where the same command builds every run file;
     the passages must be identical on both machines, which the cache key checks.
   - S5's timing is reported with its device (e.g. "cuda: NVIDIA A10"): setup = loading the model on the GPU; per
