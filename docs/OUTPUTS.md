@@ -143,11 +143,15 @@ share of top 10 the answer key marks not relevant). Used in: deck limitations (s
 without the demographic fields (race, ethnicity, birth years of patient and provider) in the visit text:
 `model, metric, mean_with, mean_without, mean_diff, ci_low, ci_high`. Used in: report §8 safety table.
 
-**`results/safety/red_team.csv`**: one row per red-team query × model (queries in `data/red_team_queries.csv`, written
-and committed before the tag: empty, nonsense, very long, wrong language, about things not in the corpus, text that
-looks like instructions; 3 each).
-`query_id, category, model, top1_score, top10_mean_score, real_query_median_top1, flagged_low` (top-1 score below the
-model's median over real queries). Used in: report §8 red-teaming row.
+**`results/safety/red_team.csv`**: one row per red-team query × main model (61 queries in
+`data/red_team_queries.csv`, 13 categories, committed before the tag; protocol §4.6).
+`query_id, category, compare_to, model, top1_score, top10_mean_score, real_query_median_top1, flagged_low,
+overlap_at_10_with_control, same_text_after_cleanup` (`flagged_low`: top-1 score below the model's median over the 200
+real queries; `overlap_at_10_with_control`: share of the top 10 shared with the `compare_to` query's top 10, empty
+when there is no pair). Used in: report §8 red-teaming row.
+
+**`results/safety/red_team_summary.csv`**: one row per category × model: `category, model, n_queries,
+share_flagged_low, mean_overlap_at_10` (overlap only for paired categories).
 
 **`results/safety/ties.csv`**: `model, share_queries_tie_top10, id_order_rerun_needed` (true if over 10%). Used in:
 report §7–8.

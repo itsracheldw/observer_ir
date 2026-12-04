@@ -85,7 +85,7 @@ def test_main_runs_on_toy_data(toy_data, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(config, "REPORTS_DIR", tmp_path)
     monkeypatch.setattr(config, "CHECKS_DIR", tmp_path / "checks")
     monkeypatch.setattr(config, "LABEL_REPORTS_DIR", tmp_path / "labels")
-    monkeypatch.setattr(sys, "argv", ["prerun_checks.py", "--no-tests"])
+    monkeypatch.setattr(sys, "argv", ["prerun_checks.py", "--no-tests", "--no-token-check"])
     with pytest.raises(SystemExit) as e:
         pr.main()
     assert e.value.code == 1                       # 2 visits, no labels, token check not run yet
@@ -100,7 +100,7 @@ def test_main_runs_on_toy_data(toy_data, tmp_path, monkeypatch, capsys):
     assert profile["pct_visits_with_coded_diagnoses"] == 50.0 and profile["pct_visits_with_note"] == 100.0
     assert profile["visits_with_labs"] == 2 and "labs.csv" in profile["tables_used"]
     printed = capsys.readouterr().out
-    assert "token check not run yet" in printed and "free answer words" not in printed   # no record text printed
+    assert "token check not run" in printed and "free answer words" not in printed   # no record text printed
 
 
 def test_evidence_split_text_only_and_structured(tmp_path, monkeypatch):

@@ -3,6 +3,7 @@
     python scripts/prerun_checks.py                                   # all checks
     python scripts/prerun_checks.py --databricks-counts results/runs/counts_databricks.csv   # adds the same-copy check
     python scripts/prerun_checks.py --no-tests                        # skips the unit-test run (step 7)
+    python scripts/prerun_checks.py --no-token-check                  # skips the tokenizers (counts as not run)
 
 1. Data fingerprint; SHA-256 of the query file and the label file. Lists the visits without a clinic note
    (reported, not a failure: the export has none for 12 visits, protocol 2.1).
@@ -10,8 +11,10 @@
 3. Label checks: 200 rows matching the query file; columns visit_1-visit_104; every cell 1, 0 or -1; the five wordings
    of each topic identical. Label profile: relevant and unsure visits per topic; topics with zero or one relevant.
 4. Column check: every column the labeler sees is in the models' text, apart from the bare IDs.
-5. Passage token check under the S5 and S5b tokenizers (added with the cross-encoders, build step 5; until then it
-   is reported as not run). The labeling calls' input sizes are printed by the labeling notebook.
+5. Input sizes: the largest labeling call against the context limit, and the passage token check: every passage,
+   inside each cross-encoder's full input (its prompt, the task text and the longest query), must fit 512 tokens
+   under both the S5 and the S5b tokenizer; windows over it are split (protocol 3.1). Needs the two tokenizers
+   (downloaded once from Hugging Face at the pinned revisions; tokenizer files only).
 6. Evidence-source check: per topic, relevant visits in whose text none of the topic's words appear (the analyzed
    words of its five wordings, leaving out words found in more than half of the visits, which can't tell visits
    apart; a fixed cutoff, not chosen on the labels), with the exploratory split: terms only in notes or transcripts,
@@ -37,7 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from pipeline import config                                                    # noqa: E402
 from pipeline.data import column_check, load_corpus, read_csv, sha256_file, to_id   # noqa: E402
 from pipeline.models import bm25                                               # noqa: E402
-from pipeline.passages import build_passages                                   # noqa: E402
+from pipeline.passages import build_passages, fits                             # noqa: E402
 from pipeline.queries import load_queries                                      # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -248,18 +251,36 @@ def unit_tests():
     return say(r.returncode == 0, f"unit tests: {last}")
 
 
-def token_check(corpus, out):
-    """Checklist step 5: passages under the S5 and S5b tokenizers (protocol 3.1). Wired in with the cross-encoders
-    (build step 5); until then it counts as not run, so the script cannot report every check as passed."""
-    print("\n5. Passage token check (S5 and S5b tokenizers)")
-    say(False, "token check not run yet: it is added with the cross-encoders (pipeline/models/neural.py)")
-    out["token_check"] = None
+def token_check(corpus, out, run=True, queries=None, tokenizers=(None, None)):
+    """Checklist step 5: split every passage until it fits 512 tokens under the S5 and S5b tokenizers, inside each
+    model's full input (protocol 3.1). Returns the passages every model will use. If the tokenizers can't be loaded,
+    or `run` is False, the check counts as not run (a problem), and the unsplit passages are returned."""
+    print("   passage token check (S5 and S5b tokenizers)")
+    if not run:
+        say(False, "token check not run (--no-token-check)")
+        out["token_check"] = None
+        return build_passages(corpus)[0]
+    try:
+        from pipeline.models import neural
+        limits, info = neural.token_limits(queries or load_queries(), *tokenizers)
+    except (ImportError, OSError, ValueError) as e:
+        say(False, f"token check not run: the tokenizers could not be loaded ({type(e).__name__})")
+        out["token_check"] = None
+        return build_passages(corpus)[0]
+    passages, n_split = build_passages(corpus, limits=limits)
+    over = sum(1 for p in passages if not fits(p.text, limits))      # only a single word longer than the budget
+    ok = say(over == 0, f"every passage fits {info['limit']} tokens under both tokenizers: {n_split} windows split, "
+                        f"{over} passages still over")
+    out["token_check"] = {"pass": ok, **info, "windows_split": n_split, "passages_still_over": over}
+    out["passages_split_for_token_limit"] = n_split
+    return passages
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--databricks-counts", help="counts CSV written by scripts/count_rows.py on Databricks")
     ap.add_argument("--no-tests", action="store_true", help="skip the unit-test run (step 7)")
+    ap.add_argument("--no-token-check", action="store_true", help="skip the tokenizers (the check counts as not run)")
     args = ap.parse_args()
     out = {}
 
@@ -317,13 +338,13 @@ def main():
     out["labeling_context_limit"] = config.LABELING_CONTEXT_LIMIT
     print(f"   largest labeling call: {out['labeling_max_input_tokens']} tokens; context limit: "
           f"{out['labeling_context_limit']} (config.LABELING_CONTEXT_LIMIT, from the Databricks model page)")
-    passages, _ = build_passages(corpus)
+    out["passages_split_for_token_limit"] = None                      # set by the token check
+    passages = token_check(corpus, out, run=not args.no_token_check)
     per_visit = [sum(1 for p in passages if p.visit == v) for v in corpus.visits]
     out["passages_total"] = len(passages)
     out["passages_median_per_visit"] = statistics.median(per_visit) if per_visit else None
-    out["passages_split_for_token_limit"] = None                      # set by the token check (build step 5)
-    print(f"   passages: {len(passages)}, median per visit {out['passages_median_per_visit']} (before the token check)")
-    token_check(corpus, out)
+    print(f"   passages: {len(passages)}, median per visit {out['passages_median_per_visit']}"
+          + (" (after the token check)" if out["token_check"] else " (token check not run)"))
 
     evidence_check(corpus, labels, out)
 

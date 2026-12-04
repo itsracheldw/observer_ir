@@ -63,6 +63,9 @@ MODEL_REVISIONS = {
     MEDCPT_MODEL: "71caf65d4927987813984f54c284405a13fcca49",   # last modified 2023-12-03
 }
 EMBED_BATCH = 16
+# Qwen3-Reranker's own input limit (its model card scores with max_length 8192): S5 never truncates below it, and
+# the 512-word sensitivity run checks passages against it (protocol 4.4)
+QWEN_RERANK_MAX_TOKENS = 8192
 RERANK_BATCH = 16
 
 MAIN_MODELS = ("S1", "S2", "S3", "S4", "S5")
