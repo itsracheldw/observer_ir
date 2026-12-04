@@ -137,6 +137,7 @@ class DenseRetriever:
     def __init__(self, passages, encoder=None, cache_dir=None, fingerprint=None):
         self.passages = passages
         self.encoder = encoder or SentenceTransformerEncoder()
+        self.cache_path, self.from_cache = None, False      # the run command records the true embedding time
         self.matrix = self._passage_embeddings(cache_dir, fingerprint)
 
     def _passage_embeddings(self, cache_dir, fingerprint):
@@ -144,7 +145,9 @@ class DenseRetriever:
         if cache_dir and fingerprint:
             rev = (revision(config.EMBED_MODEL) or "latest")[:12]
             path = Path(cache_dir) / f"s3_{rev}_{fingerprint[:12]}_{passages_key(self.passages)}.npy"
+            self.cache_path = path
             if path.exists():
+                self.from_cache = True
                 return np.load(path)
         m = self.encoder.encode([p.text for p in self.passages])
         if path:

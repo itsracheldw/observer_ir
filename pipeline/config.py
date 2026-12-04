@@ -66,7 +66,9 @@ EMBED_BATCH = 16
 # Qwen3-Reranker's own input limit (its model card scores with max_length 8192): S5 never truncates below it, and
 # the 512-word sensitivity run checks passages against it (protocol 4.4)
 QWEN_RERANK_MAX_TOKENS = 8192
-RERANK_BATCH = 16
+# Cross-encoder batch: 4 is fastest on the M4 (16 GB); 16 halves the speed there. A larger GPU (e.g. Colab) can use
+# more: set OBSERVER_RERANK_BATCH. Batch size changes speed only, not scores.
+RERANK_BATCH = int(os.getenv("OBSERVER_RERANK_BATCH") or 4)
 
 MAIN_MODELS = ("S1", "S2", "S3", "S4", "S5")
 APPENDIX_MODELS = ("S2a", "S2b", "S4b", "S5b")
