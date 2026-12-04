@@ -1,0 +1,41 @@
+topic_id,question_type,topic_area,n_relevant,n_not_relevant,n_unsure,excluded_zero_relevant,one_relevant
+ABB01,Abbreviations and shorthand,Symptoms and findings,17,83,4,False,False
+ABB02,Abbreviations and shorthand,Medications and treatment,1,103,0,False,True
+ABB03,Abbreviations and shorthand,Preventive care and screening,8,93,3,False,False
+ABB04,Abbreviations and shorthand,Lifestyle and health behaviors,2,100,2,False,False
+ABB05,Abbreviations and shorthand,Communication and visit experience,36,59,9,False,False
+INF01,Inferential (reasoning within a record),Symptoms and findings,16,86,2,False,False
+INF02,Inferential (reasoning within a record),Medications and treatment,3,99,2,False,False
+INF03,Inferential (reasoning within a record),Preventive care and screening,18,79,7,False,False
+INF04,Inferential (reasoning within a record),Lifestyle and health behaviors,19,75,10,False,False
+INF05,Inferential (reasoning within a record),Communication and visit experience,48,52,4,False,False
+LNL01,Long or ambiguous natural language,Symptoms and findings,17,84,3,False,False
+LNL02,Long or ambiguous natural language,Medications and treatment,8,91,5,False,False
+LNL03,Long or ambiguous natural language,Preventive care and screening,18,84,2,False,False
+LNL04,Long or ambiguous natural language,Lifestyle and health behaviors,15,84,5,False,False
+LNL05,Long or ambiguous natural language,Communication and visit experience,14,83,7,False,False
+MED01,Medication or procedure,Symptoms and findings,66,35,3,False,False
+MED02,Medication or procedure,Medications and treatment,41,52,11,False,False
+MED03,Medication or procedure,Preventive care and screening,1,103,0,False,True
+MED04,Medication or procedure,Lifestyle and health behaviors,5,99,0,False,False
+MED05,Medication or procedure,Communication and visit experience,36,66,2,False,False
+NEG01,Negation,Symptoms and findings,12,89,3,False,False
+NEG02,Negation,Medications and treatment,24,75,5,False,False
+NEG03,Negation,Preventive care and screening,22,79,3,False,False
+NEG04,Negation,Lifestyle and health behaviors,15,89,0,False,False
+NEG05,Negation,Communication and visit experience,38,56,10,False,False
+PLN01,Plain condition or finding,Symptoms and findings,5,98,1,False,False
+PLN02,Plain condition or finding,Medications and treatment,20,75,9,False,False
+PLN03,Plain condition or finding,Preventive care and screening,35,66,3,False,False
+PLN04,Plain condition or finding,Lifestyle and health behaviors,39,56,9,False,False
+PLN05,Plain condition or finding,Communication and visit experience,38,54,12,False,False
+RAR01,Rare or specific terminology,Symptoms and findings,13,87,4,False,False
+RAR02,Rare or specific terminology,Medications and treatment,6,95,3,False,False
+RAR03,Rare or specific terminology,Preventive care and screening,4,99,1,False,False
+RAR04,Rare or specific terminology,Lifestyle and health behaviors,1,103,0,False,True
+RAR05,Rare or specific terminology,Communication and visit experience,1,102,1,False,True
+TMP01,Temporal status,Symptoms and findings,37,57,10,False,False
+TMP02,Temporal status,Medications and treatment,15,72,17,False,False
+TMP03,Temporal status,Preventive care and screening,5,84,15,False,False
+TMP04,Temporal status,Lifestyle and health behaviors,18,85,1,False,False
+TMP05,Temporal status,Communication and visit experience,41,56,7,False,False

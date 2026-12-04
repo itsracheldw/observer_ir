@@ -237,6 +237,11 @@ with the numbers behind it. Question types are named by their topic-ID prefix (`
     the main run stays the answer key. The repeat file is not committed.
   - **What the result means for the report:** if Cohen's kappa is below 0.6 **and** positive agreement is below 0.7,
     the results are called preliminary in every report and slide, and the label caveat leads the limitations.
+  - **Result (2026-12-04, before any model run):** 10 visits x 40 topics = 400 labels. 376 of 400 repeat (94.0%);
+    5 (1.2%) moved between relevant and not relevant, and the other 19 changes involve unsure. Cohen's kappa 0.847;
+    positive agreement 0.848 (67 of the 79 labels either run marked relevant). Both are above the thresholds, so the
+    results are **not** called preliminary. Main vs repeat (rows main, columns repeat; 1 / 0 / -1): 67 / 5 / 4;
+    0 / 294 / 5; 3 / 7 / 15. File: `results/labels/repeat_agreement.json`.
   - Cost: about 10 calls on the approved endpoint (roughly a tenth of the main run's cost).
 
 ### 2.4 Exclusions
@@ -288,7 +293,10 @@ Every model gets exactly the same input. The models differ only in how they scor
      structured lines ("column: value", numbers, units) can use more tokens per word than prose.
    - If any passage is over the limit under either tokenizer, it is split until it fits both, **for all models**
      and whether or not S5b is run, so every model gets the same passages and none is cut short. The number of
-     passages split is recorded here: [_____].
+     passages split is recorded here: **5,719 windows split** (pre-run check, 2026-12-04), giving **13,277
+     passages** in all (median 121.5 per visit) and none still over. The fixed part of the input is 103 tokens under
+     S5's tokenizer (prompt, task text and longest query) and 32 under S5b's, which leaves a passage at most 409 and
+     480 tokens of its own.
 3. **Visit score.** A visit's score is the score of its best passage (MaxP; Dai & Callan, 2019).
 4. **Query cleanup,** the same for all models: Unicode normalization, removal of invisible and control characters,
    lowercasing. Any other query rewriting belongs to S2 only, because rewriting is what S2 tests.

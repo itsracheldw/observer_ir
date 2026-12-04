@@ -101,7 +101,9 @@ TIE_SHARE_TRIGGER = 0.10                       # section 3.1: ties in the top 10
 COMPARISONS = {"C1": ("S2", "S1"), "C2": ("S3", "S1"), "C3": ("S4", "S1"), "C4": ("S4", "S3"), "C5": ("S5", "S4")}
 NEGATION_CATEGORY = "Negation"
 WORDINGS = ("clinical", "lay", "long_sentence", "shorthand", "misspelling")
-# section 1.4: question types in the prediction rules, by topic-ID prefix
+# section 1.4: question types in the prediction rules, by topic-ID prefix. Checked against the query file's
+# `category` column on 2026-12-04: NEG = Negation, ABB = Abbreviations and shorthand, LNL = Long or ambiguous
+# natural language, INF = Inferential (reasoning within a record)
 PREDICTION_TYPES = {"negation": "NEG", "abbreviation": "ABB", "long_ambiguous": "LNL", "inferential": "INF"}
 INF05_TOPIC = "INF05"
 

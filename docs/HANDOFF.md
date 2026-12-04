@@ -59,8 +59,8 @@ A lab member reviews the code before it is tagged. The parts written last, worth
 
 ## B. Data steps (Rachel only, on the Mac or Databricks)
 
-1. Rerun the pre-run check (`python scripts/prerun_checks.py`), expecting 0 problems. Copy the passages-split count
-   into protocol §3.1 (the `[_____]` blank).
+1. Done 2026-12-04: pre-run check, 0 problems; 5,719 windows split, 13,277 passages (§3.1). The same-copy check
+   was skipped in that run: rerun with `--databricks-counts <file>` once before the tag.
 2. Smoke test on the real data: `python scripts/run_models.py --models S1,S2,S3,S4 --first 5 --no-red-team`, then
    `python scripts/make_outputs.py` to see the whole chain run. Delete the smoke-run files under `results/` (and
    `results/runs/`) afterwards.
@@ -69,8 +69,7 @@ A lab member reviews the code before it is tagged. The parts written last, worth
 4. GPU smoke test on Databricks (README, "S5 on a Databricks GPU"): `--models S5 --first 1 --no-red-team`. Its
    timing gives S5's real speed and the full run's length. Check that the cache folder name (passages key) matches
    the Mac's smoke run, i.e. the passages are identical on both machines.
-5. Repeat labeling run on Databricks; download `llm_label_usage_repeat.json` and the repeat labels; run
-   `eval/label_repeat_agreement.py --out ...`; write the agreement numbers into §2.3.
+5. Done 2026-12-04: repeat labeling run, kappa 0.847, positive agreement 0.848, in §2.3 (not preliminary).
 6. Evidence-source review notes (§2.3), kept on approved storage; only counts go in the repo.
 
 ## C. Decisions and doc blanks (either of you)
@@ -78,7 +77,6 @@ A lab member reviews the code before it is tagged. The parts written last, worth
 - Red-team CSV: committed (71 queries, 15 categories, 33 paired with a control; RT34 is an unpaired `injection`
   query). The five ICD-10-CM codes (RT62-RT66) were checked against
   coding references on 2026-12-04 and match their controls.
-- Confirm that the `LNL` prefix means "long or ambiguous" (`config.PREDICTION_TYPES`).
 - OUTPUTS "Not produced by the repo": app name, demo video URL, repo URL, data use / IRB status, licenses.
 
 ## D. Tag and run (Rachel, last)

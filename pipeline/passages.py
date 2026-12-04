@@ -55,16 +55,26 @@ def fits(text, limits):
 
 
 def split_to_fit(words, limits):
-    """Split a word list into consecutive pieces that each fit every (count_tokens, budget) limit, greedily, never
-    splitting a word; a single word over a budget stays whole."""
-    pieces, current = [], []
-    for w in words:
-        if current and not fits(join(current + [w]), limits):
-            pieces.append(current)
-            current = []
-        current.append(w)
-    if current:
-        pieces.append(current)
+    """Split a word list into consecutive pieces that each fit every (count_tokens, budget) limit, greedily (each
+    piece as long as it can be), never splitting a word; a single word over a budget stays whole.
+
+    Each piece's end is found by binary search over its length, about log2(250) = 8 tokenizations a piece instead of
+    one per word: a piece's token count only grows as words are added, so this gives the same pieces as adding one
+    word at a time."""
+    pieces, start, n = [], 0, len(words)
+    while start < n:
+        lo, hi = start + 1, n                     # words[start:lo] is taken (one word at least); find the longest fit
+        if fits(join(words[start:hi]), limits):
+            lo = hi
+        else:
+            while hi - lo > 1:                    # words[start:hi] does not fit
+                mid = (lo + hi) // 2
+                if fits(join(words[start:mid]), limits):
+                    lo = mid
+                else:
+                    hi = mid
+        pieces.append(words[start:lo])
+        start = lo
     return pieces
 
 
