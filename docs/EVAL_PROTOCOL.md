@@ -68,7 +68,9 @@ These are written down so they can't be invented after the fact. They are **not*
 - **Source:** the Observer project export (OMOP tables) from Dr. Kevin Johnson's lab, kept only on approved storage
   (local disk, or the Penn-managed Google Drive and Colab). It is never committed.
 - **De-identification:** the data owner confirmed that the export tables are de-identified and that **all of them
-  may be used for this project**. So every table is used, by the labeler and by the models.
+  may be used for this project**. Two tables are left out, for the labeler and the models alike, because they hold no
+  evidence about a visit's content (`audit_logs`, `observation`; table below). From every other table, **every column**
+  is used.
 - **Layout:**
   - `data/Tables/`: one CSV per table, described in the data dictionary (`observer_data_dic_tables_and_cols.xlsx`,
     kept locally).
@@ -86,8 +88,7 @@ These are written down so they can't be invented after the fact. They are **not*
     the models' text, rendered as "column: value", including dates, timestamps, race, ethnicity and birth years.**
     Judging which fields "can't matter" is itself a choice that could favour some models, so none is made.
   - The only exception is bare ID numbers, which are arbitrary keys with no meaning: `id`, `person_id`,
-    `provider_id`, `visit_occurrence_id`, `procedure_id`, `order_proc_deid`, `user_id`, `workstation_id`,
-    `metric_id` and each `*_concept_id` (its name, from
+    `provider_id`, `visit_occurrence_id`, `procedure_id`, `order_proc_deid` and each `*_concept_id` (its name, from
     `concept`, is kept next to it, as the labeler sees it). The ICD-10 code (`concept_code`) is kept.
   - **Column check** (by script, before any model runs): every column name the labeling notebook sends appears in the
     models' text for at least one visit, apart from the ID list above.
@@ -109,8 +110,8 @@ These are written down so they can't be invented after the fact. They are **not*
 | `provider_survey` | Yes | Survey passage (rendering below) | Teach-back, disagreement, patient understanding |
 | `labs` | Yes | Lab passage: every column of the patient's labs in a window around the visit (rule below), the same window the labeler gets | Statins (lipids), screening tests, screening eligibility |
 | `concept` | Lookup | Not a passage. Every `*_concept_id` the labeler sees gets its name from `concept` next to it (diagnoses; the patient's and provider's sex, race and ethnicity), as the labeler sees it | All diagnosis-based topics; a second, standard wording of each diagnosis |
-| `observation` | Yes | Media passage: one line per file (file type, path, date). The index of the visit's media files, not clinical observations | Few or none expected |
-| `audit_logs` | Yes | Audit passage: one line per record-access event (time, user occupation, action, metric name, description, type, group, event type and subtype) | Few or none expected; record access and documentation activity |
+| `observation` | No | Neither the labeler nor the models: it is the index of the visit's media files (file type and path), not clinical observations | None |
+| `audit_logs` | No | Neither the labeler nor the models: record-access events (who opened the record, when, which action); no topic asks about record access | None |
 | `provider` | Yes | Structured passage: every column (birth year, gender, race, ethnicity) | Patient-provider gender concordance |
 
 - **Demographic fields stay in** (patient and provider race and ethnicity, birth years), because the labeler sees
@@ -164,7 +165,7 @@ These are written down so they can't be invented after the fact. They are **not*
   - All 5 wordings of a topic share one label set.
 - **Provenance:** produced by Rachel Wu with the labeling notebook. These are **model-made labels, not human
   judgments** (section 6).
-  - **Notebook:** `llm_labels_notebook (5).ipynb` (SHA-256 `4fc8907b6969a05d...`, before its workspace paths are
+  - **Notebook:** `llm_labels_notebook (5).ipynb` (SHA-256 `63879e006a583530...`, before its workspace paths are
     filled in). It writes `query_visit_labels_f.csv` from an empty cache folder (`llm_label_cache_f`), so every label
     comes from this run, and it stops instead of writing the file if any visit fails.
   - **Model:** Claude Opus 5.5, served by Databricks (endpoint `system.ai.claude-opus-5-5`). Default sampling
@@ -184,7 +185,7 @@ These are written down so they can't be invented after the fact. They are **not*
       `*_concept_name` column next to it. The table itself is not sent;
     - `labs`, joined by `person_id` with the window in section 2.1. The instructions tell the model that these are
       the patient's labs from the year before to 30 days after the visit, latest result per test.
-    - `observation` and `audit_logs`, like the other per-visit tables (`EXCLUDE_TABLES` is empty).
+  - **Tables not sent:** `audit_logs` and `observation` (`EXCLUDE_TABLES` in the notebook; reasons in section 2.1).
   - **By topic:** each topic is labeled once, from its clinical wording, and the label is copied to all five
     wordings. So the five wordings share labels by construction.
   - **Labels:** 1 = the data clearly show a match, 0 = no match or the opposite, -1 = unsure ("use this rather than
@@ -247,8 +248,6 @@ Every model gets exactly the same input. The models differ only in how they scor
    - **Lab passage:** the visit's labs under the window in section 2.1, one line per result with every column the
      labeler sees (order date, test, code, order type and status, component, value, reference range and unit, flag,
      lab status), minus the bare IDs.
-   - **Audit passages** and a **media passage:** the visit's `audit_logs` and `observation` rows, one line per row with
-     every column the labeler sees, minus the bare IDs.
 
    The structured fields appear **once**, as their own passage. They are not repeated on every passage, so code-based
    facts don't count several times over.

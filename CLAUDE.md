@@ -29,8 +29,8 @@
 ## Data facts
 
 - 104 visits (IDs 1-104) from 101 patients; every visit has a transcript and a clinic note.
-- The data owner confirmed that all export tables are de-identified and may all be used; the labeler and the models
-  see the same tables and columns (protocol 2.1).
+- The data owner confirmed that the export tables are de-identified. Every table except `audit_logs` and
+  `observation` is used, with every column; the labeler and the models see the same tables and columns (protocol 2.1).
 - Labs are keyed by person: each visit gets the patient's labs from 365 days before to 30 days after the visit, latest
   result per test.
 
