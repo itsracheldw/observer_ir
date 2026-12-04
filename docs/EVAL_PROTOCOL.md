@@ -71,12 +71,11 @@ These are written down so they can't be invented after the fact. They are **not*
 
 ### 2.1 Corpus
 
-- **Source:** the Observer project export (OMOP tables) from Dr. Kevin Johnson's lab, kept only on approved storage
-  (local disk, or the Penn-managed Google Drive and Colab). It is never committed.
-- **De-identification:** the data owner confirmed that the export tables are de-identified and that **all of them
-  may be used for this project**. Two tables are left out, for the labeler and the models alike, because they hold no
-  evidence about a visit's content (`audit_logs`, `observation`; table below). From every other table, **every column**
-  is used.
+- **Source:** the Observer project export (OMOP tables) from Dr. Kevin Johnson's lab. The tables are already
+  de-identified. They are kept only on approved storage (local disk, or the Penn-managed Google Drive and Colab) and
+  never committed.
+- **Tables used:** two tables are left out, for the labeler and the models alike, because they hold no evidence about
+  a visit's content (`audit_logs`, `observation`; table below). From every other table, **every column** is used.
 - **Layout:**
   - `data/Tables/`: one CSV per table, described in the data dictionary (`observer_data_dic_tables_and_cols.xlsx`,
     kept locally).
@@ -658,6 +657,7 @@ To be checked against the original papers before they go on slides.
   processing. *Scientific Data*, 8.
 - Harkema, H., Dowling, J. N., Thornblade, T., & Chapman, W. W. (2009). ConText: an algorithm for determining
   negation, experiencer, and temporal status from clinical reports. *Journal of Biomedical Informatics*, 42(5).
+- Hsu, J. C. (1996). *Multiple Comparisons: Theory and Methods*. Chapman & Hall.
 - Jin, Q., et al. (2023). MedCPT: Contrastive pre-trained transformers with large-scale PubMed search logs for
   zero-shot biomedical information retrieval. *Bioinformatics*, 39(11).
 - MacAvaney, S., Macdonald, C., & Ounis, I. (2022). Streamlining evaluation with ir-measures. *ECIR 2022*.
