@@ -3,7 +3,8 @@
     python scripts/prerun_checks.py                                   # all checks
     python scripts/prerun_checks.py --databricks-counts counts_databricks.csv   # adds the same-copy comparison
 
-1. Data fingerprint; SHA-256 of the query file and the label file.
+1. Data fingerprint; SHA-256 of the query file and the label file. Lists the visits without a clinic note
+   (reported, not a failure: the export has none for 12 visits, protocol 2.1).
 2. Same-copy check: compares scripts/count_rows.py's counts from Databricks with this copy's, when given.
 3. Label checks: 200 rows matching the query file; columns visit_1-visit_104; every cell 1, 0 or -1; the five wordings
    of each topic identical. Label profile: relevant and unsure visits per topic; topics with zero or one relevant.
@@ -139,8 +140,11 @@ def main():
         print(f"   {k}: {out[k]}")
     say(len(corpus.visits) == config.N_VISITS, f"{len(corpus.visits)} visits with a transcript "
         f"(IDs {corpus.visits[0] if corpus.visits else '-'}-{corpus.visits[-1] if corpus.visits else '-'})")
+    # Not every visit has a clinic note (protocol 2.1: the export holds none for 12 visits), so this is reported,
+    # not failed. The labeler and the models see the same sources, and the data fingerprint catches a changed copy.
     no_note = [v for v in corpus.visits if not any(s.kind == "note" for s in corpus.docs[v])]
-    say(not no_note, f"visits without a clinic note: {no_note or 'none'}")
+    print(f"   visits without a clinic note: {len(no_note)} {no_note or ''}".rstrip())
+    out["visits_without_note"] = no_note
     with_labs = sum(1 for v in corpus.visits if corpus.counts["lab_rows"].get(v))
     lab_counts = sorted(corpus.counts["lab_rows"].values())
     print(f"   visits with labs in the window: {with_labs}; lab rows per visit: median "

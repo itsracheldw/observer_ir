@@ -88,5 +88,6 @@ def test_main_runs_on_toy_data(toy_data, tmp_path, monkeypatch, capsys):
     assert e.value.code == 1                       # 2 visits, no labels, token check not run yet
     out = json.loads((tmp_path / "prerun_checks.json").read_text(encoding="utf-8"))
     assert out["column_check_missing"] == {} and out["token_check"] is None
+    assert out["visits_without_note"] == []        # reported, not a failure (protocol 2.1)
     printed = capsys.readouterr().out
     assert "token check not run yet" in printed and "free answer words" not in printed   # no record text printed

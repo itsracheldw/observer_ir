@@ -28,7 +28,8 @@
 
 ## Data facts
 
-- 104 visits (IDs 1-104) from 101 patients; every visit has a transcript and a clinic note.
+- 104 visits (IDs 1-104) from 101 patients; every visit has a transcript. 92 have a clinic note: the export holds
+  none for visits 44, 87 and 95-104 (protocol 2.1). They stay in the corpus; the pre-run check lists them.
 - The data owner confirmed that the export tables are de-identified. Every table except `audit_logs` and
   `observation` is used, with every column; the labeler and the models see the same tables and columns (protocol 2.1).
 - Labs are keyed by person: each visit gets the patient's labs from 365 days before to 30 days after the visit, latest

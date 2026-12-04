@@ -81,9 +81,12 @@ These are written down so they can't be invented after the fact. They are **not*
     kept locally).
   - `data/Transcripts/`: one CSV per visit, named `<visit_occurrence_id>.csv`.
   - Both folders are in the repo empty; the files are copied in from approved storage and git ignores them.
-- **Unit:** the visit (`visit_occurrence_id`): visits 1-104, from 101 patients. **Every visit has a transcript and
-  a clinic note** (104 transcript files in `data/Transcripts/`, one per visit; notes in `note`). The same-copy check
-  below confirms both counts.
+- **Unit:** the visit (`visit_occurrence_id`): visits 1-104, from 101 patients. **Every visit has a transcript**
+  (104 transcript files in `data/Transcripts/`, one per visit). **92 of the 104 have a clinic note** (notes in
+  `note`): the export holds no note for visits 44, 87 and 95-104, and 10 of those 12 also have no diagnosis,
+  medication or procedure rows. They stay in the corpus: the labeler and the models see the same sources for them
+  (transcript, vitals, surveys), so the comparison stays fair. The pre-run check lists the visits without a note;
+  the same-copy check below confirms the counts.
 - **Which tables (principle): the models search what the labeler sees, no less and no more.**
   - **No less:** a table the labeler used but the models can't search makes some relevant visits impossible to find.
     Topic areas would then look hard for the wrong reason.
@@ -613,6 +616,9 @@ evidence."
 - **Two reports, one dataset.** Report B reuses Report A's labels and topics. Its ranking is a description of these
   40 topics, not a separate test, and with 40 topics the lead may well be shared.
 - **Timing is one machine.** Times are from one Mac and show relative cost, not what another setup would see.
+- **Visits without a clinic note.** 12 of the 104 visits (44, 87, 95-104) have no note in the export, and most of
+  them have no diagnoses, medications or procedures either. Their labels and their retrieval rest on the transcript,
+  vitals and surveys, so results for those visits lean on the conversation more than the rest.
 - **External validity.** One site, 104 visits, English only, one data export.
 
 ---
