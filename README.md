@@ -22,7 +22,7 @@ Folders that hold only `.gitkeep` are placeholders: the file goes there when it 
 |---|---|---|
 | `docs/EVAL_PROTOCOL.md` | The protocol | Done |
 | `data/queries_original.csv` | The 200 queries (40 topics x 5 wordings) | Done |
-| `data/labels/` | `query_visit_labels_f.csv`, the answer key | Waiting for the labeling run |
+| `data/labels/` | `query_visit_labels.csv`, the answer key | Waiting for the labeling run |
 | `data/Tables/` | The Observer export tables (CSV) | Copy in from approved storage; never committed |
 | `data/Transcripts/` | One transcript CSV per visit (`<visit_occurrence_id>.csv`) | Copy in from approved storage; never committed |
 | `data/vocab/` | RxNorm / RxClass / abbreviation files | Fetched by `scripts/update_vocab.py`; not committed |

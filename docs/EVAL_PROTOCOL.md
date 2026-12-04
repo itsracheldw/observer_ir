@@ -161,7 +161,7 @@ These are written down so they can't be invented after the fact. They are **not*
 
 ### 2.3 Relevance labels
 
-- **Answer key:** `data/labels/query_visit_labels_f.csv`, the only label file in the repo: 200 queries, 40 topics, 104 visits.
+- **Answer key:** `data/labels/query_visit_labels.csv`, the only label file in the repo: 200 queries, 40 topics, 104 visits.
   - It is the **only** label set any model is scored against.
   - It does not change once any model has been scored; its SHA-256 is recorded here before the first model run.
 - **Judging:** every query is judged against **all 104 visits**: 1 = relevant, 0 = not relevant, -1 = unsure.
@@ -172,7 +172,7 @@ These are written down so they can't be invented after the fact. They are **not*
   - **Notebook:** `llm_labels_notebook (5).ipynb` (SHA-256 `63879e006a583530...`, before its workspace paths are
     filled in), kept in the repo as `labeling/llm_labeler.py` (Databricks source format; the same code, with the
     paths set in widgets instead of the file, and each call's token counts saved for the input-size check; run steps
-    in `labeling/README.md`). The labels come from the repo file. It writes `query_visit_labels_f.csv` from an empty cache folder (`llm_label_cache_f`), so every label
+    in `labeling/README.md`). The labels come from the repo file. It writes `query_visit_labels.csv` from an empty cache folder (`llm_label_cache`), so every label
     comes from this run, and it stops instead of writing the file if any visit fails.
   - **Model:** Claude Opus 5.5, served by Databricks (endpoint `system.ai.claude-opus-5-5`). Default sampling
     settings, one run.
@@ -201,7 +201,7 @@ These are written down so they can't be invented after the fact. They are **not*
   - **Nothing cut short:** each visit goes whole into one call. Answers that stop early or miss a topic are retried,
     and only complete answers are kept.
   - **Input-size check (before any model runs):** the input tokens of every call come from the endpoint's usage
-    record (saved by the notebook in `llm_label_usage_f.json`), and the largest is recorded here next to the model's
+    record (saved by the notebook in `llm_label_usage.json`), and the largest is recorded here next to the model's
     context limit:
     largest call [_____] tokens, limit [_____]. If any call was over the limit, that is logged and those visits'
     labels are treated as possibly incomplete (section 6).
@@ -388,7 +388,7 @@ Reported in an appendix, with no p-values:
 
 - **Code:** every number comes from the commit tagged `eval-protocol-v1`, or a later commit named in the deviations
   log.
-- **Inputs in the repo:** only `data/queries_original.csv` and `data/labels/query_visit_labels_f.csv` as query and
+- **Inputs in the repo:** only `data/queries_original.csv` and `data/labels/query_visit_labels.csv` as query and
   label files; the evaluation code reads these two. The labeling prompt and settings are committed in `labeling/`
   with the tag, without the notebook's personal workspace paths.
 - **Versions:** model revisions (Hugging Face commit hashes), vocabulary versions, `requirements.lock`, the Python

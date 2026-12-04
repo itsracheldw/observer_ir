@@ -89,9 +89,9 @@ MAX_TOKENS     = 16000   # Opus 5.5 always thinks; thinking counts toward this
 RETRIES        = 2       # extra attempts per visit if the JSON comes back incomplete
 
 OUT_DIR   = os.path.dirname(QUERIES_CSV)
-OUT_CSV   = f"{OUT_DIR}/query_visit_labels_f.csv" if not REPEAT_RUN else f"{OUT_DIR}/query_visit_labels_repeat.csv"
-CACHE_DIR = f"{OUT_DIR}/llm_label_cache_f" if not REPEAT_RUN else f"{OUT_DIR}/llm_label_cache_repeat"   # repeat: own empty folder, nothing reused
-USAGE_JSON = f"{OUT_DIR}/llm_label_usage_f.json" if not REPEAT_RUN else f"{OUT_DIR}/llm_label_usage_repeat.json"  # input-size check (protocol 2.3): token counts only
+OUT_CSV   = f"{OUT_DIR}/query_visit_labels.csv" if not REPEAT_RUN else f"{OUT_DIR}/query_visit_labels_repeat.csv"
+CACHE_DIR = f"{OUT_DIR}/llm_label_cache" if not REPEAT_RUN else f"{OUT_DIR}/llm_label_cache_repeat"   # repeat: own empty folder, nothing reused
+USAGE_JSON = f"{OUT_DIR}/llm_label_usage.json" if not REPEAT_RUN else f"{OUT_DIR}/llm_label_usage_repeat.json"  # input-size check (protocol 2.3): token counts only
 
 # ---------- Databricks-served model (OpenAI-style API) ----------
 DATABRICKS_TOKEN = dbutils.notebook.entry_point.getDbutils().notebook().getContext().apiToken().get()

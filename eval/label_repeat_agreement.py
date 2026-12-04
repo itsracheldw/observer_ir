@@ -1,7 +1,7 @@
 """How often the LLM labels repeat: compare the main label file with a repeat run on a few visits (protocol section 2.3).
 
 Usage:
-    python eval/label_repeat_agreement.py data/labels/query_visit_labels_f.csv data/labels/query_visit_labels_repeat.csv
+    python eval/label_repeat_agreement.py data/labels/query_visit_labels.csv data/labels/query_visit_labels_repeat.csv
 
 The repeat file comes from the labeling notebook with REPEAT_RUN = True: the same queries, and visit columns for the
 10 visits drawn with seed 5980. Labels are per topic (all five wordings share them), so each topic is counted once.

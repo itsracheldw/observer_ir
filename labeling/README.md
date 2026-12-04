@@ -1,9 +1,10 @@
 # Labeling: how the answer key is made (protocol section 2.3)
 
 `llm_labeler.py` is the labeling notebook in Databricks source format. Its code is the same as the notebook the
-protocol names (`llm_labels_notebook (5).ipynb`, SHA-256 `63879e006a583530...`), with three changes: the three paths
-are set in widgets, so no personal workspace path is ever in the repo; the intro text says so; and each call's token
-counts are saved for the input-size check. The fixed instructions (the prompt), the model, the tables sent and the
+protocol names (`llm_labels_notebook (5).ipynb`, SHA-256 `63879e006a583530...`), with four changes: the three paths
+are set in widgets, so no personal workspace path is ever in the repo; the intro text says so; each call's token
+counts are saved for the input-size check; and the main run's output names drop the `_f` suffix
+(`query_visit_labels.csv`, `llm_label_cache`, `llm_label_usage.json`). The fixed instructions (the prompt), the model, the tables sent and the
 lab window are unchanged. Run the labeling from this file.
 
 Records go only to the lab-approved Databricks endpoint (`system.ai.claude-opus-5-5`). Nothing this notebook writes
@@ -18,10 +19,10 @@ is committed: the label files go in `data/labels/` on your machine, and git igno
    - the transcripts folder (104 CSVs, one per visit).
 3. Fill in the three widgets at the top: queries CSV, tables folder, transcripts folder.
 4. Check cell 3: `REPEAT_RUN = False`, `PILOT_N = None`, `TOPICS_CSV = None`. The cache folder
-   `llm_label_cache_f` next to the queries CSV must not exist yet, so every label comes from this run.
+   `llm_label_cache` next to the queries CSV must not exist yet, so every label comes from this run.
 5. **Run all.** About 104 calls, 4 at a time. If cell 6 reports failures, rerun cell 6 (finished visits are cached),
    then cell 7. Cell 7 refuses to write the file while any visit is missing.
-6. Download `query_visit_labels_f.csv` (written next to the queries CSV) to `data/labels/` in your local clone.
+6. Download `query_visit_labels.csv` (written next to the queries CSV) to `data/labels/` in your local clone.
 
 ## Repeat run (after the main run)
 
@@ -31,7 +32,7 @@ is committed: the label files go in `data/labels/` on your machine, and git igno
 3. Locally (counts only):
 
    ```bash
-   python eval/label_repeat_agreement.py data/labels/query_visit_labels_f.csv data/labels/query_visit_labels_repeat.csv
+   python eval/label_repeat_agreement.py data/labels/query_visit_labels.csv data/labels/query_visit_labels_repeat.csv
    ```
 
 ## Same-copy check (protocol 2.1)
@@ -60,9 +61,9 @@ both (visit IDs, rows per table per visit, lab rows after the window, transcript
 
 ## Record in the protocol before any model runs
 
-- SHA-256 of `query_visit_labels_f.csv` (`shasum -a 256 data/labels/query_visit_labels_f.csv`; on Windows
-  `Get-FileHash data\labels\query_visit_labels_f.csv`).
-- The largest call's input tokens, printed by cell 7 (and saved in `llm_label_usage_f.json` next to the label file),
+- SHA-256 of `query_visit_labels.csv` (`shasum -a 256 data/labels/query_visit_labels.csv`; on Windows
+  `Get-FileHash data\labels\query_visit_labels.csv`).
+- The largest call's input tokens, printed by cell 7 (and saved in `llm_label_usage.json` next to the label file),
   and the model's context limit from the Databricks model page (input-size check). A call over the limit fails at the
   endpoint, so cell 7 would refuse to write the label file.
 - Cohen's kappa and positive agreement from the repeat run.

@@ -172,9 +172,9 @@ def main():
     evidence_check(corpus, labels, out)
 
     print("\n   Repeat-run agreement: python eval/label_repeat_agreement.py "
-          "data/labels/query_visit_labels_f.csv data/labels/query_visit_labels_repeat.csv")
+          "data/labels/query_visit_labels.csv data/labels/query_visit_labels_repeat.csv")
     print("   Labeling input sizes: the largest call, printed by the labeling notebook's last cell (and saved in "
-          "llm_label_usage_f.json), vs the model's context limit, recorded in 2.3.")
+          "llm_label_usage.json), vs the model's context limit, recorded in 2.3.")
 
     path = config.REPORTS_DIR / "prerun_checks.json"
     path.parent.mkdir(parents=True, exist_ok=True)
