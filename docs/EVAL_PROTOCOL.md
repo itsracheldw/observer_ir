@@ -274,7 +274,7 @@ learns from the labels.**
 
 #### S2: BM25 + clinical knowledge
 
-- **What:** S1 plus two published resources in place of hand-written rules. It is S1 in every other respect.
+- **What:** S1 plus two published resources. It is S1 in every other respect.
 - **Query expansion:**
   - Query words and phrases are matched (longest match first) against:
     - RxNorm and RxClass, for drug names, brand and generic names, and drug classes;
@@ -290,8 +290,8 @@ learns from the labels.**
 - **Query intent:** ConText also runs on the query. If the query asks about a denial, a family history or a past
   history, only mentions with that status count. Otherwise, only affirmed mentions count. A passage's BM25 score is
   computed over the counted mentions only.
-- **No other weights:** no hand-set score multipliers and no hand-written synonym lists. Every resource is published
-  and fixed before scoring.
+- **Nothing else:** the expansion weights above are the only weights, and every resource is published and fixed
+  before scoring.
 
 #### S3: Dense retrieval (meaning-based)
 
