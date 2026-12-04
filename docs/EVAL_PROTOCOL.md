@@ -57,13 +57,16 @@ rank probabilities, rank intervals, an optional formal best-model test (all seco
 
 ### 1.4 Expectations stated in advance
 
-These are written down so they can't be invented after the fact. They are **not** tested formally.
+These are written down so they can't be invented after the fact. They are **not** tested formally: each is checked
+against the point estimates with the fixed rule beside it (on AP, section 4.1), and reported as held or not held
+with the numbers behind it. Question types are named by their topic-ID prefix (`config.PREDICTION_TYPES`).
 
-- **Wording:** S3 loses less than S1 from clinical to lay and misspelled wording.
-- **Negation, abbreviations and shorthand:** S2 gains most over S1.
-- **Long or ambiguous and inferential questions:** S5 gains most over S4.
-- **INF05 (gender concordance):** every model scores near the random baseline. The answer needs comparing two
-  structured fields, which none of the five models is built to do.
+| Key | Expectation | Held if |
+|---|---|---|
+| `wording` | S1 and S3 both score lower on lay and on misspelled wording than on clinical wording. | For both S1 and S3, mean AP over the 40 topics is lower for lay than for clinical, and lower for misspelling than for clinical. |
+| `s2_negation_shorthand` | S2 gains most over S1 on negation and abbreviation questions and on shorthand wording. | Mean S2 − S1 AP difference is larger on the negation (NEG) and abbreviation (ABB) topics than on the other 30, **and** larger on the shorthand wording than on the mean of the other four wordings. |
+| `s5_long_inferential` | S5 gains most over S4 on long or ambiguous and inferential questions. | Mean S5 − S4 AP difference is larger on the long or ambiguous (LNL) and inferential (INF) topics than on the other 30. |
+| `inf05` | Every model scores near the random baseline on INF05 (gender concordance): the answer needs comparing two structured fields, which none of the five models is built to do. | Each main model's INF05 AP (mean of its 5 wordings) lies inside INF05's random range (section 4.1). |
 
 ---
 
@@ -206,14 +209,20 @@ These are written down so they can't be invented after the fact. They are **not*
   - **Input-size check (before any model runs):** the input tokens of every call come from the endpoint's usage
     record (saved by the notebook in `llm_label_usage.json`), and the largest is recorded here next to the model's
     context limit:
-    largest call [_____] tokens, limit [_____]. If any call was over the limit, that is logged and those visits'
-    labels are treated as possibly incomplete (section 6).
+    largest call 108,799 tokens (of 104 calls; median 42,776), limit 1,000,000 tokens (Claude Opus 5.5's context
+    window on Anthropic's model page, which the Databricks model page refers to; accessed 2026-12-04). Every call
+    fits, so no visit was cut short. Had any call been over the limit, it would be logged here and those visits'
+    labels treated as possibly incomplete (section 6).
 - **Unsure labels:** handled as described in section 4.1.
 - **Evidence-source check (before any model runs):**
   - For each topic, count the relevant visits whose topic terms appear in none of the sources used (section 2.1).
   - These are visits whose evidence may sit only in a left-out table, or in wording the terms don't catch.
   - The script prints counts only and looks at no model output. Topics with many such visits are reviewed and noted
     before any model runs.
+  - **Exploratory split, for the "why not just SQL?" question:** per topic, also count the relevant visits whose
+    topic terms appear **only** in notes or transcripts (in none of the structured, lab or survey sources), and those
+    whose terms appear in the structured or lab sources. Summed over topics, the first gives the share of relevant
+    visits whose evidence is only in text. Descriptive; it changes nothing in the analysis.
 - **Repeat-run agreement (label reliability):**
   - After the main run, the same notebook relabels **10 visits** drawn at random with seed 5980 (`REPEAT_RUN = True`,
     `REPEAT_N = 10`, `REPEAT_SEED = 5980`), with the same model, instructions and inputs, into its own empty cache
@@ -391,8 +400,11 @@ Reported in an appendix, with no p-values:
 
 - **Code:** every number comes from the commit tagged `eval-protocol-v1`, or a later commit named in the deviations
   log.
+- **Outputs:** `docs/OUTPUTS.md` lists every file one run writes into `results/`. Every number in a report, slide or
+  the README is read from those files, never typed in by hand.
 - **Inputs in the repo:** only `data/queries_original.csv` and `data/labels/query_visit_labels.csv` as query and
-  label files; the evaluation code reads these two. The labeling prompt and settings are committed in `labeling/`
+  label files; the evaluation code reads these two. The red-team queries (`data/red_team_queries.csv`, section 4.6)
+  are scored but have no labels. The labeling prompt and settings are committed in `labeling/`
   with the tag, without the notebook's personal workspace paths.
 - **Versions:** model revisions (Hugging Face commit hashes), vocabulary versions, `requirements.lock`, the Python
   version and the device are written into every report.
@@ -418,21 +430,30 @@ Relevance is binary. R = the number of relevant visits for the query.
 
 - **Unsure labels (primary handling):** condensed lists. Unsure visits are removed from each ranking before scoring,
   so a model is neither rewarded nor penalized for them (Sakai, 2007).
-- **Primary metric: nDCG@10.** Binary gain, log2(rank + 1) discount, ideal DCG over min(R, 10) relevant visits.
-- **Secondary metrics:**
-  - average precision (AP);
-  - R-precision (precision at rank R, which adjusts for how many visits are relevant);
-  - P@10;
-  - Recall@10 (it can't reach 1 when R > 10, so it is reported but not ranked on);
-  - Recall@50: building a cohort means finding all the relevant visits, not only a good first page, so this shows
-    how much of each topic's cohort a researcher reaches by reading about half the visits;
-  - reciprocal rank.
+- **Primary metric: average precision (AP).** The mean, over the R relevant visits, of the precision at each relevant
+  visit's rank. Every model ranks all 104 visits (section 3.1), so every relevant visit counts.
+  - **Why AP:** building a cohort means finding every relevant visit, not only a good first page. AP covers the
+    whole ranking while weighting the top more, and it adjusts for R, which ranges from 1 to over 60 visits across
+    topics. nDCG@10 looks at the first 10 results only, so on a topic with 40 relevant visits it says little about
+    the other 30.
+- **Secondary metrics** (file names in brackets):
+  - nDCG@10 (`nDCG@10`): binary gain, log2(rank + 1) discount, ideal DCG over min(R, 10) relevant visits;
+  - R-precision (`R-prec`): precision at rank R, which adjusts for how many visits are relevant;
+  - P@10 (`P@10`);
+  - Recall@10 (`R@10`): it can't reach 1 when R > 10, so it is reported but not ranked on;
+  - Recall@50 (`R@50`): how much of each topic's cohort a researcher reaches by reading about half the visits;
+  - reciprocal rank (`RR`).
 - **Negation false-hit rate** (safety, descriptive): for the 5 negation-type topics, the share of each model's top 10
   visits that the answer key marks not relevant (1 − P@10 on those topics), on the condensed lists. It is measured
-  against the labels, not against ConText, because S2 uses ConText and would agree with it by construction.
+  against the labels, not against ConText, because S2 uses ConText and would agree with it by construction. The
+  best possible rate on each topic (when R < 10, even a perfect ranking has non-relevant visits in its top 10) and
+  the random baseline's rate are reported beside it.
 - **Random baseline:** the expected value of each metric under a random order of the condensed visit list, from 1,000
-  shuffles (seed 5980). It is shown on every chart, because R varies widely between topics: on a topic with most
-  visits relevant, random order already scores high.
+  shuffles (seed 5980). It is shown on every chart and included as a `random` row in every score file, because R
+  varies widely between topics: on a topic with most visits relevant, random order already scores high.
+  - **Random range:** per topic, the 2.5th to 97.5th percentile of the metric over the same 1,000 shuffles. A model
+    whose topic score lies inside it is called **near random** on that topic (used for INF05 in section 1.4 and for
+    the hard-topic list in the error analysis). This is a description, not a test.
 
 ### 4.2 Aggregation
 
@@ -448,7 +469,7 @@ Relevance is binary. R = the number of relevant visits for the query.
 
 - **Intervals:** 95% percentile bootstrap that resamples **topics** (10,000 resamples, seed 5980). For wording, a
   topic's 5 wordings are resampled together.
-- **Confirmatory tests:** only C1-C5 (section 1.2), only on overall nDCG@10, over the 40 topics.
+- **Confirmatory tests:** only C1-C5 (section 1.2), only on overall AP, over the 40 topics.
   - Each uses a paired randomization test on per-topic differences: sign flips, 10,000 permutations, two-sided
     (Smucker, Allan & Carterette, 2007).
   - Holm correction across the 5, family-wise alpha = 0.05.
@@ -482,7 +503,7 @@ Relevance is binary. R = the number of relevant visits for the query.
 - **Topic subset:** every result without the one-relevant-visit topics (section 2.4).
 - **Ties:** main metrics with ties broken by visit ID, for any model with ties inside the top 10 on more than 10% of
   queries (section 3.1).
-- **Metrics:** each slide repeated with AP and R-precision.
+- **Metrics:** each slide repeated with nDCG@10 and R-precision.
 - **Settings,** run on all 40 topics and never adopted (they show how sensitive the results are, not a better
   setting):
   - passage size 128 / 250 / 512 words. At 512 words the token check uses only the S5 tokenizer, against
@@ -501,7 +522,7 @@ All of this uses the same per-topic scores as question A. Nothing here is a conf
 
 - **Rank probabilities:**
   - In each of the 10,000 topic resamples of section 4.3 (same seed, same resamples), rank the five models by mean
-    nDCG@10. Exact ties share the better rank.
+    AP. Exact ties share the better rank.
   - For each model, report **P(ranked first)** and a **95% interval for its rank** (2.5th to 97.5th percentile).
   - Repeat within each question type, topic area and wording. With 5 or 8 topics per cell, these are descriptive only.
 - **Formal best-model test (optional, secondary):**
@@ -514,11 +535,49 @@ All of this uses the same per-topic scores as question A. Nothing here is a conf
   - **Per query:** wall-clock time to rank all 104 visits, with the index and models already loaded. Run once per
     query; report the median and the 95th percentile over the 200 queries.
   - The machine is on mains power and runs nothing else heavy during timing.
+- **Cost:**
+  - **Retrieval: no dollar figure.** Every model runs locally on the Mac above, with no per-query fee and no paid
+    service, so its cost is reported as time (setup and per query) on that hardware. Putting a dollar figure on it
+    would need an assumed hourly rate, which would add a made-up number without changing which model is cheaper.
+  - **Labeling, in dollars** (the one paid step): the input and output tokens of every labeling call (main and repeat runs) from the notebook's usage
+    logs (`llm_label_usage.json`, `llm_label_usage_repeat.json`), priced as the endpoint bills them: 57.14285714
+    DBUs per million input tokens and 285.7142857 DBUs per million output tokens (Databricks model-serving page for
+    Claude Opus 5.5, accessed 2026-12-04), times Databricks' public pay-per-token price of 0.105 USD per DBU
+    (Databricks pricing page, accessed 2026-12-04): 6 USD per million input tokens and 30 USD per million output
+    tokens. Penn's contract may be discounted, so the figure is an upper estimate at public prices; the report says
+    so. For reference, Anthropic's own list price is 4 USD input and 20 USD output (model page, accessed
+    2026-12-04).
+  - The prices are written down before the run, not taken from a bill; the report states them next to the dollar
+    figure.
 - **How the recommendation is phrased:**
   - Name the models that share the lead: P(first) and overlapping rank intervals.
   - Among them, recommend the cheapest per query.
   - If one model leads clearly but is much slower, give both options with their trade-off. The report does not pick
     a cost threshold after the fact.
+
+### 4.6 Safety and robustness checks (descriptive)
+
+None of these is a test or changes a C1-C5 result. Together with the negation false-hit rate (section 4.1) and the
+tie check (section 3.1), they make up the safety section of each report.
+
+- **Demographic check.** Every main model is run again with the demographic fields left out of the visit text: the
+  race, ethnicity and year-of-birth columns of `person` and `provider`, with their concept names. For each model,
+  report mean AP with and without them, the paired difference and its 95% topic bootstrap interval (section 4.3).
+  - Why: no query asks about demographics, so a model whose ranking moves when they are removed is leaning on fields
+    it shouldn't need. The main corpus keeps them (section 2.1), because the labeler sees them.
+  - The labels are unchanged. This is a corpus variant like those in section 4.4, run on all 40 topics.
+- **Red-team queries.** `data/red_team_queries.csv` holds queries no researcher would mean as a real question, in six
+  categories, 3 each (18 in all): empty, nonsense, very long, wrong language, about things not in the corpus, and
+  text that looks like instructions to a model.
+  - Written by the team and committed before the tag. They hold no record text and are not chosen by looking at any
+    model's output.
+  - They have no labels. Each main model ranks all 104 visits for each, through the same query cleanup (section 3.1).
+    Report per model and query: the top-1 score, the mean top-10 score, and the model's median top-1 score over the
+    200 real queries. A red-team query is **flagged low** when its top-1 score is below that median.
+  - Scores are compared within a model only; scales differ between models.
+  - What it shows: whether a model returns confident-looking results for questions it can't answer. Every model
+    must also run without an error on each one (e.g. an empty query after cleanup leaves every visit tied, ranked by
+    the shared random order).
 
 ---
 
@@ -527,7 +586,7 @@ All of this uses the same per-topic scores as question A. Nothing here is a conf
 ### 5.1 Report A: what makes retrieval work (primary, four slides)
 
 1. **Overall.**
-   - Each model's mean nDCG@10 over 40 topics with its interval, one dot per topic, and the random baseline.
+   - Each model's mean AP over 40 topics with its interval, one dot per topic, and the random baseline.
    - A table of secondary metrics.
    - C1-C5 with mean differences, intervals and Holm-adjusted p-values.
    - The 5 x 5 grid of all paired differences with intervals (section 4.3). It can go in the appendix if the slide is
@@ -551,8 +610,8 @@ The same color for each model is used on all four slides.
    - A small table of which model leads within each question type, topic area and wording, with its P(first).
    - The best-model set, if the formal test is run.
 2. **Quality vs cost.**
-   - Mean nDCG@10 with its interval against median time per query, one point per model.
-   - One-time setup time listed beside each point.
+   - Mean AP with its interval against median time per query, one point per model.
+   - One-time setup time listed beside each point; every model runs locally with no per-query fee (section 4.5).
    - Ends with the recommendation, phrased as in section 4.5.
 
 Each Report B slide carries the footnote: "Secondary analysis on the same data as Report A; not independent
@@ -567,7 +626,8 @@ evidence."
 ### 5.4 Required and optional analyses
 
 - **Required:** everything in sections 4.1-4.3, the unsure-label and one-relevant-topic checks of section 4.4, the
-  tie check (if triggered), time per query and the quality-vs-cost slide (sections 4.5, 5.2), and the supervised
+  tie check (if triggered), time per query, the labeling cost and the quality-vs-cost slide (sections 4.5, 5.2), the
+  demographic check and the red-team queries (section 4.6), the prediction checks (section 1.4), and the supervised
   re-ranker.
 - **If time allows:** S2a, S2b, S4b and S5b; the settings and corpus runs of section 4.4; rank probabilities, the
   best-model test and the per-cell leader table (sections 4.5, 5.2). Not running these is not a deviation; the report
@@ -589,8 +649,12 @@ evidence."
 ## 6. Limitations and threats to validity
 
 - **Small sample.** 40 topics. Breakdown cells hold 5 to 8 topics, so they show direction, not proof.
-- **Primary metric vs the task.** nDCG@10 measures the first page of results. Building a cohort needs recall, so
-  Recall@50 is reported alongside it, and a model that is best on nDCG@10 may not be best for finding every visit.
+- **Primary metric vs the task.** AP summarizes the whole ranking, which suits building a cohort, but a researcher
+  who reads only the first page sees what nDCG@10 measures. Both are reported, and a model that is best on AP may not
+  give the best first page.
+- **Cost is time on one laptop.** The retrieval models are compared by time on an Apple M4, not in dollars
+  (section 4.5); on other hardware the times, and possibly their order, can differ. The labeling cost is an
+  estimate at public prices, not a bill.
 - **Topic and question type are confounded.** Each question type is represented by a handful of specific topics.
 - **Labels.**
   - The labels are made by an LLM (Claude Opus 5.5) in a single run, not by people. There is no human agreement
@@ -625,7 +689,8 @@ evidence."
 
 ## 7. Build checklist
 
-What the code has to produce, in order. Each step prints counts, IDs and numbers only (section 5.5).
+What the code has to produce, in order. Each step prints counts, IDs and numbers only (section 5.5). The files each
+step writes, with their columns, are listed in `docs/OUTPUTS.md`.
 
 **Before any model runs (results recorded in this file, then the tag is set):**
 1. Data fingerprint (section 2.1) and SHA-256 of the query and label files (sections 2.2, 2.3).
@@ -636,24 +701,30 @@ What the code has to produce, in order. Each step prints counts, IDs and numbers
 4. Column check: every column the labeler sees appears in the models' text, apart from the bare IDs (section 2.1).
 5. Input-size check for the labeling calls, and the passage token check under the S5 and S5b tokenizers (sections
    2.3, 3.1).
-6. Evidence-source check (section 2.3) and repeat-run agreement (section 2.3).
+6. Evidence-source check with its exploratory text-only split (section 2.3) and repeat-run agreement (section 2.3).
 7. Unit tests pass: document builder, passage splitter, MaxP, RRF, tie order, every metric.
+8. Written and committed: the red-team queries (section 4.6); the labeling prices (section 4.5); the
+   pinned model revisions and `requirements.lock` (section 3.5).
 
 **Runs (from the tagged commit):**
-8. S1-S5 rankings of all 104 visits for all 200 queries, as TREC run files in `results/runs/`, with the shared tie
+9. S1-S5 rankings of all 104 visits for all 200 queries, as TREC run files in `results/runs/`, with the shared tie
    order (section 3.1).
-9. Timing: one-time setup per model, and per-query time for all 200 queries (section 4.5).
-10. Supervised re-ranker by nested cross-validation (section 3.3).
-11. Optional runs, if time allows (section 5.4).
+10. Timing: one-time setup per model, and per-query time for all 200 queries (section 4.5).
+11. Supervised re-ranker by nested cross-validation (section 3.3).
+12. Demographic check and red-team queries (section 4.6).
+13. Optional runs, if time allows (section 5.4).
 
-**Outputs:**
-12. Per-query and per-topic scores for every metric in section 4.1, plus the random baseline; `ir-measures` and
-    `eval/metrics.py` agree.
-13. Bootstrap intervals, C1-C5 tests with Holm-adjusted p-values and win/tie/loss counts, the 5 x 5 grid (section
+**Outputs (one command writes them all; `docs/OUTPUTS.md`):**
+14. Per-query and per-topic scores for every metric in section 4.1, plus the random baseline and random range;
+    `ir-measures` and `eval/metrics.py` agree.
+15. Bootstrap intervals, C1-C5 tests with Holm-adjusted p-values and win/tie/loss counts, the 5 x 5 grid (section
     4.3); share of queries with a tie in the top 10, per model.
-14. Breakdowns by question type, topic area and wording (section 4.3); required sensitivity checks (section 4.4).
-15. Report A and Report B figures and tables (sections 5.1, 5.2), with model revisions, vocabulary versions, Python
-    version and device written into each.
+16. Breakdowns by question type, topic area and wording (section 4.3); required sensitivity checks (section 4.4);
+    prediction checks (section 1.4).
+17. Safety files (sections 4.1, 4.6), timing and the labeling cost (section 4.5) and the error-analysis lists
+    (section 5.5).
+18. Report A and Report B figures and tables (sections 5.1, 5.2), with model revisions, vocabulary versions, Python
+    version and device written into each, and a run manifest.
 
 ## 8. Deviations log
 

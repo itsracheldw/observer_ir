@@ -2,6 +2,7 @@
 
 Usage:
     python eval/label_repeat_agreement.py data/labels/query_visit_labels.csv data/labels/query_visit_labels_repeat.csv
+    # add --out results/labels/repeat_agreement.json to save the numbers (docs/OUTPUTS.md section 3)
 
 The repeat file comes from the labeling notebook with REPEAT_RUN = True: the same queries, and visit columns for the
 10 visits drawn with seed 5980. Labels are per topic (all five wordings share them), so each topic is counted once.
@@ -11,9 +12,12 @@ of main vs repeat labels (1 / 0 / -1), how many moved between 1 and 0, Cohen's k
 labels either run marked 1, the share both marked 1). Per protocol 2.3, kappa < 0.6 and positive agreement < 0.7 together
 mean the results are reported as preliminary.
 """
+import argparse
 import csv
+import json
 import sys
 from collections import Counter
+from pathlib import Path
 
 LABELS = ("1", "0", "-1")
 
@@ -39,7 +43,7 @@ def kappa(pairs):
     return (observed - expected) / (1 - expected) if expected < 1 else 1.0
 
 
-def main(main_path, repeat_path):
+def main(main_path, repeat_path, out_path=None):
     main_labels, repeat_labels = read(main_path), read(repeat_path)
     topics = sorted(set(main_labels) & set(repeat_labels))
     visits = sorted({c for t in topics for c in repeat_labels[t]} & {c for t in topics for c in main_labels[t]},
@@ -69,9 +73,22 @@ def main(main_path, repeat_path):
     print("\nmain \\ repeat" + "".join(f"{k:>8}" for k in LABELS))
     for a in LABELS:
         print(f"{a:>13}" + "".join(f"{table[(a, b)]:>8}" for b in LABELS))
+    result = {"n_visits": len(visits), "n_topics": len(topics), "n_labels": len(pairs),
+              "pct_agreement": round(100 * same / len(pairs), 2), "moved_between_1_and_0": flips,
+              "cohens_kappa": round(k, 4), "positive_agreement": round(pos, 4) if either else None,
+              "confusion_3x3": {f"main_{a}": {f"repeat_{b}": table[(a, b)] for b in LABELS} for a in LABELS},
+              "preliminary_flag": bool(k < 0.6 and pos < 0.7)}
+    if out_path:
+        Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+        Path(out_path).write_text(json.dumps(result, indent=1), encoding="utf-8")
+        print(f"\nwrote {out_path}")
+    return result
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[2])
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("main_labels")
+    ap.add_argument("repeat_labels")
+    ap.add_argument("--out", help="JSON file for the numbers, e.g. results/labels/repeat_agreement.json")
+    a = ap.parse_args()
+    main(a.main_labels, a.repeat_labels, a.out)

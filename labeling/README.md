@@ -22,17 +22,20 @@ is committed: the label files go in `data/labels/` on your machine, and git igno
    `llm_label_cache` next to the queries CSV must not exist yet, so every label comes from this run.
 5. **Run all.** About 104 calls, 4 at a time. If cell 6 reports failures, rerun cell 6 (finished visits are cached),
    then cell 7. Cell 7 refuses to write the file while any visit is missing.
-6. Download `query_visit_labels.csv` (written next to the queries CSV) to `data/labels/` in your local clone.
+6. Download `query_visit_labels.csv` and `llm_label_usage.json` (both written next to the queries CSV) to
+   `data/labels/` in your local clone. The usage log holds token counts only; the pre-run check and the labeling
+   cost (protocol 4.5) read it.
 
 ## Repeat run (after the main run)
 
 1. In cell 3 set `REPEAT_RUN = True`; leave `REPEAT_N = 10`, `REPEAT_SEED = 5980`. It writes to its own empty cache
    (`llm_label_cache_repeat`) and file (`query_visit_labels_repeat.csv`).
-2. Run all, download the file to `data/labels/`, then set `REPEAT_RUN` back to `False`.
+2. Run all, download `query_visit_labels_repeat.csv` and `llm_label_usage_repeat.json` to `data/labels/`, then set
+   `REPEAT_RUN` back to `False`.
 3. Locally (counts only):
 
    ```bash
-   python eval/label_repeat_agreement.py data/labels/query_visit_labels.csv data/labels/query_visit_labels_repeat.csv
+   python eval/label_repeat_agreement.py data/labels/query_visit_labels.csv data/labels/query_visit_labels_repeat.csv --out results/labels/repeat_agreement.json
    ```
 
 ## Same-copy check (protocol 2.1)
@@ -64,6 +67,7 @@ both (visit IDs, rows per table per visit, lab rows after the window, transcript
 - SHA-256 of `query_visit_labels.csv` (`shasum -a 256 data/labels/query_visit_labels.csv`; on Windows
   `Get-FileHash data\labels\query_visit_labels.csv`).
 - The largest call's input tokens, printed by cell 7 (and saved in `llm_label_usage.json` next to the label file),
-  and the model's context limit from the Databricks model page (input-size check). A call over the limit fails at the
-  endpoint, so cell 7 would refuse to write the label file.
+  and the model's context limit from the Databricks model page (input-size check); also set the limit as
+  `LABELING_CONTEXT_LIMIT` in `pipeline/config.py`, so the pre-run check records it. A call over the limit fails at
+  the endpoint, so cell 7 would refuse to write the label file.
 - Cohen's kappa and positive agreement from the repeat run.

@@ -14,6 +14,12 @@ LABELS_CSV = Path(os.getenv("OBSERVER_LABELS_CSV") or ROOT / "data" / "labels" /
 RUNS_DIR = Path(os.getenv("OBSERVER_RUNS_DIR") or ROOT / "results" / "runs")   # git-ignored: runs, caches, timings
 CACHE_DIR = RUNS_DIR / "cache"
 REPORTS_DIR = Path(os.getenv("OBSERVER_REPORTS_DIR") or ROOT / "results")      # IDs and numbers only
+CHECKS_DIR = REPORTS_DIR / "checks"            # pre-run checks (docs/OUTPUTS.md section 2)
+LABEL_REPORTS_DIR = REPORTS_DIR / "labels"     # label profile and repeat agreement (docs/OUTPUTS.md section 3)
+# The labeling notebook's token logs (protocol 2.3, 4.5), downloaded next to the label file: token counts only
+LABEL_USAGE_JSON = ROOT / "data" / "labels" / "llm_label_usage.json"
+LABEL_USAGE_REPEAT_JSON = ROOT / "data" / "labels" / "llm_label_usage_repeat.json"
+RED_TEAM_CSV = ROOT / "data" / "red_team_queries.csv"   # protocol 4.6: written and committed before the tag
 
 SEED = 5980                                    # section 3.5: everywhere
 
@@ -50,16 +56,37 @@ TASK_TEXT = "Given a researcher's question, retrieve clinic visit notes that ans
 EMBED_MODEL = "Qwen/Qwen3-Embedding-0.6B"
 RERANK_MODEL = "Qwen/Qwen3-Reranker-0.6B"
 MEDCPT_MODEL = "ncbi/MedCPT-Cross-Encoder"
-# Hugging Face commit hashes. None = the latest commit, which is resolved and recorded with every run; fill these in
-# before the tag so every later run uses the same weights.
-MODEL_REVISIONS = {EMBED_MODEL: None, RERANK_MODEL: None, MEDCPT_MODEL: None}
+# Hugging Face commit hashes, pinned 2026-12-04 so every run uses the same weights (protocol 3.5).
+MODEL_REVISIONS = {
+    EMBED_MODEL: "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",    # last modified 2026-04-20
+    RERANK_MODEL: "e61197ed45024b0ed8a2d74b80b4d909f1255473",   # last modified 2026-04-16
+    MEDCPT_MODEL: "71caf65d4927987813984f54c284405a13fcca49",   # last modified 2023-12-03
+}
 EMBED_BATCH = 16
 RERANK_BATCH = 16
 
 MAIN_MODELS = ("S1", "S2", "S3", "S4", "S5")
 APPENDIX_MODELS = ("S2a", "S2b", "S4b", "S5b")
 
+# ---- labeling (section 2.3) ----
+# Claude Opus 5.5's context window, from Anthropic's model page (the Databricks model page refers to it), accessed
+# 2026-12-04.
+LABELING_CONTEXT_LIMIT = 1_000_000              # tokens (protocol 2.3, input-size check)
+# Labeling cost (protocol 4.5). Penn's endpoint is billed in DBUs: the Databricks model-serving page lists these per
+# million tokens (accessed 2026-12-04). USD = DBUs x the USD price per DBU: Databricks' public pay-per-token LLM
+# serving price (pricing page, accessed 2026-12-04), i.e. 6 USD input and 30 USD output per million tokens. Penn's
+# contract may be discounted; replace the rate if the lab gives its own.
+LABELING_DBU_PER_MTOK_INPUT = 57.14285714
+LABELING_DBU_PER_MTOK_OUTPUT = 285.7142857
+LABELING_USD_PER_DBU = 0.105                    # Databricks public pay-per-token price per DBU
+LABELING_PRICE_INPUT_PER_MTOK = 4.0             # reference only: Anthropic list price, USD per million input tokens
+LABELING_PRICE_OUTPUT_PER_MTOK = 20.0           # reference only: USD per million output tokens
+LABELING_PRICE_SOURCE = ("Databricks model-serving page, DBUs per 1M tokens, x Databricks' public pay-per-token "
+                         "price of 0.105 USD per DBU (pricing page); both accessed 2026-12-04")
+
 # ---- evaluation (section 4) ----
+METRICS = ("AP", "nDCG@10", "R-prec", "P@10", "R@10", "R@50", "RR")   # names used in every output file
+PRIMARY_METRIC = "AP"                          # section 4.1
 CUTOFF = 10
 BOOTSTRAP_RESAMPLES = 10_000
 PERMUTATIONS = 10_000
@@ -69,6 +96,9 @@ TIE_SHARE_TRIGGER = 0.10                       # section 3.1: ties in the top 10
 COMPARISONS = {"C1": ("S2", "S1"), "C2": ("S3", "S1"), "C3": ("S4", "S1"), "C4": ("S4", "S3"), "C5": ("S5", "S4")}
 NEGATION_CATEGORY = "Negation"
 WORDINGS = ("clinical", "lay", "long_sentence", "shorthand", "misspelling")
+# section 1.4: question types in the prediction rules, by topic-ID prefix
+PREDICTION_TYPES = {"negation": "NEG", "abbreviation": "ABB", "long_ambiguous": "LNL", "inferential": "INF"}
+INF05_TOPIC = "INF05"
 
 # ---- supervised re-ranker (section 3.3) ----
 RERANKER_FOLDS = 5

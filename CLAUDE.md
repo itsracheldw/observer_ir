@@ -7,7 +7,8 @@
   Sullivan. **Data owner:** Dr. Kevin Johnson's lab (the Observer project).
 - **This repo is only the evaluation study** in `docs/EVAL_PROTOCOL.md`: five retrieval models (S1-S5) compared on
   104 de-identified clinic visits, 200 queries (40 topics x 5 wordings) and LLM-made labels. The protocol is the
-  source of truth; follow it, and log any change made after the `eval-protocol-v1` tag in its section 7.
+  source of truth; follow it, and log any change made after the `eval-protocol-v1` tag in its section 8 (deviations
+  log). `docs/OUTPUTS.md` fixes the files and columns one run writes into `results/`; primary metric is AP.
 - The earlier chat app, agents and old evaluation code live on the `claude-updates` and `advanced-agent` branches,
   not here.
 - **Working branch:** `rachel`.

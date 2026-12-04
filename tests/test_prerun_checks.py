@@ -51,7 +51,7 @@ def run_label_checks(tmp_path, monkeypatch, change=None):
 def test_label_checks_pass_and_profile(tmp_path, monkeypatch):
     pr, out = run_label_checks(tmp_path, monkeypatch)
     assert pr.problems == []
-    assert out["label_profile"]["T01"] == {"relevant": 1, "unsure": 0}
+    assert out["label_profile"]["T01"] == {"relevant": 1, "not_relevant": config.N_VISITS - 1, "unsure": 0}
     assert out["topics_zero_relevant"] == [f"T{k:02d}" for k in range(0, 40, 3)]
     assert out["topics_one_relevant"] == [f"T{k:02d}" for k in range(1, 40, 3)]
 
@@ -81,13 +81,70 @@ def test_main_runs_on_toy_data(toy_data, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(config, "TABLES_DIR", toy_data[0])
     monkeypatch.setattr(config, "TRANSCRIPTS_DIR", toy_data[1])
     monkeypatch.setattr(config, "LABELS_CSV", tmp_path / "no_labels.csv")
+    monkeypatch.setattr(config, "LABEL_USAGE_JSON", tmp_path / "no_usage.json")
     monkeypatch.setattr(config, "REPORTS_DIR", tmp_path)
-    monkeypatch.setattr(sys, "argv", ["prerun_checks.py"])
+    monkeypatch.setattr(config, "CHECKS_DIR", tmp_path / "checks")
+    monkeypatch.setattr(config, "LABEL_REPORTS_DIR", tmp_path / "labels")
+    monkeypatch.setattr(sys, "argv", ["prerun_checks.py", "--no-tests"])
     with pytest.raises(SystemExit) as e:
         pr.main()
     assert e.value.code == 1                       # 2 visits, no labels, token check not run yet
-    out = json.loads((tmp_path / "prerun_checks.json").read_text(encoding="utf-8"))
-    assert out["column_check_missing"] == {} and out["token_check"] is None
+    out = json.loads((tmp_path / "checks" / "prerun.json").read_text(encoding="utf-8"))
+    assert out["column_check"] == {"pass": True, "missing": {}} and out["token_check"] is None
     assert out["visits_without_note"] == []        # reported, not a failure (protocol 2.1)
+    assert out["same_copy_check"] is None and out["unit_tests_passed"] is None
+    assert out["labeling_max_input_tokens"] is None and out["passages_total"] >= 2
+    assert out["label_checks"] == {"label_file": False} and len(out["problems"]) == 3
+    profile = json.loads((tmp_path / "checks" / "data_profile.json").read_text(encoding="utf-8"))
+    assert profile["n_visits"] == 2 and profile["n_patients"] == 2
+    assert profile["pct_visits_with_coded_diagnoses"] == 50.0 and profile["pct_visits_with_note"] == 100.0
+    assert profile["visits_with_labs"] == 2 and "labs.csv" in profile["tables_used"]
     printed = capsys.readouterr().out
     assert "token check not run yet" in printed and "free answer words" not in printed   # no record text printed
+
+
+def test_evidence_split_text_only_and_structured(tmp_path, monkeypatch):
+    from pipeline.data import Corpus, Source
+    pr = load_prerun()
+    monkeypatch.setattr(config, "CHECKS_DIR", tmp_path)
+    docs = {1: [Source("note", "note 1", "zork"), Source("structured", "structured", "blip")],   # text only
+            2: [Source("structured", "structured", "zork")],                                     # structured
+            3: [Source("patient_survey", "patient_survey", "zork")],                             # survey only
+            4: [Source("transcript", "transcript", "quux")],                                     # no topic word
+            5: [Source("transcript", "transcript", "quux")], 6: [Source("transcript", "transcript", "quux")]}
+    corpus = Corpus(visits=[1, 2, 3, 4, 5, 6], docs=docs, fingerprint="x")
+    labels = ({"T1": ("1", "1", "1", "1", "0", "0")}, [f"visit_{v}" for v in range(1, 7)])
+    out = {}
+    pr.evidence_check(corpus, labels, out, queries=[Query("T1_0", "T1", "", "", "clinical", "zork")])
+    rows = list(csv.reader(open(tmp_path / "evidence_sources.csv", encoding="utf-8")))
+    assert rows[1] == ["T1", "4", "1", "1", "1"] and out["evidence_no_term_visits"] == {"T1": [4]}
+
+
+def test_count_rows_differences(tmp_path):
+    pr = load_prerun()
+    cr = pr.count_rows_module()
+    head = ["kind", "table", "visit", "count"]
+    a, b = tmp_path / "a.csv", tmp_path / "b.csv"
+    for path, rows in ((a, [["table_rows", "x.csv", "1", "2"], ["visits", "", "", "2"]]),
+                       (b, [["table_rows", "x.csv", "1", "3"], ["visits", "", "", "2"]])):
+        with open(path, "w", encoding="utf-8", newline="") as fh:
+            csv.writer(fh).writerows([head] + rows)
+    n, diff = cr.differences(a, b)
+    assert n == 2 and diff == [{"kind": "table_rows", "table": "x.csv", "visit": "1", "a": "2", "b": "3"}]
+
+
+def test_repeat_agreement_writes_json(tmp_path):
+    import json
+    spec = importlib.util.spec_from_file_location("agree", ROOT / "eval" / "label_repeat_agreement.py")
+    agree = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(agree)
+    head = ["query_id", "topic_id", "visit_1", "visit_2"]
+    m, r = tmp_path / "m.csv", tmp_path / "r.csv"
+    for path, rows in ((m, [["A_0", "A", "1", "0"], ["B_0", "B", "0", "-1"]]),
+                       (r, [["A_0", "A", "1", "0"], ["B_0", "B", "1", "-1"]])):
+        with open(path, "w", encoding="utf-8", newline="") as fh:
+            csv.writer(fh).writerows([head] + rows)
+    res = agree.main(m, r, tmp_path / "out" / "agree.json")
+    saved = json.loads((tmp_path / "out" / "agree.json").read_text(encoding="utf-8"))
+    assert saved == res and res["n_labels"] == 4 and res["pct_agreement"] == 75.0
+    assert res["positive_agreement"] == 0.5 and res["confusion_3x3"]["main_0"]["repeat_1"] == 1

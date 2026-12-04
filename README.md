@@ -21,6 +21,7 @@ Folders that hold only `.gitkeep` are placeholders: the file goes there when it 
 | Path | Holds | Status |
 |---|---|---|
 | `docs/EVAL_PROTOCOL.md` | The protocol | Done |
+| `docs/OUTPUTS.md` | Every file one run writes into `results/`, with its columns | Done |
 | `data/queries_original.csv` | The 200 queries (40 topics x 5 wordings) | Done |
 | `data/labels/` | `query_visit_labels.csv`, the answer key | Waiting for the labeling run |
 | `data/Tables/` | The Observer export tables (CSV) | Copy in from approved storage; never committed |
@@ -31,7 +32,7 @@ Folders that hold only `.gitkeep` are placeholders: the file goes there when it 
 | `core/knowledge.py` | Reads the vocabulary files for S2 | Done |
 | `eval/metrics.py` | Metric cross-check for `ir-measures` | Done |
 | `eval/label_repeat_agreement.py` | Repeat-run agreement of the labels (counts only) | Done |
-| `results/` | Reports and charts (IDs and numbers only); `results/runs/` holds run files, not committed | To fill |
+| `results/` | The files listed in `docs/OUTPUTS.md` (IDs and numbers only); `results/runs/` holds run files, not committed | Pre-run checks written; the rest to fill |
 | `scripts/check_no_notes.py` | Privacy check before every commit | Done |
 | `tests/` | Unit tests (document builder, passages, MaxP, RRF, metrics) | To write |
 

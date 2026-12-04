@@ -80,16 +80,27 @@ def count(tables, transcripts):
     return rows
 
 
-def compare(a, b):
-    def load(p):
-        with open(p, encoding="utf-8", newline="") as fh:
-            return {(r["kind"], r["table"], r["visit"]): r["count"] for r in csv.DictReader(fh)}
+def load(path):
+    """{(kind, table, visit): count} from a counts CSV."""
+    with open(path, encoding="utf-8", newline="") as fh:
+        return {(r["kind"], r["table"], r["visit"]): r["count"] for r in csv.DictReader(fh)}
+
+
+def differences(a, b):
+    """(number of counts compared, [mismatches]) between two counts CSVs; each mismatch is a dict of kind, table,
+    visit and the two counts ("missing" if one file lacks it). Numbers and IDs only."""
     x, y = load(a), load(b)
     keys = sorted(set(x) | set(y))
-    diff = [k for k in keys if x.get(k) != y.get(k)]
-    print(f"{len(keys)} counts compared; {len(diff)} differ")
-    for k in diff[:50]:
-        print(f"  {k[0]} {k[1]} visit {k[2]}: {x.get(k, 'missing')} vs {y.get(k, 'missing')}")
+    diff = [{"kind": k[0], "table": k[1], "visit": k[2], "a": x.get(k, "missing"), "b": y.get(k, "missing")}
+            for k in keys if x.get(k) != y.get(k)]
+    return len(keys), diff
+
+
+def compare(a, b):
+    n, diff = differences(a, b)
+    print(f"{n} counts compared; {len(diff)} differ")
+    for d in diff[:50]:
+        print(f"  {d['kind']} {d['table']} visit {d['visit']}: {d['a']} vs {d['b']}")
     return 1 if diff else 0
 
 
