@@ -121,10 +121,9 @@ These are written down so they can't be invented after the fact. They are **not*
 
 - **Demographic fields stay in** (patient and provider race and ethnicity, birth years), because the labeler sees
   them. No query mentions them, so keyword models can't match on them; an embedding model could be nudged slightly.
-  Nothing in the agent or the page displays them.
 - **Age at visit:** the text holds exactly what the labeler sees: the birth year and the visit date, plus
   `age_at_visit` only if the exported `visit_occurrence` has that column (the data dictionary lists it; the local
-  copy's header does not). The page's age filters compute age separately.
+  copy's header does not).
 - **Survey rendering: as the labeler sees it.**
   - The labeler gets the survey rows as raw CSV: column names (e.g. `visit_related_4`) and numeric codes, with no
     question text and no meaning for the codes.
@@ -371,7 +370,8 @@ Reported in an appendix, with no p-values:
 
 ### 3.4 Out of scope
 
-- The agents (rule agent and LLM agent). They return a short cited list, not a ranking.
+- The question-answering agents of the earlier Observer IR app (rule agent and LLM agent). They return a short
+  cited list, not a ranking, so ranking metrics don't apply.
 - Remote LLM rerankers. Sending records to a remote model needs lab / IRB approval.
 
 ### 3.5 Reproducibility
