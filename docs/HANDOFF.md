@@ -62,9 +62,8 @@ A lab member reviews the code before it is tagged. The parts written last, worth
 
 ## C. Decisions and doc blanks (either of you)
 
-- Red-team CSV (teammate is finishing it): decide RT34's category; confirm the `not_in_corpus` and
-  `absent_condition` queries; keep 61 rows in 13 categories, or update protocol §4.6 and OUTPUTS §6 to match. Then
-  commit `data/red_team_queries.csv` (checklist step 8).
+- Red-team CSV: committed (71 queries, 15 categories, 33 paired with a control; RT34 is an unpaired `injection`
+  query). Check the five ICD-10-CM codes (RT62-RT66) against the official code list before the tag.
 - Confirm that the `LNL` prefix means "long or ambiguous" (`config.PREDICTION_TYPES`).
 - OUTPUTS "Not produced by the repo": app name, demo video URL, repo URL, data use / IRB status, licenses.
 

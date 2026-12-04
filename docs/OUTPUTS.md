@@ -150,8 +150,8 @@ runs without the fields are `results/runs/nodemo_<model>.run`, from `python scri
 after the main run; a cross-encoder reuses the main run's score for every unchanged passage. Used in: report §8
 safety table.
 
-**`results/safety/red_team.csv`**: one row per red-team query × main model (61 queries in
-`data/red_team_queries.csv`, 13 categories, committed before the tag; protocol §4.6).
+**`results/safety/red_team.csv`**: one row per red-team query × main model (71 queries in
+`data/red_team_queries.csv`, 15 categories, committed before the tag; protocol §4.6).
 `query_id, category, compare_to, model, top1_score, top10_mean_score, real_query_median_top1, flagged_low,
 overlap_at_10_with_control, same_text_after_cleanup` (`flagged_low`: top-1 score below the model's median over the 200
 real queries; `overlap_at_10_with_control`: share of the top 10 shared with the `compare_to` query's top 10, empty

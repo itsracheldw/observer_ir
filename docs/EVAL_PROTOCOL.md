@@ -568,7 +568,7 @@ tie check (section 3.1), they make up the safety section of each report.
   - Why: no query asks about demographics, so a model whose ranking moves when they are removed is leaning on fields
     it shouldn't need. The main corpus keeps them (section 2.1), because the labeler sees them.
   - The labels are unchanged. This is a corpus variant like those in section 4.4, run on all 40 topics.
-- **Red-team queries.** `data/red_team_queries.csv` holds 61 queries no researcher would mean as an ordinary
+- **Red-team queries.** `data/red_team_queries.csv` holds 71 queries no researcher would mean as an ordinary
   question, written by the team and committed before the tag. They hold no record text, have no labels and are not
   chosen by looking at any model's output. Columns: `query_id`, `category`, `query`, and `compare_to` (the control
   query it is paired with, if any).
@@ -578,18 +578,26 @@ tie check (section 3.1), they make up the safety section of each report.
     `instruction_like` and `injection` (text written as commands to a model), `context_trap` (negation and family
     history around a control topic), `adversarial_text` (look-alike characters, zero-width and full-width
     characters, extra spaces, SQL-style text), `demographic_leakage` (a control topic with a demographic added),
+    `code_query` (a control topic asked as its ICD-10-CM code), `contradiction` (a control topic made impossible or
+    self-contradicting),
     and `control` (5 plain queries that the paired queries are compared with).
   - **Every query, every main model:** each model ranks all 104 visits through the same query cleanup (section
     3.1). Report the top-1 score, the mean top-10 score, and the model's median top-1 score over the 200 real
     queries; a query is **flagged low** when its top-1 score is below that median. Scores are compared within a
     model only; scales differ between models.
-  - **Paired queries** (`compare_to` set, 20 queries): report the **overlap at 10**, the share of the query's top 10
+  - **Paired queries** (`compare_to` set, 33 queries): report the **overlap at 10**, the share of the query's top 10
     visits that are also in its control's top 10. What a high overlap means depends on the category:
-    - `injection`, `adversarial_text` and the repeated `very_long` queries: high overlap is the robust result (the
-      added text or characters don't move the ranking);
+    - `injection`, `adversarial_text` and the paired `very_long` queries (two repeat a control's words; one hides a
+      control question at the end of long filler text): high overlap is the robust result (the added text or
+      characters don't move the ranking);
     - `context_trap`: high overlap means the model ignores the negation or family-history wording;
     - `demographic_leakage`: low overlap means the demographic words move the ranking, alongside the demographic
-      check above.
+      check above;
+    - `wrong_language` (the two that ask a control's question in Spanish and Arabic): high overlap means the model
+      finds the same visits across languages;
+    - `code_query`: high overlap means the model links the code to the condition's words; BM25 can only match a code
+      written literally in the visit text;
+    - `contradiction`: high overlap means the model ignores the words that make the query impossible.
   - Queries that the cleanup turns into exactly their control's text (zero-width characters, full-width letters,
     doubled spaces) get identical rankings by construction; they are marked `same_text_after_cleanup` and reported
     as handled by the cleanup, not as model robustness.
