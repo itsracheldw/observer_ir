@@ -10,8 +10,27 @@ from observer_eval.infra.guards import InputError
 
 
 def read_csv(path: Path) -> pd.DataFrame:
-    df = pd.read_csv(path, dtype=str, keep_default_na=False, na_values=[], encoding="utf-8-sig")
+    """A CSV as text. Two kinds of export file are handled the way the labeling notebook handles them:
+    a ".csv" that is really an Excel workbook (it starts with the zip signature "PK") is read as Excel, and a file
+    that isn't UTF-8 is read as Windows-1252. df.attrs["read_as"] says which ("csv", "xlsx" or "cp1252")."""
+    path = Path(path)
+    with open(path, "rb") as fh:
+        head = fh.read(4)
+    if head.startswith(b"PK"):
+        df = pd.read_excel(path, dtype=str).fillna("")
+        read_as = "xlsx"
+    else:
+        try:
+            df = pd.read_csv(path, dtype=str, keep_default_na=False, na_values=[], encoding="utf-8-sig")
+            read_as = "csv"
+        except UnicodeDecodeError:
+            try:
+                df = pd.read_csv(path, dtype=str, keep_default_na=False, na_values=[], encoding="cp1252")
+                read_as = "cp1252"
+            except (UnicodeDecodeError, ValueError) as e:
+                raise InputError(f"{path.name}: neither UTF-8 nor Windows-1252 text, and not an Excel file") from e
     df.columns = [str(c).strip() for c in df.columns]
+    df.attrs["read_as"] = read_as
     return df
 
 
