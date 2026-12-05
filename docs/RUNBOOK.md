@@ -8,7 +8,7 @@ Commands run from the repo root. `make <target>` wraps each script (see the Make
 
 ```bash
 make setup
-make test           # 50 tests on synthetic fixtures; all must pass
+make test           # 62 tests on synthetic fixtures; all must pass
 make all-fixtures   # whole pipeline on made-up data with fake models; must end with "all 70 outputs present"
 ```
 
@@ -19,7 +19,7 @@ make all-fixtures   # whole pipeline on made-up data with fake models; must end 
 | One CSV per table | `data/Tables/` | no |
 | One transcript per visit (`<visit_occurrence_id>.csv`) | `data/Transcripts/` | no |
 | `observer_data_dic_tables_and_cols.xlsx` | `data/dictionary/` | no |
-| Query file, red-team file | `data/queries_original.csv`, `data/red_team_queries.csv` | yes |
+| Query file (215 queries, 43 topics), red-team file (71) | `data/queries_original.csv`, `data/red_team_queries.csv` (already committed; the `tests/fixtures/` copies are refused) | yes |
 | Masterplan | `docs/MASTERPLAN.md` | yes |
 
 ## 2. Vocabularies and model weights (a machine with internet)

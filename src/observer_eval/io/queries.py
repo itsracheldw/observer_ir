@@ -1,5 +1,6 @@
-"""The query file (200 queries = 40 topics x 5 wordings) and the red-team file. Checked on load; errors name
-columns and query IDs only."""
+"""The query file (215 queries = 43 topics x 5 wordings) and the red-team file (71 queries). Checked on load,
+including their sizes against config `expected` (a file of another size, such as the 20-query test fixture, is
+refused); errors name columns, query IDs and counts only."""
 from __future__ import annotations
 
 from collections import defaultdict
@@ -66,6 +67,12 @@ def load_queries(cfg, path=None) -> list[Query]:
         for attr in ("category", "topic_area", "qtype"):
             if len({getattr(q, attr) for q in qs}) > 1:
                 problems.append(f"topic {tid}: {attr} differs between its wordings")
+    exp = cfg.get("expected") or {}
+    if exp.get("n_queries") is not None and len(out) != int(exp["n_queries"]):
+        problems.insert(0, f"{len(out)} queries in {path.name}, expected {exp['n_queries']} (is this the right file? "
+                           f"the 20-query file under tests/fixtures is only for tests)")
+    if exp.get("n_topics") is not None and len(by_topic) != int(exp["n_topics"]):
+        problems.insert(0, f"{len(by_topic)} topics, expected {exp['n_topics']}")
     if problems:
         raise InputError("query file problems: " + "; ".join(problems[:20]) +
                          (f" (+{len(problems) - 20} more)" if len(problems) > 20 else ""))
@@ -88,4 +95,17 @@ def load_red_team(cfg, path=None) -> list[RedTeamQuery]:
     bad = [q.query_id for q in out if q.compare_to and q.compare_to not in set(ids)]
     if bad:
         raise InputError(f"red-team file: compare_to points to a missing query for {bad}")
+    cat = {q.query_id: q.category for q in out}
+    not_ctrl = [q.query_id for q in out if q.compare_to and cat.get(q.compare_to) != "control"]
+    if not_ctrl:
+        raise InputError(f"red-team file: compare_to must name a control query, not for {not_ctrl}")
+    exp = cfg.get("expected") or {}
+    if exp.get("n_red_team") is not None and len(out) != int(exp["n_red_team"]):
+        raise InputError(f"red-team file: {len(out)} queries in {path.name}, expected {exp['n_red_team']} "
+                         f"(the 6-query file under tests/fixtures is only for tests)")
+    known = exp.get("red_team_categories")
+    if known:
+        unknown = sorted({q.category for q in out} - set(known))
+        if unknown:
+            raise InputError(f"red-team file: unknown categories {unknown}")
     return out

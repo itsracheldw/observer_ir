@@ -6,10 +6,8 @@ and write every score, test, table, figure, the deck/report inputs and the manif
 from __future__ import annotations
 
 import json
-import math
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 from observer_eval.eval import hypotheses, ranking, safety, stats
@@ -81,6 +79,18 @@ def run_results(cfg, allow_missing: bool = False, log=print) -> dict:
     if missing and not allow_missing:
         raise InputError(f"run files missing for {missing} in {runs_dir}")
     models = [m for m in models if m in runs]
+    # every ranked visit must be judged and every query ranked: a label file or run from other data, or a partial
+    # one, would otherwise be scored silently on fewer visits or queries
+    label_visits = set().union(*(set(v) for v in labels.values())) if labels else set()
+    for m in models:
+        ranked = set().union(*(set(v for v, _ in r) for r in runs[m].values())) if runs[m] else set()
+        if ranked != label_visits:
+            raise InputError(f"{m}: the run ranks {len(ranked)} visits but the label file judges {len(label_visits)} "
+                             f"(only in the run: {sorted(ranked - label_visits)[:10]}; only in the labels: "
+                             f"{sorted(label_visits - ranked)[:10]}); the labels and the runs must cover the same visits")
+        unranked = sorted({q.query_id for q in queries} - set(runs[m]))
+        if unranked and not allow_missing:
+            raise InputError(f"{m}: {len(unranked)} queries have no ranking, e.g. {unranked[:5]}")
     qtopic = {q.query_id: q.topic_id for q in queries}
     topic_R, excluded, one_rel = topic_status(queries, labels)
     log(f"scoring {len(models)} models; {len(excluded)} topics excluded (no relevant visit), "

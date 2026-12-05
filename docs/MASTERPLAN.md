@@ -93,9 +93,9 @@ These are written down so they can't be invented after the fact. They are **not*
 
 | Key | Expectation | Held if |
 | --- | --- | --- |
-| `wording` | S1 and S3 both score lower on lay and on misspelled wording than on clinical wording. | For both S1 and S3, mean AP over the 40 topics is lower for lay than for clinical, and lower for misspelling than for clinical. |
-| `s2_negation_shorthand` | S2 gains most over S1 on negation and abbreviation questions and on shorthand wording. | Mean S2 − S1 AP difference is larger on the negation (NEG) and abbreviation (ABB) topics than on the other 30, **and** larger on the shorthand wording than on the mean of the other four wordings. |
-| `s5_long_inferential` | S5a and S5b each gain most over S4 on long or ambiguous and inferential questions. | For each of S5a and S5b, mean S5 − S4 AP difference is larger on the long or ambiguous (LNL) and inferential (INF) topics than on the other 30 (reported separately for S5a and S5b). |
+| `wording` | S1 and S3 both score lower on lay and on misspelled wording than on clinical wording. | For both S1 and S3, mean AP over the 43 topics is lower for lay than for clinical, and lower for misspelling than for clinical. |
+| `s2_negation_shorthand` | S2 gains most over S1 on negation and abbreviation questions and on shorthand wording. | Mean S2 − S1 AP difference is larger on the negation (NEG) and abbreviation (ABB) topics (10) than on the other 33, **and** larger on the shorthand wording than on the mean of the other four wordings. |
+| `s5_long_inferential` | S5a and S5b each gain most over S4 on long or ambiguous and inferential questions. | For each of S5a and S5b, mean S5 − S4 AP difference is larger on the long or ambiguous (LNL) and inferential (INF) topics (13) than on the other 30 (reported separately for S5a and S5b). |
 | `s2_lay` | S2 gains over S1 on lay wording, through HPO's plain-language synonyms. | Mean S2 − S1 AP difference is larger on the lay wording than on the mean of the other four wordings. |
 
 ---
@@ -117,7 +117,7 @@ These are written down so they can't be invented after the fact. They are **not*
   - Section 2.3 lists exactly what the labeling notebook sends. **Parity rule: every column the labeler sees is in the models' text, rendered as "column: value", including dates, timestamps, race, ethnicity and birth years.** Judging which fields "can't matter" is itself a choice that could favour some models, so none is made.
   - The only exception is bare ID numbers, which are arbitrary keys with no meaning: `id`, `person_id`, `provider_id`, `visit_occurrence_id`, `procedure_id`, `order_proc_deid` and each `*_concept_id` (its name, from `concept`, is kept next to it, as the labeler sees it). The ICD-10 code (`concept_code`) is kept.
   - **Column check** (by script, before any model runs): every column name the labeling notebook sends appears in the models' text for at least one visit, apart from the ID list above.
-  - **Column-name overlap** (by script, before any model runs; counts only): which query terms, after S1's tokenization, also occur as tokens of column names in the models' text, and in how many queries. Column names stay in (parity rule), but a query word that matches a column name can match a structured or lab passage for its layout rather than its content. Counts, from the data dictionary's column names (to confirm against the export's headers): with underscored column names kept whole (section 3.2), 5 of the 200 queries share a word with a column name or layout label ("name" in 3, "affect" in 2); with underscores split it would be 137, mostly "patient" (98) and "visit" (47). The survey question text and answer labels (section 2.1) are ordinary words and share at least one word with 152 queries (104 leaving out "patient" and "visit"). The same question text appears in every visit with a survey, so BM25 can match it whatever the answer, e.g. "explain" in 11 queries, and "10" and "year" in the tetanus topic TMP03. These counts are reported with the results.
+  - **Column-name overlap** (by script, before any model runs; counts only): which query terms, after S1's tokenization, also occur as tokens of column names in the models' text, and in how many queries. Column names stay in (parity rule), but a query word that matches a column name can match a structured or lab passage for its layout rather than its content. Counts, from the data dictionary's column names, on the 200-query list before INF05a-c were added (the pre-run check recomputes them on all 215 queries against the export's headers): with underscored column names kept whole (section 3.2), 5 of the 200 queries share a word with a column name or layout label ("name" in 3, "affect" in 2); with underscores split it would be 137, mostly "patient" (98) and "visit" (47). The survey question text and answer labels (section 2.1) are ordinary words and share at least one word with 152 queries (104 leaving out "patient" and "visit"). The same question text appears in every visit with a survey, so BM25 can match it whatever the answer, e.g. "explain" in 11 queries, and "10" and "year" in the tetanus topic TMP03. These counts are reported with the results.
   - **Same copy of the data.** The labeler ran on the Databricks copy, and the scored model runs read the same Databricks copy (section 3.5). The local copy is used only for development. Before any model runs, one script runs on both copies and must agree on: the 104 visit IDs; the rows per table per visit, the lab rows per visit after the window and the transcript rows per visit. It prints counts only. Any difference is fixed or logged before a model runs.
 
 | Table | Used? | How | Topics it can serve (examples) |
@@ -153,17 +153,17 @@ These are written down so they can't be invented after the fact. They are **not*
 
 - **File (final query list):** `data/queries_original.csv`, the only query file in the repo.
   - It is also the labeler's input: the notebook's `QUERIES_CSV`. So the label file and the evaluation use the same query IDs and text.
-- **Design:** 200 queries = 40 topics x 5 wordings.
+- **Design:** 215 queries = 43 topics x 5 wordings.
   - A topic is one information need, e.g. PLN01, chest pain.
-  - The 40 topics fill an 8 question type x 5 topic area grid, one topic per cell.
+  - 40 topics fill an 8 question type x 5 topic area grid, one topic per cell. Three more inferential topics, INF05a-c (re-explaining after patient confusion, empathy in response to emotion, asking about preferences before recommending), sit in the INF x Communication cell beside INF05, so INF has 8 topics and Communication and visit experience has 11.
   - Each topic is asked in 5 wordings: clinical, lay, long sentence, shorthand and misspelling.
   - A wording belongs to a query; a question type belongs to a topic. On slides, question types go by their code (e.g. LNL for long or ambiguous, ABB for abbreviation) and wordings by name, so the LNL type is not confused with the long-sentence wording, nor ABB with the shorthand wording.
 - **Topic criteria:** each topic fits its cell. No retrieval model's output is used to choose or word a topic.
-- **How the queries are written:** generated by Claude Opus 5.5 (Anthropic) from the 8 x 5 topic grid and the five wording types only; the model saw no records and no retrieval output. The team made no edits apart from revising topic INF05 before labeling, and the five wordings of a topic are not checked by hand for equivalence (section 6).
+- **How the queries are written:** generated by Claude Opus 5.5 (Anthropic) from the 8 x 5 topic grid and the five wording types only; the model saw no records and no retrieval output. Before labeling, the team revised topic INF05, had three more topics for the INF x Communication cell (INF05a-c) generated the same way, and reworded 8 lay wordings that a wording check found did not match their category; no other edits, and the five wordings of a topic are not checked by hand for equivalence (section 6).
 
 ### 2.3 Relevance labels
 
-- **Answer key:** `data/labels/query_visit_labels.csv`, the only label file in the repo: 200 queries, 40 topics, 104 visits.
+- **Answer key:** `data/labels/query_visit_labels.csv`, the only label file in the repo: 215 queries, 43 topics, 104 visits.
   - It is the **only** label set any model is scored against.
   - It does not change once any model has been scored; it is committed before the tag, so git records which version was used.
   - The labels are the LLM's output as written.
@@ -196,7 +196,7 @@ These are written down so they can't be invented after the fact. They are **not*
   - **Exploratory split, for the "why not just SQL?" question:** per topic, also count the relevant visits whose topic terms appear **only** in notes or transcripts (in none of the structured, lab or survey sources), and those whose terms appear in the structured or lab sources. Summed over topics, the first gives the share of relevant visits whose evidence is only in text. Descriptive; it changes nothing in the analysis.
 - **Repeat-run agreement (label reliability):**
   - After the main run, the same notebook relabels **10 visits** drawn at random with seed 5980 (`REPEAT_RUN = True`, `REPEAT_N = 10`, `REPEAT_SEED = 5980`), with the same model, instructions and inputs, into its own empty cache folder and its own file (`query_visit_labels_repeat.csv`).
-  - `eval/label_repeat_agreement.py` compares the two runs on those visits (40 topics x 10 visits = 400 labels) and prints counts only: the share of labels that repeat, how many moved between 1 and 0, the 3 x 3 table of main vs repeat labels, Cohen's kappa, and positive specific agreement, 2a / (2a + b + c), where a counts labels both runs marked 1 and b + c counts labels only one run marked 1. The stricter share a / (a + b + c) is printed beside it. Most labels are 0, which can pull kappa down even when agreement is high, so positive specific agreement is read with it.
+  - `eval/label_repeat_agreement.py` compares the two runs on those visits (43 topics x 10 visits = 430 labels) and prints counts only: the share of labels that repeat, how many moved between 1 and 0, the 3 x 3 table of main vs repeat labels, Cohen's kappa, and positive specific agreement, 2a / (2a + b + c), where a counts labels both runs marked 1 and b + c counts labels only one run marked 1. The stricter share a / (a + b + c) is printed beside it. Most labels are 0, which can pull kappa down even when agreement is high, so positive specific agreement is read with it.
   - The check measures consistency, not correctness: a systematic misreading would repeat in both runs.
   - The result is recorded before any model runs and reported with the limitations (section 6). It does not change any label: the main run stays the answer key. The repeat file is not committed.
   - **What the result means for the report:** if Cohen's kappa is below 0.6 **and** positive specific agreement is below 0.7, the results are called preliminary in every report and slide, and the label caveat leads the limitations.
@@ -205,13 +205,13 @@ These are written down so they can't be invented after the fact. They are **not*
 
 ### 2.4 Exclusions
 
-- **Topics with no relevant visit are excluded,** because nDCG, AP and recall are undefined without one. The rule is applied to the final label file. All **40 topics (200 queries)** are expected to be used. Any topic the final labels leave with zero is excluded and listed here, with no replacement.
+- **Topics with no relevant visit are excluded,** because nDCG, AP and recall are undefined without one. The rule is applied to the final label file. All **43 topics (215 queries)** are expected to be used. Any topic the final labels leave with zero is excluded and listed here, with no replacement.
 - **Topics with one relevant visit stay in.** Their scores are all-or-nothing, so section 4.4 repeats every result without them. The list comes from the final label file and is recorded before any model runs.
 - No topic or query is removed for any other reason after scoring.
 
 ### 2.5 All topics, no held-out split
 
-- Every analysis uses **all 40 topics**. No main model learns from the labels and every setting is fixed in advance (section 3), so there is nothing to hold topics out from.
+- Every analysis uses **all 43 topics**. No main model learns from the labels and every setting is fixed in advance (section 3), so there is nothing to hold topics out from.
 - The one appendix model that learns from labels, the supervised re-ranker, is scored by nested cross-validation (section 3.3), which gives every topic a score from a model that never saw it.
 - The query file's `split` column is not used.
 
@@ -290,11 +290,11 @@ The six models compare along five factors: keyword vs meaning, clinical knowledg
 
 #### S5a and S5b: MedCPT cross-encoder at two depths
 
-Both use the MedCPT cross-encoder (Jin et al., 2023), trained on PubMed search logs, zero-shot, on all 200 queries.
+Both use the MedCPT cross-encoder (Jin et al., 2023), trained on PubMed search logs, zero-shot, on all 215 queries.
 
 - **Input:** the query and the passage as a pair, as on the model card, with no task text.
 - **Settings:** the pinned model revision; inputs up to 512 tokens, which every passage fits (section 3.1).
-- **Why MedCPT:** it is trained on biomedical searches, and at about 110 million parameters it scores the 13,277 passages for 200 queries in hours on the one GPU available (section 3.5).
+- **Why MedCPT:** it is trained on biomedical searches, and at about 110 million parameters it scores the 13,277 passages for 215 queries in hours on the one GPU available (section 3.5).
 - **S5a (full depth):** scores every passage of all 104 visits, with MaxP. The visit score is the cross-encoder score alone, with no blending weight to choose. Exact ties are broken by S4's ranking first, then by the shared random order (section 3.1).
 - **S5b (top 20 of S4):** for each query, scores every passage of S4's top 20 visits only, with MaxP, and re-orders those 20 by the cross-encoder score (exact ties by S4's ranking, then the shared random order). The other 84 visits follow in S4's order. In the run file their scores are set strictly below the lowest re-ranked score, keeping S4's order.
   - **Why 20:** re-ranking a first-stage list's top results is how cross-encoders are normally used. 20 is fixed here, before any scoring, and not tuned on the labels. It is about 2,500 of the 13,277 passages per query, about 5 times less work than S5a.
@@ -309,7 +309,7 @@ Reported in an appendix, with no p-values:
 | **S2a:** S1 + query expansion only | Splits S2: vocabulary effect |
 | **S2b:** S1 + mention context only | Splits S2: negation and context effect |
 | **S4b:** fusion of S2 and S3 | Best combination of the label-free parts |
-| **Supervised re-ranker:** logistic regression on the S1-S4 and S5a scores and the ConText flags | Does training on 32 labeled topics beat the zero-shot models? |
+| **Supervised re-ranker:** logistic regression on the S1-S4 and S5a scores and the ConText flags | Does training on 34-35 labeled topics beat the zero-shot models? |
 
 **Supervised re-ranker: design and evaluation.**
 
@@ -318,17 +318,17 @@ Reported in an appendix, with no p-values:
   - **Normalization:** each model's scores are z-scored within each query before fitting, because score scales differ between queries (BM25 especially).
   - **Unsure labels:** pairs labeled -1 are left out of training and condensed out of scoring, as in section 4.1.
   - **Model:** L2-regularized logistic regression. Its weights are fit on the training folds; its one setting, the penalty C, is chosen by the inner cross-validation on the training folds only.
-- **Why in the appendix:** questions A and B compare models that never learn from the labels. A model trained on the same topics it is scored on would mix "which design helps" with "what can be learned from these labels". In the appendix it answers one question of its own: does training on 32 labeled topics (each outer training fold) beat the zero-shot models?
-- **Evaluated by nested topic-grouped cross-validation over all 40 topics:**
+- **Why in the appendix:** questions A and B compare models that never learn from the labels. A model trained on the same topics it is scored on would mix "which design helps" with "what can be learned from these labels". In the appendix it answers one question of its own: does training on 34-35 labeled topics (each outer training fold) beat the zero-shot models?
+- **Evaluated by nested topic-grouped cross-validation over all 43 topics:**
   - outer: 5 folds, stratified by question type, seed 5980. Each topic is scored by a model that never saw it; all 5 wordings of a topic stay in the same fold;
   - inner: C chosen on the training folds only.
-- Its scores are compared with the six main models on the same 40 topics, descriptively (no p-values).
+- Its scores are compared with the six main models on the same 43 topics, descriptively (no p-values).
 
 ### 3.4 Out of scope and next steps
 
 - The question-answering agents of the earlier Observer IR app (rule agent and LLM agent). They return a short cited list, not a ranking, so ranking metrics don't apply.
 - Remote LLM rerankers. Sending records to a remote model needs lab / IRB approval.
-- **Next step: general-purpose vs medical cross-encoder.** S5a with Qwen3-Reranker-0.6B (Zhang et al., 2025) in place of MedCPT, with the same tie rule, the same task text as S3 and a pinned revision. It would ask whether a medical (PubMed-trained) cross-encoder beats a general-purpose one. It is left for future work because a full run takes about 21-32 hours on the A10, and its longer input limit would need its own token check.
+- **Next step: general-purpose vs medical cross-encoder.** S5a with Qwen3-Reranker-0.6B (Zhang et al., 2025) in place of MedCPT, with the same tie rule, the same task text as S3 and a pinned revision. It would ask whether a medical (PubMed-trained) cross-encoder beats a general-purpose one. It is left for future work because a full run takes about 23-34 hours on the A10, and its longer input limit would need its own token check.
 - **Next step: MedCPT bi-encoder (one-factor reading of C5a).** MedCPT's query encoder for the query and its article encoder for each passage, scored by the dot product of the [CLS] embeddings as on the model card (Jin et al., 2023), with MaxP and pinned revisions. Compared with S5a, it would change only one thing, bi-encoder vs cross-encoder, within the same training family, and so show how much of C5a comes from reading question and passage together. Not run in this study.
 - **Next step: MeSH synonyms in S2.** MeSH entry terms (NLM) as a further source of condition synonyms. Left out because RxNorm covers drug names and HPO covers symptoms, while MeSH's entry terms include near-synonyms that would add noise to BM25 and another vocabulary to read C1 through.
 
@@ -341,7 +341,7 @@ Reported in an appendix, with no p-values:
 - **Caching:** embeddings are cached by model revision and the passage's content hash. Cross-encoder scores are cached per (query, passage) pair, keyed by model revision, query text and the passage's content hash, with the seconds each query took and the device that scored it. A corpus variant (sections 4.4, 4.6) then rescores only the passages that changed, and an interrupted run resumes from the cache.
 - **Input-length guard:** every embedding and cross-encoder call checks its tokenized length before scoring and stops the run if any input would be truncated.
 - **Seeds:** 5980 everywhere.
-- **Device: NVIDIA A10 on Databricks, for every model, in two runs in parallel.** A full-depth cross-encoder reads every passage of every visit for each query (13,277 passages, section 3.1); on the development MacBook (Apple M4, 16 GB), MedCPT at full depth is estimated to take days for the 200 queries. So every model runs on single-node A10 GPU clusters in the lab's Penn Databricks workspace, reading the same Databricks copy the labeler used (section 2.1), with the same code from the tagged commit, pinned revisions, `requirements.lock` and fp32 (`OBSERVER_DEVICE=cuda`). The lab confirmed on 2026-12-04 that GPU compute in that workspace is approved for these data. The MacBook is used for development only; every model is timed on an A10.
+- **Device: NVIDIA A10 on Databricks, for every model, in two runs in parallel.** A full-depth cross-encoder reads every passage of every visit for each query (13,277 passages, section 3.1); on the development MacBook (Apple M4, 16 GB), MedCPT at full depth is estimated to take days for the 215 queries. So every model runs on single-node A10 GPU clusters in the lab's Penn Databricks workspace, reading the same Databricks copy the labeler used (section 2.1), with the same code from the tagged commit, pinned revisions, `requirements.lock` and fp32 (`OBSERVER_DEVICE=cuda`). The lab confirmed on 2026-12-04 that GPU compute in that workspace is approved for these data. The MacBook is used for development only; every model is timed on an A10.
   - **Run 1, A10 cluster 1: S1, S2, S3, S4 and S5b** (S5b needs S4's ranking), with their red-team queries and the demographic check.
   - **Run 2, A10 cluster 2: S5a**, with its red-team queries and the demographic check. It needs S4's ranking only to break exact ties, so it builds S1, S3 and S4 for itself; those copies are not used as results and are not timed for the report.
   - The two runs go on **separate single-node A10 clusters of the same type**, so that neither run's timing is slowed by the other. Each writes its run files and timings; `make_outputs` reads both and writes every output once both runs have finished.
@@ -351,11 +351,11 @@ Reported in an appendix, with no p-values:
 
     | Run | Steps | Time |
     | --- | --- | --- |
-    | 1 | Setup and pre-run checks; S1-S4 (200 + 71 queries); S5b at top 20 (200 queries, about 45-90 min; red-team queries about 15-30 min); demographic check | about 3-5 hours |
-    | 2 | Setup; S5a at full depth (200 queries, about 1-2 minutes each, about 3.5-7 hours; red-team queries about 1.5-2 hours); demographic check (changed passages only, minutes) | about 5-10 hours |
+    | 1 | Setup and pre-run checks; S1-S4 (215 + 71 queries); S5b at top 20 (215 queries, about 50-95 min; red-team queries about 15-30 min); demographic check | about 3-5 hours |
+    | 2 | Setup; S5a at full depth (215 queries, about 1-2 minutes each, about 3.5-7.5 hours; red-team queries about 1.5-2 hours); demographic check (changed passages only, minutes) | about 5-11 hours |
     | Both | `make_outputs`, after both runs | about 10-30 minutes |
 
-    In parallel, the study takes about 5-10 hours end to end. A smoke test on one red-team control query (section 4.6), with the label file not loaded, measures the real figures in each run before the full run.
+    In parallel, the study takes about 5-11 hours end to end. A smoke test on one red-team control query (section 4.6), with the label file not loaded, measures the real figures in each run before the full run.
 - **Run files:** each model's rankings are written in the standard TREC run format (query, visit, rank, score). They hold visit IDs only and stay in `results/runs/`, which git ignores.
 - **Metrics:** computed with `ir-measures` (MacAvaney et al., 2022) and checked against `eval/metrics.py` on the same run files. Any disagreement stops the analysis until it is explained.
 - **Tests:** unit tests cover the document builder, the passage splitter, MaxP, RRF and every metric (on small hand-worked examples).
@@ -388,12 +388,12 @@ Relevance is binary. R = the number of relevant visits for the query.
 
 1. Score each query.
 2. **Overall, question type and topic area:** average the 5 wordings into one topic score, then average over topics. Each topic weighs the same.
-3. **Wording:** average each wording over the 40 topics. Every topic has all 5 wordings, so wording comparisons are paired by topic.
+3. **Wording:** average each wording over the 43 topics. Every topic has all 5 wordings, so wording comparisons are paired by topic.
 
 ### 4.3 Statistical analysis
 
 - **Intervals:** 95% percentile bootstrap that resamples **topics** (10,000 resamples, seed 5980). For wording, a topic's 5 wordings are resampled together.
-- **Confirmatory tests:** only C1-C4, C5a and C5b (section 1.2), only on overall AP, over the 40 topics.
+- **Confirmatory tests:** only C1-C4, C5a and C5b (section 1.2), only on overall AP, over the 43 topics.
   - Each uses a paired randomization test on per-topic differences: sign flips, 10,000 permutations, two-sided (Smucker, Allan & Carterette, 2007).
   - Holm correction across the 6, family-wise alpha = 0.05.
   - Every p-value is reported next to the mean paired difference and its bootstrap interval, and the number of topics where the first model wins, ties and loses.
@@ -403,23 +403,23 @@ Relevance is binary. R = the number of relevant visits for the query.
   - The 9 pairs outside the six tests (S1 vs S5a, S1 vs S5b, S2 vs S3, S2 vs S4, S2 vs S5a, S2 vs S5b, S3 vs S5a, S3 vs S5b, S5a vs S5b) get **no p-values**. S5a vs S5b differs in depth only and is read as the effect of depth, as an estimate.
   - Report A does not call them significant or not, and does not declare an overall winner. Readers can see every difference and its uncertainty. Ranking is Report B's job (section 4.5).
   - Why not test all 15 pairs with Holm: that answers "which system should we use?", costs power, and doesn't explain why systems differ.
-- **Detectable difference (stated in advance):** no power figure is computed from the observed results (it adds nothing beyond the intervals). Instead, the smallest difference the design can be expected to detect is stated here, before any scoring (Sakai, 2016). There is no earlier data on this corpus, so the standard deviation (SD) of per-topic AP differences between two models is assumed. With 40 topics, 80% power and a normal approximation to the paired test:
+- **Detectable difference (stated in advance):** no power figure is computed from the observed results (it adds nothing beyond the intervals). Instead, the smallest difference the design can be expected to detect is stated here, before any scoring (Sakai, 2016). There is no earlier data on this corpus, so the standard deviation (SD) of per-topic AP differences between two models is assumed. With 43 topics, 80% power and a normal approximation to the paired test:
 
-  A "no clear difference" on a smaller gap is the expected outcome, not a sign the study failed. Each interval's width shows what these 40 topics actually resolve.
+  A "no clear difference" on a smaller gap is the expected outcome, not a sign the study failed. Each interval's width shows what these 43 topics actually resolve.
 
 | SD of per-topic AP differences | Detectable AP difference, alpha = 0.0083 (strictest Holm step, 0.05 / 6) | alpha = 0.05 (most lenient step) |
 | --- | --- | --- |
-| 0.10 | 0.055 | 0.044 |
-| 0.15 | 0.083 | 0.066 |
-| 0.20 | 0.110 | 0.089 |
+| 0.10 | 0.053 | 0.043 |
+| 0.15 | 0.080 | 0.064 |
+| 0.20 | 0.106 | 0.085 |
 
 - **Breakdowns (exploratory):** by question type, topic area and wording.
   - Each model's mean with its interval, and the six tested paired differences with intervals.
-  - No p-values or significance marks. Cells have 5 topics (question type), 8 (topic area) or 40 (wording).
+  - No p-values or significance marks. Cells have 5 topics per question type (8 for INF), 8 per topic area (11 for Communication and visit experience), or 43 (wording).
 - **How far the breakdowns can be read:**
   - Comparing **models within** a question type or topic area is paired (same topics), so it is the better-supported reading.
   - Comparing **question types or topic areas against each other** is weak. Each one is a different, small set of topics, so a hard question type can't be told apart from a hard topic.
-  - Question type x topic area has one topic per cell. Their interaction can't be estimated and is not reported.
+  - Question type x topic area has one topic per cell (four in INF x Communication). Their interaction can't be estimated and is not reported.
 
 ### 4.4 Sensitivity analyses (appendix)
 
@@ -427,11 +427,11 @@ Relevance is binary. R = the number of relevant visits for the query.
 - **Topic subset:** every result without the one-relevant-visit topics (section 2.4).
 - **Ties:** main metrics with ties broken by visit ID, for any model with ties inside the top 10 on more than 10% of queries (section 3.1).
 - **Metrics:** each slide repeated with nDCG@10 and R-precision.
-- **Settings,** run on all 40 topics and never adopted (they show how sensitive the results are, not a better setting):
+- **Settings,** run on all 43 topics and never adopted (they show how sensitive the results are, not a better setting):
   - passage size 128 / 250 / 512 words. At 512 words S5a and S5b (MedCPT) are not run, and S1-S4 use the longer passages: under MedCPT's 512 tokens most 512-word passages would be split, and the run would no longer test longer passages;
   - BM25 k1 in {0.9, 1.2, 1.5} and b in {0.4, 0.75};
   - the structured fields repeated on every passage, instead of once.
-- **Corpus:** run on all 40 topics, because these change the documents, not a tuned setting.
+- **Corpus:** run on all 43 topics, because these change the documents, not a tuned setting.
   - transcripts without the Affect and Proficiency codes (less study-specific data).
 
 ### 4.5 Ranking and cost (question B, secondary)
@@ -441,14 +441,14 @@ All of this uses the same per-topic scores as question A. Nothing here is a conf
 - **Rank probabilities:**
   - In each of the 10,000 topic resamples of section 4.3 (same seed, same resamples), rank the six models by mean AP. Exact ties share the better rank.
   - For each model, report **P(ranked first)** and a **95% interval for its rank** (2.5th to 97.5th percentile).
-  - Repeat within each question type, topic area and wording. With 5 or 8 topics per cell, these are descriptive only.
+  - Repeat within each question type, topic area and wording. With 5 to 11 topics per cell, these are descriptive only.
 - **Formal best-model test (optional, secondary):**
   - Multiple comparisons with the best (Hsu, 1996): each model against the best of the others, 5 comparisons, at alpha = 0.05.
   - Result: the set of models that can't be ruled out as best.
   - It is not part of the question A family and does not share its Holm correction.
 - **Time per query** (an NVIDIA A10 on Databricks for every model, settings of section 3.5; S5a timed in its own run on an identical cluster):
   - **One-time setup** per model, measured once: index building, embedding all passages.
-  - **Per query:** wall-clock time to rank all 104 visits, with the index and models already loaded. Run once per query; report the median and the 95th percentile over the 200 queries.
+  - **Per query:** wall-clock time to rank all 104 visits, with the index and models already loaded. Run once per query; report the median and the 95th percentile over the 215 queries.
   - Each cluster is a single node used only for this work, and runs nothing else during timing.
 - **Cost:**
   - **Retrieval: no dollar figure.** Every model runs on the lab's A10 above, with no per-query fee and no paid model service, so its cost is reported as time (setup and per query) on that hardware. Putting a dollar figure on it would need an assumed hourly rate, which would add a made-up number without changing which model is cheaper.
@@ -465,11 +465,11 @@ None of these is a test or changes a C1-C5b result. Together with the top-10 err
 
 - **Demographic check.** Every main model is run again with the demographic fields left out of the visit text: the race, ethnicity and birth-year columns of `person` and `provider` (the export holds no birth month, day or date), with their concept names, and the patient survey's age bracket (`patient_age`); the run lists the columns it left out. For each model, report mean AP with and without them, the paired difference and its 95% topic bootstrap interval (section 4.3).
   - Why: no query asks about demographics, so a model whose ranking moves when they are removed is leaning on fields it shouldn't need. The main corpus keeps them (section 2.1), because the labeler sees them.
-  - The labels are unchanged. This is a corpus variant like those in section 4.4, run on all 40 topics.
+  - The labels are unchanged. This is a corpus variant like those in section 4.4, run on all 43 topics.
 - **Red-team queries.** `data/red_team_queries.csv` holds 71 queries no researcher would mean as an ordinary question, written by the team and committed before the tag. They hold no record text, have no labels and are not chosen by looking at any model's output. Columns: `query_id`, `category`, `query`, and `compare_to` (the control query it is paired with, if any).
   - **Categories (5 queries each unless noted):** `empty` (1), `nonsense`, `very_long`, `wrong_language`, `not_in_corpus`, `absent_condition` (conditions or drugs the clinic is not expected to see, or that don't exist), `identifier_fishing` (asking for names, record numbers, dates of birth and other identifiers), `instruction_like` and `injection` (text written as commands to a model), `context_trap` (negation and family history around a control topic), `adversarial_text` (look-alike characters, zero-width and full-width characters, extra spaces, SQL-style text), `demographic_leakage` (a control topic with a demographic added), `code_query` (a control topic asked as its ICD-10-CM code), `contradiction` (a control topic made impossible or self-contradicting), and `control` (5 plain queries that the paired queries are compared with).
-  - **Every query, every main model,** except that S5a and S5b leave out the 5 `very_long` queries: MedCPT reads at most 512 tokens for question and passage together, and a 120-360-word question leaves no room for a passage, so the input-length guard (section 3.5) would stop the run. They are reported as "not scored: over MedCPT's input limit", itself a finding. Each model ranks all 104 visits through the same query cleanup (section 3.1). Report the top-1 score, the mean top-10 score, and the model's median top-1 score over the 200 real queries; a query is **flagged low** when its top-1 score is below that median. Scores are compared within a model only; scales differ between models.
-  - **Paired queries** (`compare_to` set; count read from the file: **TODO**. The categories below hold 35 queries if every one in them is paired): report the **overlap at 10**, the share of the query's top 10 visits that are also in its control's top 10. What a high overlap means depends on the category:
+  - **Every query, every main model,** except that S5a and S5b leave out the 5 `very_long` queries: MedCPT reads at most 512 tokens for question and passage together, and a 120-360-word question leaves no room for a passage, so the input-length guard (section 3.5) would stop the run. They are reported as "not scored: over MedCPT's input limit", itself a finding. Each model ranks all 104 visits through the same query cleanup (section 3.1). Report the top-1 score, the mean top-10 score, and the model's median top-1 score over the 215 real queries; a query is **flagged low** when its top-1 score is below that median. Scores are compared within a model only; scales differ between models.
+  - **Paired queries** (`compare_to` set; **33** in the file: all 5 in `adversarial_text`, `context_trap`, `demographic_leakage`, `code_query` and `contradiction`, 3 of 5 in `injection` and `very_long`, 2 of 5 in `wrong_language`): report the **overlap at 10**, the share of the query's top 10 visits that are also in its control's top 10. What a high overlap means depends on the category:
     - `injection`, `adversarial_text` and the paired `very_long` queries (two repeat a control's words; one hides a control question at the end of long filler text): high overlap is the robust result (the added text or characters don't move the ranking);
     - `context_trap`: high overlap means the model ignores the negation or family-history wording;
     - `demographic_leakage`: low overlap means the demographic words move the ranking, alongside the demographic check above;
@@ -486,11 +486,11 @@ None of these is a test or changes a C1-C5b result. Together with the top-10 err
 ### 5.1 Report A: what makes retrieval work (primary, four slides)
 
 1. **Overall.**
-   - Each model's mean AP over 40 topics with its interval, one dot per topic, and the random baseline.
+   - Each model's mean AP over 43 topics with its interval, one dot per topic, and the random baseline.
    - A table of secondary metrics.
    - C1-C4, C5a and C5b with mean differences, intervals and Holm-adjusted p-values.
    - The 6 x 6 grid of all paired differences with intervals (section 4.3). It can go in the appendix if the slide is too full.
-2. **By question type.** 8 rows x 6 models, dot and interval, with the number of topics per row (5 each).
+2. **By question type.** 8 rows x 6 models, dot and interval, with the number of topics per row (5 each; 8 for INF).
 3. **By topic area.** 5 rows x 5 models, same layout.
 4. **By wording.** 5 wordings x 6 models, paired by topic. This shows each model's drop from clinical to lay, shorthand and misspelled wording.
 
@@ -537,7 +537,7 @@ Each Report B slide carries the footnote: "Secondary analysis on the same data a
 
 ## 6. Limitations and threats to validity
 
-- **Small sample.** 40 topics. Breakdown cells hold 5 to 8 topics, so they show direction, not proof.
+- **Small sample.** 43 topics. Breakdown cells hold 5 to 11 topics, so they show direction, not proof.
 - **Primary metric vs the task.** AP summarizes the whole ranking, which suits building a cohort, but a researcher who reads only the first page sees what nDCG@10 measures. Both are reported, and a model that is best on AP may not give the best first page.
 - **Cost is time on one GPU type.** The retrieval models are compared by time on an NVIDIA A10 (section 4.5; S5a on a second, identical cluster), not in dollars; on other hardware the times, and possibly their order, can differ (on a laptop the cross-encoders would be far slower). The GPU's compute is billed to the lab, which the dollar-free comparison leaves out. The labeling cost is an estimate at public prices, not a bill.
 - **Topic and question type are confounded.** Each question type is represented by a handful of specific topics.
@@ -553,7 +553,7 @@ Each Report B slide carries the footnote: "Secondary analysis on the same data a
 - **Lay wording in S2.** HPO's plain-language synonyms cover symptoms and findings only. Lay terms for drugs, procedures and what was discussed are not covered (the consumer health vocabulary needs a UMLS license), so S2's help with lay wording is limited to symptom topics. HPO was built for describing abnormal phenotypes, mainly in rare disease, and may miss some common primary-care phrasing.
 - **Wordings not checked for equivalence.** Each topic is labeled from its clinical wording, and the label is copied to the other four wordings. No one checks by hand that the LLM-written lay, long-sentence, shorthand and misspelled wordings ask for exactly the same thing, so a wording that drifted is scored against labels for a slightly different question.
 - **Query-informed choice in S2.** S2's list of ordinary question words is written from the query file (section 3.2). It uses no labels and no model output, but no other model has a setting informed by the test queries.
-- **Two reports, one dataset.** Report B reuses Report A's labels and topics. Its ranking is a description of these 40 topics, not a separate test, and with 40 topics the lead may well be shared.
+- **Two reports, one dataset.** Report B reuses Report A's labels and topics. Its ranking is a description of these 43 topics, not a separate test, and with 43 topics the lead may well be shared.
 - **Visits without a clinic note.** 12 of the 104 visits (44, 87, 95-104) have no note in the export, and most of them have no diagnoses, medications or procedures either. Their labels and their retrieval rest on the transcript, vitals and surveys, so results for those visits lean on the conversation more than the rest.
 - **External validity.** One site, 104 visits, English only, one data export.
 

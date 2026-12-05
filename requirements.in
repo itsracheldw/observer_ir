@@ -16,4 +16,7 @@ scikit-learn
 matplotlib
 pytest
 tqdm
+fastapi       # the search app (app/)
+uvicorn
+httpx         # tests of the app
 mlflow-skinny  # labeling notebook (Databricks model serving client)

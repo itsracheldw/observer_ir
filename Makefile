@@ -3,7 +3,8 @@ PY ?= python3
 export PYTHONPATH := $(CURDIR)/src
 FIXTURE_ENV = OBSERVER_CONFIG_OVERRIDE=$(CURDIR)/tests/fixtures/config_fixture.yaml OBSERVER_FAKE_MODELS=1
 
-.PHONY: layout setup lock fixtures test all-fixtures vocab models prechecks smoke run1 run2 merge appendix sensitivity results check-notes clean-fixtures
+PHONY_APP := app app-fixtures
+.PHONY: $(PHONY_APP) layout setup lock fixtures test all-fixtures vocab models prechecks smoke run1 run2 merge appendix sensitivity results check-notes clean-fixtures
 
 setup:
 	$(PY) -m pip install -r requirements.lock
@@ -72,6 +73,12 @@ sensitivity:
 results:
 	$(PY) scripts/make_results.py
 	$(PY) scripts/check_outputs.py
+
+app:  ## the researcher search app on real data (http://127.0.0.1:8000)
+	$(PY) scripts/run_app.py
+
+app-fixtures:  ## the app on the made-up fixtures with fake models (to try the page)
+	$(FIXTURE_ENV) $(PY) scripts/run_app.py
 
 check-notes:
 	$(PY) scripts/check_no_notes.py
