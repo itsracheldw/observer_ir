@@ -122,7 +122,7 @@ make sensitivity    # optional
 make results        # every score, test, table, figure, deck_inputs.md, manifest; checks every output exists
 ```
 
-Every number for the deck and the report is now in `results/deck/deck_inputs.md`. Commit `results/` except
+Every number for the deck and the report is now in `results/deck/deck_inputs.md`. Commit `results/` (with `git add -f`: the folder is git-ignored so nothing lands by accident) except
 `results/runs/` and `results/cache/` (run `make check-notes` first).
 
 ## If something stops

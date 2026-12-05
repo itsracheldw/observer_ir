@@ -1,0 +1,112 @@
+# Databricks notebook source
+# MAGIC %md
+# MAGIC # Run a study step (for workspaces without the web terminal)
+# MAGIC
+# MAGIC Pick a step in the **STEP** box at the top, check the paths, then **Run all**. The notebook runs the same
+# MAGIC scripts as the guides' `make` commands (no `make` or terminal needed), prints its output here and saves it to `<RESULTS_ROOT>/logs/<step>.log`.
+# MAGIC
+# MAGIC - Attach it to a GPU cluster (Connect, top right) for `smoke`, `run1`, `run2` and `sensitivity`;
+# MAGIC   any cluster for the rest.
+# MAGIC - **Long runs (`run1`, `run2`, `sensitivity`): run this notebook as a Job** (Jobs & Pipelines → Create job →
+# MAGIC   Task type Notebook → this notebook → the cluster → Parameters `STEP` = `run1`), so closing the browser
+# MAGIC   can't stop them. See `docs/DATABRICKS.md`, "No web terminal".
+# MAGIC - The first cell installs the packages (`make setup-databricks`) into this notebook's Python; it reruns each
+# MAGIC   time the notebook starts, so a restarted cluster is ready again.
+
+# COMMAND ----------
+
+# MAGIC %sh
+# MAGIC R=$(pwd); while [ "$R" != / ] && [ ! -f "$R/Makefile" ]; do R=$(dirname "$R"); done; cd "$R"
+# MAGIC if [ -f requirements-databricks.lock ]; then cp requirements-databricks.lock /tmp/req_dbx.txt;
+# MAGIC else grep -v -i -E '^(torch|triton|nvidia-)' requirements.lock > /tmp/req_dbx.txt; fi
+# MAGIC echo "requirements: $(wc -l < /tmp/req_dbx.txt) lines"
+
+# COMMAND ----------
+
+# MAGIC %pip install -q -r /tmp/req_dbx.txt
+
+# COMMAND ----------
+
+dbutils.library.restartPython()  # noqa: F821 - defined on Databricks
+
+# COMMAND ----------
+
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+STEPS = ["layout", "test", "all-fixtures", "models", "prechecks", "smoke", "run1", "run2", "merge", "appendix",
+         "sensitivity", "results", "check-outputs"]
+dbutils.widgets.dropdown("STEP", "layout", STEPS, "1. step")                       # noqa: F821
+dbutils.widgets.text("VOLUME", "", "2. your volume folder (/Volumes/<catalog>/<schema>/<volume>)")  # noqa: F821
+dbutils.widgets.text("EXTRA", "", "3. extra arguments (optional)")                  # noqa: F821
+STEP = dbutils.widgets.get("STEP").strip()                                          # noqa: F821
+VOLUME = dbutils.widgets.get("VOLUME").strip().rstrip("/")                          # noqa: F821
+EXTRA = dbutils.widgets.get("EXTRA").strip()                                        # noqa: F821
+
+REPO = Path(os.getcwd()).resolve()
+while REPO != REPO.parent and not (REPO / "Makefile").exists():
+    REPO = REPO.parent
+assert (REPO / "Makefile").exists(), "open this notebook from the repo's Git folder (databricks/run_step.py)"
+
+env = dict(os.environ)
+if VOLUME:                                       # the widget wins over the cluster's environment variables
+    env.update(DATA_ROOT=f"{VOLUME}/data", RESULTS_ROOT=f"{VOLUME}/results", MODELS_CACHE=f"{VOLUME}/models_cache")
+for k in ("DATA_ROOT", "RESULTS_ROOT", "MODELS_CACHE"):
+    assert env.get(k), f"{k} is not set: fill in the VOLUME box (or set it on the cluster) and run again"
+    print(f"{k} = {env[k]}")
+py = sys.executable
+FIX = {"OBSERVER_CONFIG_OVERRIDE": str(REPO / "tests/fixtures/config_fixture.yaml"), "OBSERVER_FAKE_MODELS": "1",
+       "RESULTS_ROOT": str(Path(env["RESULTS_ROOT"]) / "fixture_check")}
+PLANS = {   # the same commands as the Makefile targets, run without make
+    "layout": [[py, "scripts/check_layout.py", "--copy-from-repo"]],
+    "test": [[py, "-m", "pytest", "-q", "tests"]],
+    "all-fixtures": [[py, "scripts/make_fixtures.py"]] + [[py, *c] for c in (
+        ["scripts/prechecks/run_all.py"], ["scripts/smoke_test.py"],
+        ["scripts/run_models.py", "--run", "run1"], ["scripts/run_redteam.py", "--run", "run1"],
+        ["scripts/run_demographic.py", "--run", "run1"], ["scripts/run_models.py", "--run", "run2"],
+        ["scripts/run_redteam.py", "--run", "run2"], ["scripts/run_demographic.py", "--run", "run2"],
+        ["scripts/merge_runs.py"], ["scripts/run_appendix.py"], ["scripts/run_sensitivity.py", "--bm25-grid"],
+        ["scripts/make_results.py"], ["scripts/check_outputs.py"])],
+    "models": [[py, "scripts/download_models.py"]],
+    "prechecks": [[py, "scripts/prechecks/run_all.py"]],
+    "smoke": [[py, "scripts/smoke_test.py"]],
+    "run1": [[py, "scripts/run_models.py", "--run", "run1"], [py, "scripts/run_redteam.py", "--run", "run1"],
+             [py, "scripts/run_demographic.py", "--run", "run1"]],
+    "run2": [[py, "scripts/run_models.py", "--run", "run2"], [py, "scripts/run_redteam.py", "--run", "run2"],
+             [py, "scripts/run_demographic.py", "--run", "run2"]],
+    "merge": [[py, "scripts/merge_runs.py"]],
+    "appendix": [[py, "scripts/run_appendix.py"]],
+    "sensitivity": [[py, "scripts/run_sensitivity.py", "--bm25-grid"]],
+    "results": [[py, "scripts/make_results.py"], [py, "scripts/check_outputs.py"]],
+    "check-outputs": [[py, "scripts/check_outputs.py"]],
+}
+plan = [c + (EXTRA.split() if EXTRA and i == len(PLANS[STEP]) - 1 else []) for i, c in enumerate(PLANS[STEP])]
+env["PYTHONPATH"] = str(REPO / "src") + os.pathsep + env.get("PYTHONPATH", "")
+step_env = env
+if STEP == "all-fixtures":   # made-up data only: drop the volume paths so nothing reads or writes the real data
+    step_env = {k: v for k, v in env.items() if k not in ("DATA_ROOT", "MODELS_CACHE", "CACHE_DIR")}
+    step_env.update(FIX)
+log = Path(env["RESULTS_ROOT"]) / "logs" / f"{STEP}.log"
+log.parent.mkdir(parents=True, exist_ok=True)
+print(f"repo {REPO}\nlog: {log}\n" + "\n".join("  " + " ".join(c) for c in plan))
+
+# COMMAND ----------
+
+t0 = time.time()
+with open(log, "a", encoding="utf-8") as fh:
+    for cmd in plan:
+        fh.write(f"\n===== {time.strftime('%Y-%m-%d %H:%M:%S')} {' '.join(cmd)}\n")
+        print(f"\n===== {' '.join(cmd)}")
+        p = subprocess.Popen(cmd, cwd=REPO, env=step_env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             text=True, bufsize=1)
+        for line in p.stdout:
+            print(line, end="")
+            fh.write(line)
+            fh.flush()
+        code = p.wait()
+        if code != 0:
+            raise RuntimeError(f"{STEP} failed at: {' '.join(cmd)} (exit code {code}); the end of the output says why")
+print(f"\n{STEP}: done in {(time.time() - t0) / 60:.1f} min (log: {log})")
