@@ -341,7 +341,7 @@ that output as missing; the report then says "not run".</p>
 <p><b>Bring the results to the Mac:</b> download <code>results/</code> from the volume, except <code>results/runs/</code>
 and <code>results/cache/</code>. Then:</p>
 <pre>make check-notes
-git add results/deck results/figures results/scores results/stats results/safety results/sensitivity \
+git add -f results/deck results/figures results/scores results/stats results/safety results/sensitivity \
         results/appendix results/errors results/timing results/cost results/manifest results/prechecks
 git commit -m "Results from eval-protocol-v1"
 git push</pre>
