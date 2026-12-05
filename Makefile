@@ -1,7 +1,7 @@
 # The team's commands (docs/RUNBOOK.md). Real data and models: make prechecks, smoke, run1/run2, merge, results.
 PY ?= python3
 export PYTHONPATH := $(CURDIR)/src
-FIXTURE_ENV = OBSERVER_CONFIG_OVERRIDE=$(CURDIR)/tests/fixtures/config_fixture.yaml OBSERVER_FAKE_MODELS=1
+FIXTURE_ENV = env -u DATA_ROOT -u RESULTS_ROOT -u MODELS_CACHE -u CACHE_DIR OBSERVER_CONFIG_OVERRIDE=$(CURDIR)/tests/fixtures/config_fixture.yaml OBSERVER_FAKE_MODELS=1
 
 PHONY_APP := app app-fixtures
 .PHONY: $(PHONY_APP) layout setup setup-databricks lock-databricks lock fixtures test all-fixtures vocab models prechecks smoke run1 run2 merge appendix sensitivity results check-notes clean-fixtures

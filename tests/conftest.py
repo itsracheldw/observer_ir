@@ -17,7 +17,10 @@ def fx_env(tmp_path_factory):
         import make_fixtures
         make_fixtures.main()
     results = tmp_path_factory.mktemp("results")
-    old = {k: os.environ.get(k) for k in ("OBSERVER_CONFIG_OVERRIDE", "OBSERVER_FAKE_MODELS", "RESULTS_ROOT")}
+    old = {k: os.environ.get(k) for k in ("OBSERVER_CONFIG_OVERRIDE", "OBSERVER_FAKE_MODELS", "RESULTS_ROOT",
+                                          "DATA_ROOT", "MODELS_CACHE", "CACHE_DIR")}
+    for k in ("DATA_ROOT", "MODELS_CACHE", "CACHE_DIR"):   # a cluster's volume paths must never reach the tests
+        os.environ.pop(k, None)
     os.environ["OBSERVER_CONFIG_OVERRIDE"] = str(ROOT / "tests" / "fixtures" / "config_fixture.yaml")
     os.environ["OBSERVER_FAKE_MODELS"] = "1"
     os.environ["RESULTS_ROOT"] = str(results)
