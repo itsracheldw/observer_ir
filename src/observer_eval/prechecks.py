@@ -60,7 +60,7 @@ def same_copy_counts(cfg) -> dict:
            "visits_without_note": [v for v in visits if rows["note"][str(v)] == 0],
            "visits_without_transcript": [v for v in visits if v not in transcripts],
            "transcripts_without_visit": sorted(set(transcripts) - set(visits)),
-           "unused_csv_files": extra_files(cfg), "transcript_files": trep.files,
+           "unused_csv_files": extra_files(cfg), "transcript_files": trep.files, "transcripts_read_as": trep.read_as,
            "transcript_unparseable_timestamps": trep.unparseable_timestamps,
            "expected_n_visits": int(cfg.expected.n_visits)}
     out["ok"] = (out["n_visits"] == out["expected_n_visits"] and not out["visits_without_transcript"])
