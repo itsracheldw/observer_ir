@@ -1,18 +1,16 @@
-"""Run the retrieval models (protocol section 7, steps 9, 10 and 12). See pipeline/run.py.
+"""Run the retrieval models for one of the two parallel A10 runs (masterplan 3.5). Never loads the labels.
 
-    python scripts/run_models.py                      # S1-S5 on the 200 queries and the red-team queries
-    python scripts/run_models.py --models S1,S2       # only these (dependencies are added: S4 needs S1 and S3)
-    python scripts/run_models.py --models S5          # S5 alone; resumes from cached query scores if stopped
-    python scripts/run_models.py --first 5            # smoke test on the first 5 queries
+    python scripts/run_models.py --run run1     # cluster 1: S1, S3, S4, S5b, then S2 (each timed alone)
+    python scripts/run_models.py --run run2     # cluster 2: S5a (S1, S3, S4 built only for its tie order)
+    python scripts/run_models.py --run run1 --first 2 --no-timing   # quick check
 
-Reads no labels. Writes results/runs/*.run (git-ignored), results/timing/timing.csv and results/manifest.json.
+A stopped run resumes from its cache: run the same command again.
 """
 import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import _boot  # noqa: F401
 
-from pipeline.run import main  # noqa: E402
+from observer_eval.runner import main_cli
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main_cli())

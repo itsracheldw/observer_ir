@@ -1,0 +1,26 @@
+{
+ "1": {
+  "prompt_tokens": 1037,
+  "completion_tokens": 51
+ },
+ "2": {
+  "prompt_tokens": 1074,
+  "completion_tokens": 52
+ },
+ "3": {
+  "prompt_tokens": 1111,
+  "completion_tokens": 53
+ },
+ "4": {
+  "prompt_tokens": 1148,
+  "completion_tokens": 54
+ },
+ "5": {
+  "prompt_tokens": 1185,
+  "completion_tokens": 55
+ },
+ "6": {
+  "prompt_tokens": 1222,
+  "completion_tokens": 56
+ }
+}

@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Getting Started: Model Run</title>
+<style>
+  @page { size: Letter; margin: 0.7in 0.75in 0.8in 0.75in; }
+  :root { --ink:#1d2330; --muted:#5b6475; --line:#d9dee7; --accent:#1f5fa8; --warn:#9a5b00; --warnbg:#fff6e5;
+          --stop:#a12a2a; --stopbg:#fdeeee; --okbg:#eef7f0; --ok:#226b3a; --code:#f4f6f9; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--ink); font-size: 10.2pt;
+         line-height: 1.45; margin: 0; background: #fff; }
+  h1 { font-size: 22pt; margin: 0 0 4pt; color: var(--accent); }
+  h2 { font-size: 14pt; margin: 20pt 0 6pt; padding-bottom: 3pt; border-bottom: 2px solid var(--accent);
+       break-after: avoid; }
+  h3 { font-size: 11pt; margin: 12pt 0 4pt; break-after: avoid; }
+  p { margin: 4pt 0 6pt; }
+  ul, ol { margin: 3pt 0 6pt; padding-left: 18pt; }
+  li { margin: 2pt 0; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 8.8pt; background: var(--code); padding: 0 2pt;
+         border-radius: 2pt; }
+  pre { font-family: Menlo, Consolas, monospace; font-size: 8.6pt; background: var(--code); border: 1px solid var(--line);
+        border-radius: 4pt; padding: 6pt 8pt; white-space: pre-wrap; word-break: break-word; margin: 4pt 0 8pt;
+        break-inside: avoid; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 10pt; font-size: 9pt; break-inside: auto; }
+  th, td { border: 1px solid var(--line); padding: 3pt 5pt; text-align: left; vertical-align: top; }
+  th { background: #eef2f8; }
+  tr { break-inside: avoid; }
+  .sub { color: var(--muted); font-size: 11pt; margin-bottom: 10pt; }
+  .box { border-radius: 5pt; padding: 6pt 9pt; margin: 6pt 0 10pt; break-inside: avoid; }
+  .warn { background: var(--warnbg); border-left: 4px solid var(--warn); }
+  .stop { background: var(--stopbg); border-left: 4px solid var(--stop); }
+  .ok { background: var(--okbg); border-left: 4px solid var(--ok); }
+  .info { background: #eef4fb; border-left: 4px solid var(--accent); }
+  .box b:first-child { display: block; margin-bottom: 2pt; }
+  .where { display: inline-block; font-size: 8pt; font-weight: bold; padding: 1pt 5pt; border-radius: 8pt;
+           margin-right: 4pt; vertical-align: 1pt; }
+  .mac { background: #e6eefc; color: #1f4f9a; } .dbx { background: #fde9df; color: #9b3d0f; }
+  .a10 { background: #e9f6ec; color: #226b3a; }
+  .check { list-style: none; padding-left: 4pt; } .check li::before { content: "\2610  "; }
+  .toc { columns: 2; font-size: 9.6pt; } .toc li { margin: 1pt 0; }
+  .pb { break-before: page; }
+  .small { font-size: 8.8pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<h1>Getting Started: from data to deck</h1>
+<div class="sub">Clinic-visit retrieval study &middot; branch <code>eval-masterplan</code> &middot; masterplan in
+<code>docs/MASTERPLAN.md</code> &middot; written 2026-12-04</div>
+
+<div class="box info"><b>What this guide covers</b>
+Every step from a fresh laptop to a filled-in presentation and technical report: setup, labeling with Rachel's
+notebook, pre-run checks, the A10 smoke test, the two parallel GPU runs, results, and where each slide's numbers come
+from. Steps are tagged by where they run:
+<span class="where mac">MAC</span> your laptop,
+<span class="where dbx">DATABRICKS</span> the workspace (notebook, volume, model-serving endpoint),
+<span class="where a10">A10</span> a GPU cluster's web terminal.</div>
+
+<div class="box stop"><b>Three rules that never bend</b>
+<ol>
+<li><b>Records never leave approved storage.</b> Tables, transcripts and notes stay on the Databricks volume or on
+the lab-approved laptop. They are never committed, emailed or pasted into a chat.</li>
+<li><b>Records go only to the approved endpoint</b> (<code>system.ai.claude-opus-5-5</code> on Databricks), and only
+after lab/IRB approval for this data.</li>
+<li><b>Outputs hold IDs and numbers only.</b> Run <code>make check-notes</code> before every commit.</li>
+</ol></div>
+
+<h3>Contents</h3>
+<ol class="toc">
+<li>Big picture and timeline</li>
+<li>Before you start: access checklist</li>
+<li>Laptop setup and the "ready" check</li>
+<li>Put the files in place</li>
+<li>Vocabularies and model weights</li>
+<li>Databricks setup: volume, Git folder, clusters</li>
+<li>Labeling (Rachel's notebook)</li>
+<li>Pre-run checks</li>
+<li>Smoke test on an A10 and the GPU budget</li>
+<li>Freeze: commit and tag</li>
+<li>The two parallel runs</li>
+<li>Merge, optional runs, results</li>
+<li>Filling the deck and the technical report</li>
+<li>Troubleshooting</li>
+<li>Command cheat sheet and GPU log</li>
+</ol>
+
+<h2>1. Big picture and timeline</h2>
+<table>
+<tr><th>#</th><th>Step</th><th>Where</th><th>Time</th><th>GPU hours</th><th>Output</th></tr>
+<tr><td>1</td><td>Laptop setup, tests, fixture pipeline</td><td><span class="where mac">MAC</span></td><td>30-45 min</td><td>0</td><td>"50 passed", "all 70 outputs present"</td></tr>
+<tr><td>2</td><td>Vocabularies and model weights</td><td><span class="where mac">MAC</span></td><td>20-40 min</td><td>0</td><td><code>data/vocab/</code>, <code>config/models_lock.json</code></td></tr>
+<tr><td>3</td><td>Databricks volume, Git folder, two A10 clusters</td><td><span class="where dbx">DATABRICKS</span></td><td>1 h</td><td>&lt;0.5</td><td>clusters that start, packages installed</td></tr>
+<tr><td>4</td><td>Labeling: main run + repeat run</td><td><span class="where dbx">DATABRICKS</span></td><td>1-2 h</td><td>0 (serving endpoint)</td><td><code>query_visit_labels.csv</code>, usage logs</td></tr>
+<tr><td>5</td><td>Pre-run checks, same-copy check</td><td><span class="where mac">MAC</span> + <span class="where dbx">DATABRICKS</span></td><td>30 min</td><td>0</td><td><code>results/prechecks/summary.md</code></td></tr>
+<tr><td>6</td><td>Smoke test</td><td><span class="where a10">A10</span></td><td>10-15 min</td><td>~0.3</td><td>projected hours; exit code 0</td></tr>
+<tr><td>7</td><td>Tag <code>eval-protocol-v1</code></td><td><span class="where mac">MAC</span></td><td>5 min</td><td>0</td><td>frozen commit</td></tr>
+<tr><td>8</td><td>Run 1 (S1-S4, S5b) and Run 2 (S5a), in parallel</td><td><span class="where a10">A10</span> &times; 2</td><td>5-10 h wall</td><td>~8-15</td><td><code>results/runs/run1</code>, <code>run2</code></td></tr>
+<tr><td>9</td><td>Merge, appendix, sensitivity (optional), results</td><td><span class="where a10">A10</span></td><td>1-5 h</td><td>~1-5</td><td><code>results/deck/deck_inputs.md</code>, figures</td></tr>
+<tr><td>10</td><td>Fill deck and report</td><td><span class="where mac">MAC</span></td><td>2-4 h</td><td>0</td><td>final slides and report</td></tr>
+<tr><td></td><td><b>Total</b></td><td></td><td></td><td><b>~10-20 of 40</b></td><td></td></tr>
+</table>
+
+<h2>2. Before you start: access checklist</h2>
+<ul class="check">
+<li>GitHub access to <code>trishar01/observer_ir</code>, branch <code>eval-masterplan</code>.</li>
+<li>Penn Databricks workspace login, with permission to create clusters from a GPU (A10) policy, or an admin who will create two for you.</li>
+<li>A Unity Catalog volume (or approved workspace folder) for the data, e.g. <code>/Volumes/&lt;catalog&gt;/&lt;schema&gt;/observer</code>; you need read and write.</li>
+<li>Permission to query the model-serving endpoint <code>system.ai.claude-opus-5-5</code>.</li>
+<li>Written lab/IRB approval to send these records to that endpoint.</li>
+<li>The data export: one CSV per table, 104 transcripts (<code>&lt;visit_occurrence_id&gt;.csv</code>), and
+<code>observer_data_dic_tables_and_cols.xlsx</code>.</li>
+<li>A Mac with Python 3.11, 3.12 or 3.13, <code>git</code> and <code>make</code> (<code>xcode-select --install</code>), and internet for step 5.</li>
+</ul>
+
+<h2>3. Laptop setup and the "ready" check <span class="where mac">MAC</span></h2>
+<pre>git clone https://github.com/trishar01/observer_ir.git observer_eval
+cd observer_eval
+git checkout eval-masterplan
+python3 -m venv .venv
+source .venv/bin/activate
+make setup          # installs the pinned packages in requirements.lock</pre>
+<div class="box warn"><b>If <code>make setup</code> fails</b>
+The lock file was resolved on Python 3.13 / Linux. On a different Python, run <code>make lock</code> (regenerates
+<code>requirements.lock</code> for this machine), then <code>make setup</code> again, and commit the new lock only if
+the team agrees. GPU-only packages are skipped on the Mac automatically.</div>
+<pre>make test           # expected last line: "50 passed"
+make all-fixtures   # whole pipeline on made-up data with fake models (2-4 min)
+                    # expected last line: "all 70 outputs present in .../results_fixtures"</pre>
+<p>Open <code>results_fixtures/deck/deck_inputs.md</code> to see what the real results file will look like. It is
+stamped <b>"FIXTURE RUN WITH FAKE MODELS AND MADE-UP DATA"</b>; its numbers mean nothing.</p>
+<div class="box stop"><b>Stop if either command fails.</b> Send the last 30 lines of output to the team; don't go on to
+the real data.</div>
+
+<h2>4. Put the files in place <span class="where mac">MAC</span></h2>
+<table>
+<tr><th>File</th><th>Put it in</th><th>Committed?</th></tr>
+<tr><td>One CSV per table (visit_occurrence, note, condition_occurrence, drug_exposure, procedure_occurrence, measurement, person, provider, patient_survey, provider_survey, labs, concept; audit_logs and observation may be there and are skipped)</td><td><code>data/Tables/</code></td><td>never</td></tr>
+<tr><td>104 transcripts, <code>&lt;visit_occurrence_id&gt;.csv</code></td><td><code>data/Transcripts/</code></td><td>never</td></tr>
+<tr><td><code>observer_data_dic_tables_and_cols.xlsx</code></td><td><code>data/dictionary/</code></td><td>never</td></tr>
+<tr><td>Query file (200 queries) and red-team file (71)</td><td><code>data/queries_original.csv</code>, <code>data/red_team_queries.csv</code></td><td>yes</td></tr>
+<tr><td>Labels (after step 7)</td><td><code>data/labels/query_visit_labels.csv</code></td><td>yes (labels only)</td></tr>
+</table>
+<pre>make layout         # lists every input path with "ok" or "MISSING"; ends with READY or NOT READY</pre>
+<p>Until steps 5 and 7 are done, it reports the vocabulary, model lock and labels as missing. That's expected.</p>
+
+<h2>5. Vocabularies and model weights <span class="where mac">MAC</span></h2>
+<pre>make vocab          # RxNorm/RxClass (RxNav), abbreviation meta-inventory, HPO, NLTK stopwords -> data/vocab/
+make models         # Qwen3-Embedding-0.6B + MedCPT cross-encoder -> models_cache/; pins revisions in
+                    # config/models_lock.json
+git add data/vocab config/models_lock.json
+git commit -m "Vocabularies and pinned model revisions"
+git push</pre>
+<ul>
+<li><code>make vocab</code> keeps only entries a query phrase can reach, so the files stay small. It prints the
+counts kept for each source. If the abbreviation download fails, the message names the URL to fix in
+<code>scripts/update_vocab.py</code>.</li>
+<li><code>make models</code> downloads about 1.6 GB. If the A10 clusters have no internet, upload
+<code>models_cache/</code> to the volume (e.g. <code>/Volumes/.../observer/models_cache</code>) with the Databricks
+UI or CLI (<code>databricks fs cp -r models_cache dbfs:/Volumes/.../observer/models_cache</code>).</li>
+</ul>
+
+<h2>6. Databricks setup: volume, Git folder, clusters <span class="where dbx">DATABRICKS</span></h2>
+<h3>6.1 The volume</h3>
+<p>Create this layout on the volume. Upload the tables, transcripts and dictionary. The committed files (queries,
+red team, labels, vocab) are copied in by <code>make layout ARGS=--copy-from-repo</code> later.</p>
+<pre>/Volumes/&lt;catalog&gt;/&lt;schema&gt;/observer/
+  data/
+    Tables/            one CSV per table
+    Transcripts/       104 transcripts
+    dictionary/        observer_data_dic_tables_and_cols.xlsx
+    queries_original.csv, red_team_queries.csv, labels/, vocab/   (copied from the repo)
+  results/             written by the runs (both clusters write here)
+  models_cache/        only if the clusters have no internet</pre>
+<div class="box warn"><b>Why the queries and vocab must be on the volume too</b>
+When <code>DATA_ROOT</code> points at the volume, every data path in <code>config/config.yaml</code> moves with it,
+not only the tables. <code>make layout ARGS=--copy-from-repo</code> copies the committed files into place and then
+checks everything.</div>
+
+<h3>6.2 The repo as a Git folder</h3>
+<p>Workspace &rarr; Create &rarr; <b>Git folder</b> &rarr; URL <code>https://github.com/trishar01/observer_ir</code>,
+branch <code>eval-masterplan</code>. The labeling notebook runs from here, and so do the cluster commands.</p>
+
+<h3>6.3 Two identical single-node A10 clusters</h3>
+<table>
+<tr><th>Setting</th><th>Value</th></tr>
+<tr><td>Mode</td><td>Single node</td></tr>
+<tr><td>Runtime</td><td>A current <b>ML GPU LTS</b> runtime (Python 3.11 or 3.12)</td></tr>
+<tr><td>Node type</td><td>One NVIDIA A10: AWS <code>g5.xlarge</code>/<code>g5.2xlarge</code>; Azure <code>Standard_NV36ads_A10_v5</code></td></tr>
+<tr><td>Auto-termination</td><td><b>30 minutes</b> of inactivity (protects the 40 h budget)</td></tr>
+<tr><td>Environment variables (Advanced &rarr; Spark &rarr; Environment variables)</td><td><pre>DATA_ROOT=/Volumes/&lt;catalog&gt;/&lt;schema&gt;/observer/data
+RESULTS_ROOT=/Volumes/&lt;catalog&gt;/&lt;schema&gt;/observer/results
+MODELS_CACHE=/Volumes/&lt;catalog&gt;/&lt;schema&gt;/observer/models_cache   # only without internet
+HF_HUB_OFFLINE=1                                                        # only without internet</pre></td></tr>
+<tr><td>Names</td><td><code>observer-a10-run1</code> and <code>observer-a10-run2</code></td></tr>
+</table>
+<p>Start one cluster and open its <b>web terminal</b> (cluster page &rarr; Apps &rarr; Web Terminal):</p>
+<pre>cd /Workspace/Repos/&lt;you&gt;/observer_ir        # or /Workspace/Users/&lt;you&gt;/observer_ir: your Git folder's path
+git checkout eval-masterplan &amp;&amp; git pull
+python -m pip install -r requirements.lock     # if it fails on this Python: make lock, then install again
+python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"   # True NVIDIA A10
+make layout ARGS=--copy-from-repo             # must end with READY (labels may still be missing before step 7)</pre>
+<div class="box info"><b>Installing on each cluster</b>
+Packages installed from the web terminal are lost when a cluster restarts. Either rerun the <code>pip install</code>
+line after each start, or add a cluster-scoped init script that runs it. Do the same on the second cluster.</div>
+
+<h2 class="pb">7. Labeling (Rachel's notebook) <span class="where dbx">DATABRICKS</span></h2>
+<p>The labeler is <code>labeling/llm_labeler.py</code>: Rachel's notebook, unchanged (same prompt, model, 16,000-token
+output limit, 4 calls at a time, tables, lab window and labeling by topic), with one addition, the
+<b>data-dictionary step</b>. Survey answers and coded columns are sent with their labels, using the same code the
+retrieval models use. Details are in <code>labeling/README.md</code>.</p>
+<h3>7.1 Main run</h3>
+<ol>
+<li>Upload the files the notebook reads to the volume: <code>queries_original.csv</code> (from the repo), the tables
+folder, the transcripts folder and the dictionary. Use a separate labeling folder, e.g.
+<code>/Volumes/.../observer/labeling/</code>, because the label file and cache are written next to the queries
+CSV.</li>
+<li>Open <code>labeling/llm_labeler.py</code> <b>from the Git folder</b> and attach it to any cluster. It needs no GPU;
+a small CPU cluster is cheaper.</li>
+<li>Fill in the widgets: <b>1</b> queries CSV, <b>2</b> tables folder, <b>3</b> transcripts folder, <b>4</b> data
+dictionary. Leave <b>5</b> empty unless the notebook says "repo not found".</li>
+<li>In the settings cell, check <code>REPEAT_RUN = False</code>, <code>TOPICS_CSV = None</code> and
+<code>PILOT_N = None</code>. Optional pilot: set <code>PILOT_N = 3</code>, run all, look at the counts, then
+<b>delete the <code>llm_label_cache</code> folder</b> and set <code>PILOT_N = None</code>.</li>
+<li><b>Run all.</b> 104 calls, 4 at a time, roughly 30-60 minutes. If the run cell prints <code>FAILED</code> lines,
+rerun that cell: finished visits are cached. Then run the write cell. It refuses to write while any visit is
+missing.</li>
+<li>Check the printed lines:
+<ul><li>"input tokens per call: largest ..." (record it; must be under 1,000,000);</li>
+<li>"dictionary step: N coded values had no label" (a small number is normal; note it);</li>
+<li>"fewer than 5 relevant visits" (topics to review).</li></ul></li>
+<li>Download <code>query_visit_labels.csv</code> and <code>llm_label_usage.json</code> to <code>data/labels/</code> on
+the Mac.</li>
+</ol>
+<h3>7.2 Repeat run (label reliability)</h3>
+<ol>
+<li>Set <code>REPEAT_RUN = True</code> and leave <code>REPEAT_N = 10</code> and <code>REPEAT_SEED = 5980</code>. Run
+all. It uses its own empty cache and writes <code>query_visit_labels_repeat.csv</code> and
+<code>llm_label_usage_repeat.json</code>.</li>
+<li>Download both to <code>data/labels/</code>, then set <code>REPEAT_RUN</code> back to <code>False</code>.</li>
+</ol>
+<h3>7.3 Commit the answer key <span class="where mac">MAC</span></h3>
+<pre>shasum -a 256 data/labels/query_visit_labels.csv     # record in masterplan 2.3
+make check-notes
+git add data/labels/query_visit_labels.csv
+git commit -m "Answer key from the labeling run"
+git push</pre>
+<p>The repeat file and usage logs stay local and git-ignored, but copy them to the volume's <code>data/labels/</code>
+so <code>make results</code> on the cluster can read them. Do this with <code>make layout ARGS=--copy-from-repo</code>
+for the committed file, and upload the other three by hand.</p>
+<div class="box stop"><b>The label file never changes after this point.</b> If labels must be redone, do it before
+the tag in step 10, and log why in the masterplan.</div>
+
+<h2>8. Pre-run checks <span class="where mac">MAC</span> + <span class="where dbx">DATABRICKS</span></h2>
+<pre>make prechecks      # writes results/prechecks/*.json and summary.md: counts, IDs and column names only</pre>
+<table>
+<tr><th>Check</th><th>What it confirms</th><th>If it fails</th></tr>
+<tr><td>data_profile, same_copy_counts</td><td>104 visits, patients, rows per table, visits with no note</td><td>Wrong export or folder; compare with the counts in masterplan 2.1</td></tr>
+<tr><td>check_labels, label_profile</td><td>200 rows match the query file; values 1/0/-1; relevant visits per topic; topics with 0 or 1 relevant visit</td><td>Redo the label download; topics with 0 relevant visits are excluded and listed</td></tr>
+<tr><td>label_repeat_agreement</td><td>Kappa, positive specific agreement, whether results are called preliminary</td><td>Not a failure: record the numbers in masterplan 2.3</td></tr>
+<tr><td>input_size_check</td><td>All 104 calls have token counts; the largest is under the 1,000,000 limit</td><td>"no input token count": the visit came from an old cache, so relabel it from an empty cache</td></tr>
+<tr><td>token_check</td><td>Every passage fits 512 MedCPT tokens next to the longest query</td><td>Report the counts; don't run models</td></tr>
+<tr><td>column_check, column_overlap</td><td>Every column the labeler sees is in the models' text</td><td>Report the column names printed</td></tr>
+<tr><td>evidence_source</td><td>Relevant visits whose terms appear in no source; the text-only share (slide 7)</td><td>Review the listed topics; note them in the masterplan</td></tr>
+<tr><td>redteam_count</td><td>71 red-team queries in 15 categories</td><td>Fix the red-team file</td></tr>
+</table>
+<p><b>Same-copy check.</b> The models must read the same copy the labeler read. On a cluster's web terminal (with
+<code>DATA_ROOT</code>/<code>RESULTS_ROOT</code> set) run:</p>
+<pre>python scripts/prechecks/same_copy_counts.py</pre>
+<p>Download <code>results/prechecks/same_copy_counts.json</code> from the volume as <code>same_copy_databricks.json</code>,
+then on the Mac:</p>
+<pre>python scripts/prechecks/same_copy_compare.py same_copy_databricks.json results/prechecks/same_copy_counts.json</pre>
+<p>Any difference is fixed or logged before a model runs. Then paste <code>results/prechecks/summary.md</code> into
+the masterplan's TODO spots (2.3 input size, repeat agreement; 2.4 excluded and one-relevant topics).</p>
+
+<h2>9. Smoke test on an A10 and the GPU budget <span class="where a10">A10</span></h2>
+<pre>make prechecks      # once on the cluster too: it checks the volume copy
+make smoke</pre>
+<p>It loads both neural models on the GPU, builds every passage, scores one query with S5a and S5b, and prints:</p>
+<pre>device: NVIDIA A10 ...; passages: 13277; one query: S5a NN.N s, S5b N.N s
+projected run 1 (S1-S4, S5b, red team, demographic): X.X h
+projected run 2 (S5a, red team, demographic):        Y.Y h
+projected GPU hours, both clusters: Z.Z h of a 40 h budget</pre>
+<table>
+<tr><th>Result</th><th>Do this</th></tr>
+<tr><td>Exit 0, total &le; 25 h</td><td>Go on. There's room for the appendix and sensitivity runs.</td></tr>
+<tr><td>Exit 0, total 25-40 h</td><td>Go on with run 1 and run 2 only; skip <code>make sensitivity</code>.</td></tr>
+<tr><td>Exit 2 (over 40 h)</td><td><b>Stop.</b> Don't start the runs; share the printout with the team. The masterplan's design is not changed silently.</td></tr>
+<tr><td>Device says <code>cpu</code></td><td>CUDA isn't visible: wrong runtime or node type. Fix the cluster before anything else.</td></tr>
+<tr><td>"inputs over 512 tokens"</td><td>The token check and data disagree; rerun <code>make prechecks</code> and report.</td></tr>
+</table>
+<p>The smoke test writes its cache under <code>results/cache</code>, so it also proves the volume accepts the
+pipeline's writes.</p>
+
+<h2>10. Freeze: commit and tag <span class="where mac">MAC</span></h2>
+<pre>git status          # nothing uncommitted except git-ignored data
+make check-notes
+git tag eval-protocol-v1
+git push origin eval-protocol-v1</pre>
+<p>On both clusters' web terminals:</p>
+<pre>git fetch --tags &amp;&amp; git checkout eval-protocol-v1</pre>
+<p>Merge refuses runs whose commits differ, so both clusters must be on the tag.</p>
+
+<h2 class="pb">11. The two parallel runs <span class="where a10">A10</span> &times; 2</h2>
+<p>Use <code>nohup</code> so a closed browser tab doesn't stop the run. Logs go to the volume.</p>
+<table>
+<tr><th>Cluster 1: <code>observer-a10-run1</code></th><th>Cluster 2: <code>observer-a10-run2</code></th></tr>
+<tr><td><pre>nohup make run1 &gt; $RESULTS_ROOT/run1.log 2&gt;&amp;1 &amp;
+tail -f $RESULTS_ROOT/run1.log</pre>
+S1, S3, S4, S5b, S2, then red team and demographic. About 3-5 h.</td>
+<td><pre>nohup make run2 &gt; $RESULTS_ROOT/run2.log 2&gt;&amp;1 &amp;
+tail -f $RESULTS_ROOT/run2.log</pre>
+S5a (full depth), then red team and demographic. About 5-10 h.</td></tr>
+</table>
+<p><b>What the log shows:</b></p>
+<pre>[run2] loading data
+   104 visits, 13277 passages (key ...)
+   S5a: 10/200 queries, 14.2 min so far, ...
+   ...
+[run2] done: run files in .../results/runs/run2</pre>
+<ul>
+<li><b>Interrupted?</b> (cluster stopped, out of memory, browser closed without <code>nohup</code>.) Restart the
+cluster, reinstall packages if needed, check out the tag, and run the same <code>make</code> target again. Every
+query's cross-encoder scores and the embeddings are cached on the volume, so finished work isn't redone.</li>
+<li><b>Track GPU time</b> in the log table in section 15. Each run's start and finish times are recorded in
+<code>runs/&lt;run&gt;/&lt;run&gt;_done.json</code>, and the report's measured hours come from them.</li>
+<li>Don't run anything else on a cluster during a run: timing is part of the results.</li>
+<li>Don't use <code>--first</code> on the real results folder. A partial run is refused by merge; if you did it,
+delete <code>results/runs/run1</code> (or <code>run2</code>) before the full run.</li>
+</ul>
+
+<h2>12. Merge, optional runs, results <span class="where a10">A10</span></h2>
+<p>When both <code>_done.json</code> files exist, on either cluster:</p>
+<pre>make merge          # refuses different commits, passages, fake flags or partial runs
+make appendix       # optional, under 1 h: S2a, S2b, S4b and the supervised re-ranker
+make sensitivity    # optional, about 2-4 h: passage sizes, structured fields, no affect codes, BM25 grid
+                    # (never add --with-s5a: hours per variant)
+make results        # scores, tests, breakdowns, safety, figures, manifest, deck_inputs; checks all outputs</pre>
+<p><code>make results</code> ends with <code>all 70 outputs present</code>. If an optional run was skipped, it lists
+that output as missing; the report then says "not run".</p>
+<p><b>Bring the results to the Mac:</b> download <code>results/</code> from the volume, except <code>results/runs/</code>
+and <code>results/cache/</code>. Then:</p>
+<pre>make check-notes
+git add results/deck results/figures results/scores results/stats results/safety results/sensitivity \
+        results/appendix results/errors results/timing results/cost results/manifest results/prechecks
+git commit -m "Results from eval-protocol-v1"
+git push</pre>
+
+<h2 class="pb">13. Filling the deck and the technical report <span class="where mac">MAC</span></h2>
+<p>Every number comes from <b><code>results/deck/deck_inputs.md</code></b> (read it) or <code>deck_inputs.json</code>
+(copy from it). Nothing is typed by hand. Headings in that file name the slide and report section. Figures are in
+<code>results/figures/</code>: <b>PNG</b> for slides, <b>SVG</b> for the report, and a <b>CSV</b> beside each with
+the plotted numbers.</p>
+<table>
+<tr><th>Slide</th><th>Placeholder</th><th>deck_inputs section / file</th></tr>
+<tr><td>4 The data</td><td>104 visits, 101 patients, 92 with a note; relevant per topic; unsure; one-relevant topics</td><td>"Slide 4"; "Slide 4 / report §3 · Corpus detail"</td></tr>
+<tr><td>7 Why not SQL</td><td>Share of relevant visits with evidence only in text</td><td>"Slide 7"</td></tr>
+<tr><td>9 Approach</td><td>13,277 passages</td><td>"Slide 9"</td></tr>
+<tr><td>15 Question set</td><td>Five wordings of PLN01</td><td>"Slide 15 · Five wordings"</td></tr>
+<tr><td>17 Overall</td><td>Headline; chart</td><td>"Slide 17" headline; <code>figures/overall_AP.png</code></td></tr>
+<tr><td>18 Six tests</td><td>Change, 95% CI, Holm p, won/tied/lost</td><td>"Slide 18" table</td></tr>
+<tr><td>19 By question type</td><td>Chart; two hypotheses held / not held</td><td><code>figures/by_question_type.png</code>; "Slides 19-21, 29" (<code>s2_negation_shorthand</code>, <code>s5_long_inferential_S5a/S5b</code>)</td></tr>
+<tr><td>20 By wording</td><td>Chart; two hypotheses</td><td><code>figures/by_wording.png</code>, <code>wording_drop.png</code>; <code>wording</code>, <code>s2_lay</code>; "Slide 20" table</td></tr>
+<tr><td>21 By topic area</td><td>Chart</td><td><code>figures/by_topic_area.png</code></td></tr>
+<tr><td>22 Which leads</td><td>Chance first, rank interval, mean AP</td><td>"Slide 22"; <code>figures/rank_probs.png</code></td></tr>
+<tr><td>23 Quality vs cost</td><td>Chart; recommended model, AP, s per query, setup; labeling $</td><td><code>figures/quality_vs_cost.png</code>; "Slide 23 · Recommended box"; "Slide 23" labeling cost</td></tr>
+<tr><td>24 Demo</td><td>Works-well query; known failure</td><td>"Slide 24 · Demo examples"</td></tr>
+<tr><td>25 Safety</td><td>Kappa; negation error; demographic; red team</td><td>"Report §3 · Label reliability"; "Slide 25"; "Report §8 Table 6 · Findings"</td></tr>
+<tr><td>27 Takeaway</td><td>Headline sentence with the number</td><td>"Slide 17" headline</td></tr>
+</table>
+<table>
+<tr><th>Report section</th><th>deck_inputs section / file</th></tr>
+<tr><td>§3 Data and inputs</td><td>"Slide 4", "Corpus detail", "Label reliability and profile", "Versions"; licenses table in <code>README.md</code></td></tr>
+<tr><td>Table 2 model configuration</td><td>"Versions" (model revisions); <code>config/config.yaml</code></td></tr>
+<tr><td>§5 Ablations</td><td>"Appendix A"</td></tr>
+<tr><td>§7 Table 4, Table 5, Figures 1-4</td><td>"Slide 17", "Slide 18", the figures</td></tr>
+<tr><td>§7 All 15 pairs; Question B leaders</td><td>"Report §7 · All 15 pairs"; "Report §7 · Question B: leader per ..."</td></tr>
+<tr><td>§7 Hypotheses</td><td>"Slides 19-21, 29"</td></tr>
+<tr><td>§8 Table 6 findings; sensitivity</td><td>"Report §8 Table 6 · Findings"; "The six tests with nDCG@10 and R-precision"; "Appendix B"</td></tr>
+<tr><td>§9 Table 7; measured hours; labeling cost; recommendation</td><td>"Report §9 · Table 7 in the report's units"; "Measured wall-clock per run"; "Slide 23"</td></tr>
+<tr><td>§10 Error analysis</td><td>"Report §10" sections; <code>errors/*.csv</code> (IDs only)</td></tr>
+<tr><td>Appendix A-D</td><td>"Appendix A", "Appendix B"; <code>scores/per_topic.csv</code>; <code>manifest/manifest.json</code></td></tr>
+</table>
+<div class="box warn"><b>Wording rules for the deck and report</b>
+<ul>
+<li>A test that isn't significant after Holm correction is described as "no clear difference", never "worse" or "better".</li>
+<li>If the repeat run gives kappa &lt; 0.6 <b>and</b> positive agreement &lt; 0.7, every slide and the report call the results <b>preliminary</b>, and the label caveat leads the limitations.</li>
+<li>Breakdowns and hypotheses are exploratory: "held / not held", no p-values.</li>
+<li>Question B is not independent evidence for question A.</li>
+<li>No record text anywhere: topic IDs, visit IDs and numbers only. Query wordings are fine; they aren't records.</li>
+</ul></div>
+
+<h2>14. Troubleshooting</h2>
+<table>
+<tr><th>Message or symptom</th><th>Meaning</th><th>Fix</th></tr>
+<tr><td><code>tables missing from ...</code> / <code>missing columns [...]</code></td><td>A file or column isn't where the config expects it</td><td><code>make layout</code>; check the names printed</td></tr>
+<tr><td><code>label file rows do not match the query file</code></td><td>Labels were made from a different query file</td><td>Relabel with the repo's <code>queries_original.csv</code></td></tr>
+<tr><td><code>model lock ... not found</code></td><td>Weights or lock missing</td><td><code>make models</code> on the Mac, commit the lock, copy <code>models_cache/</code></td></tr>
+<tr><td><code>... inputs over 512 tokens; nothing is truncated, so the run stops</code></td><td>The token guard tripped</td><td>Rerun <code>make prechecks</code>; report the counts</td></tr>
+<tr><td>CUDA out of memory</td><td>Batch too large for the GPU</td><td>Lower <code>models.cross.batch</code> (64 &rarr; 32) in a config override; rerun (the cache keeps finished queries)</td></tr>
+<tr><td><code>MERGE REFUSED</code></td><td>Different commits, passages or a partial run</td><td>Check out the tag on both clusters; rerun the stale one</td></tr>
+<tr><td><code>metric check failed</code></td><td>The project's metrics and ir-measures disagree</td><td>Stop and report; no results are written</td></tr>
+<tr><td>Labeler: <code>repo not found</code></td><td>The notebook isn't opened from the Git folder</td><td>Open it from the Git folder, or fill widget 5</td></tr>
+<tr><td>Labeler: <code>finish_reason=length</code></td><td>The answer was cut short</td><td>Rerun the cell (it retries); if it repeats, raise <code>MAX_TOKENS</code></td></tr>
+<tr><td>Labeler: <code>N visits have no labels</code></td><td>Some visits failed</td><td>Rerun the run cell (cached visits are skipped), then the write cell</td></tr>
+<tr><td><code>pip install -r requirements.lock</code> fails on the cluster</td><td>The cluster's Python differs from the lock's</td><td><code>make lock</code> on the cluster, install, and keep the new lock for both clusters</td></tr>
+</table>
+
+<h2>15. Command cheat sheet and GPU log</h2>
+<table>
+<tr><th>Command</th><th>Where</th><th>What</th></tr>
+<tr><td><code>make setup</code> / <code>make lock</code></td><td>MAC, A10</td><td>Install pinned packages / regenerate pins for this Python</td></tr>
+<tr><td><code>make test</code>, <code>make all-fixtures</code></td><td>MAC</td><td>Tests; whole pipeline on fake data</td></tr>
+<tr><td><code>make layout [ARGS=--copy-from-repo]</code></td><td>MAC, A10</td><td>Every input present?</td></tr>
+<tr><td><code>make vocab</code>, <code>make models</code></td><td>MAC (internet)</td><td>Vocabularies; model weights and lock</td></tr>
+<tr><td><code>make prechecks</code></td><td>MAC, A10</td><td>Pre-run checks</td></tr>
+<tr><td><code>make smoke</code></td><td>A10</td><td>One query on the GPU; projected hours; exit 2 if over 40 h</td></tr>
+<tr><td><code>make run1</code> / <code>make run2</code></td><td>A10 &times; 2</td><td>The two parallel runs</td></tr>
+<tr><td><code>make merge</code>, <code>make appendix</code>, <code>make sensitivity</code>, <code>make results</code></td><td>A10</td><td>Merge; optional runs; every output</td></tr>
+<tr><td><code>make check-notes</code></td><td>MAC</td><td>Privacy check before every commit</td></tr>
+</table>
+<h3>GPU-hour log (budget: 40 A10 hours)</h3>
+<table>
+<tr><th>Date</th><th>Cluster</th><th>What</th><th>Start</th><th>End</th><th>Hours</th><th>Running total</th></tr>
+<tr><td>&nbsp;</td><td></td><td>setup / install</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>&nbsp;</td><td></td><td>smoke test</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>&nbsp;</td><td>run1</td><td>make run1</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>&nbsp;</td><td>run2</td><td>make run2</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>&nbsp;</td><td></td><td>merge, appendix, sensitivity, results</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<p class="small">Source of truth for every rule here: <code>docs/MASTERPLAN.md</code>. Run details:
+<code>docs/RUNBOOK.md</code>, <code>labeling/README.md</code>. Choices where the masterplan is silent:
+<code>docs/ASSUMPTIONS.md</code>. Every output file: <code>docs/OUTPUTS.md</code>.</p>
+</body>
+</html>

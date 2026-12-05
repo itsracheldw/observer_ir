@@ -1,0 +1,6 @@
+visit_occurrence_id,communication_method_1,communication_method_2,overall_satisfaction_scale_2,open_ended_1
+1,1,0,10,Smooth visit.
+2,0,1,5,
+4,1,1,8,Brief.
+5,1,0,9,Discussed medication changes.
+6,0,0,7,Chest pain workup.

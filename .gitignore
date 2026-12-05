@@ -1,52 +1,27 @@
-# Python
+# data (never committed): only the query, red-team and label files and the vocabularies are tracked
+data/Tables/*
+data/Transcripts/*
+data/dictionary/*
+!data/Tables/.gitkeep
+!data/Tables/README.md
+!data/Transcripts/.gitkeep
+!data/Transcripts/README.md
+!data/dictionary/.gitkeep
+!data/dictionary/README.md
+data/labels/query_visit_labels_repeat.csv
+data/labels/llm_label_usage.json
+data/labels/llm_label_usage_repeat.json
+data/vocab/nltk_data/
+models_cache/*
+!models_cache/.gitkeep
+!models_cache/README.md
+results/*
+!results/.gitkeep
+!results/README.md
+results_fixtures/
 __pycache__/
-*.py[cod]
-*.egg-info/
+*.pyc
 .pytest_cache/
 .venv/
-venv/
-build/
-dist/
-
-# Environment / secrets
-.env
-.env.*
-
-# Clinical data: the Observer export never goes to GitHub (the folders are kept empty with .gitkeep)
-data/Tables/*
-!data/Tables/.gitkeep
-data/Transcripts/*
-!data/Transcripts/.gitkeep
-# the final label file goes in data/labels/ (committed after the label checks); the repeat run never is
-data/labels/query_visit_labels_repeat.csv
-# TREC run files (visit IDs and scores): kept local
-results/runs/*
-!results/runs/.gitkeep
-*.parquet
-# per-query outputs and failure sheets contain record IDs and note text
-results/*_per_example.csv
-results/*_failures.csv
-# hand-labeling sheets contain note excerpts
-results/label_pool*
-results/label_disagreements*
-# silver-label judgments quote notes
-results/silver/
-# service logs (query text, visit IDs)
-logs/
-
-# Editor / OS
+*.egg-info/
 .DS_Store
-.vscode/
-.idea/
-
-# public vocabularies downloaded by scripts/update_vocab.py (not committed; rerun to refresh)
-data/vocab/*
-!data/vocab/.gitkeep
-
-# repeat labeling run (protocol 2.3): compared locally, never committed
-query_visit_labels_repeat.csv
-# the labeling notebook holds personal workspace paths; commit only the cleaned prompt and settings (labeling/)
-*.ipynb
-# data dictionary and any other spreadsheet stay local
-*.xlsx
-*.xls

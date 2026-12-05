@@ -1,0 +1,14 @@
+{
+ "2": {
+  "input_tokens": 1074,
+  "output_tokens": 52
+ },
+ "4": {
+  "input_tokens": 1148,
+  "output_tokens": 54
+ },
+ "6": {
+  "input_tokens": 1222,
+  "output_tokens": 56
+ }
+}

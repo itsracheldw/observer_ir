@@ -1,0 +1,6 @@
+id,visit_occurrence_id,is_primary_dx,condition_source_value,condition_concept_id,concept_code
+1,1,Y,Hypertension,3001,I10
+2,2,Y,Alcohol use,3003,F10.10
+3,6,Y,"Chest pain, unspecified",3002,R07.9
+4,5,N,Hypertension,3001,I10
+5,3,N,Unknown code,9999,Z00.0

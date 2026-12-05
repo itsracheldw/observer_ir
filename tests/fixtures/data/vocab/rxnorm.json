@@ -1,0 +1,14 @@
+{
+ "synonym_groups": [
+  [
+   "atorvastatin",
+   "lipitor"
+  ]
+ ],
+ "classes": {
+  "statin": [
+   "atorvastatin",
+   "simvastatin"
+  ]
+ }
+}

@@ -1,154 +1,197 @@
-"""Download the public medical vocabularies that core/knowledge.py reads, into data/vocab/ (or OBSERVER_VOCAB_DIR).
+"""Fetch S2's published vocabularies into data/vocab/ (masterplan 3.2), with VERSIONS.json (source, URL, date,
+SHA-256 of what was downloaded), and NLTK's English stopwords. Needs internet; run on the Mac if the cluster has
+none, then commit data/vocab/*.json.
 
-    python scripts/update_vocab.py                 # everything (about 5 minutes; needs internet)
-    python scripts/update_vocab.py --only abbrev   # or: --only rxnorm
-    python scripts/update_vocab.py --abbrev-file Metainventory_Version1.0.0.csv   # an already downloaded copy
+    python scripts/update_vocab.py
 
-Sources (all public, no account or key):
-- NLM RxClass API: every FDA Established Pharmacologic Class (EPC) and its ingredients.
-- NLM RxNorm API: the brand names of each of those ingredients.
-- Medical Abbreviation and Acronym Meta-Inventory (Grossman Liu et al., 2021), GitHub: abbreviations and their senses.
-
-Only public class IDs and RxNorm concept IDs are sent to NLM, never anything from the visits. The files are not
-committed (the inventory's sources carry their own terms); rerun this to refresh them, e.g. monthly. In Colab, point
-OBSERVER_VOCAB_DIR at a folder on the Penn Drive so a new runtime doesn't download again.
+Only entries that a query phrase can reach are kept (S2 only ever looks up the query's own words), so the files
+stay small; the full downloads are not committed. See docs/ASSUMPTIONS.md.
+  - RxNorm / RxClass: RxNav REST APIs (NLM). For each query phrase that is an exact RxNorm ingredient or brand name,
+    its ingredient and brand names; for each phrase that is an RxClass class name, the class's member ingredients.
+  - Medical abbreviation meta-inventory (Grossman Liu et al., 2021): its public release file.
+  - HPO (Kohler et al., 2021): hp.json; exact synonyms and layperson synonyms only, no parents or children.
 """
-import argparse
+from __future__ import annotations
+
 import csv
+import hashlib
 import io
 import json
+import re
 import sys
 import time
 import urllib.parse
 import urllib.request
-from collections import Counter, defaultdict
-from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+import _boot  # noqa: F401
 
-from core import knowledge  # noqa: E402
+from observer_eval.config import load_config
+from observer_eval.io.queries import load_queries, load_red_team
 
 RXNAV = "https://rxnav.nlm.nih.gov/REST"
-META_URL = ("https://raw.githubusercontent.com/lisavirginia/clinical-abbreviations/master/metainventory/"
-            "Metainventory_Version1.0.0.csv")
-csv.field_size_limit(10_000_000)
+META_URLS = [
+    "https://raw.githubusercontent.com/lisavirginia/clinical-abbreviations/master/metainventory/Metainventory_Version1.0.0.csv",
+]
+HPO_URL = "https://github.com/obophenotype/human-phenotype-ontology/releases/latest/download/hp.json"
+LAY = "layperson"
 
 
-def fetch(url, tries=4, timeout=60):
-    for i in range(tries):
+def get(url: str, retries: int = 4, timeout: int = 60) -> bytes:
+    last = None
+    for k in range(retries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "observer-ir-vocab/1.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": "observer-eval-vocab/1.0"})
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read()
-        except Exception as e:  # noqa: BLE001 - network hiccup: back off and retry
-            if i == tries - 1:
-                raise RuntimeError(f"{url}: {e}") from e
-            time.sleep(2 ** i)
+        except Exception as e:  # noqa: BLE001
+            last = e
+            time.sleep(2 ** k)
+    raise RuntimeError(f"download failed after {retries} tries: {url} ({type(last).__name__})")
 
 
-def get_json(path, **params):
-    time.sleep(0.06)  # NLM asks for at most 20 requests per second
-    return json.loads(fetch(f"{RXNAV}/{path}?{urllib.parse.urlencode(params)}"))
+def norm(s: str) -> str:
+    return " ".join(re.findall(r"[a-z0-9_]+", str(s).lower()))
 
 
-def epc_classes():
-    """[(class ID, class name)] for every FDA Established Pharmacologic Class."""
-    data = get_json("rxclass/allClasses.json", classTypes="EPC")
-    rows = (data.get("rxclassMinConceptList") or {}).get("rxclassMinConcept") or []
-    return [(r["classId"], r["className"]) for r in rows if r.get("classId") and r.get("className")]
-
-
-def class_members(class_id):
-    """[(rxcui, ingredient name)] of a class (FDA labels; DailyMed if the labels give none)."""
-    for source in ("FDASPL", "DAILYMED"):
-        try:
-            data = get_json("rxclass/classMembers.json", classId=class_id, relaSource=source, rela="has_EPC")
-        except RuntimeError:
-            continue
-        rows = (data.get("drugMemberGroup") or {}).get("drugMember") or []
-        out = [(m["minConcept"]["rxcui"], m["minConcept"]["name"].lower()) for m in rows
-               if (m.get("minConcept") or {}).get("tty") in ("IN", "PIN", "MIN")]
-        if out:
-            return out
-    return []
-
-
-def brand_names(rxcui):
+def query_ngrams(cfg, max_n=6) -> set[str]:
+    texts = [q.text for q in load_queries(cfg)]
     try:
-        data = get_json(f"rxcui/{rxcui}/related.json", tty="BN")
-    except RuntimeError:
-        return []
-    groups = (data.get("relatedGroup") or {}).get("conceptGroup") or []
-    return sorted({p["name"] for g in groups for p in (g.get("conceptProperties") or []) if p.get("name")})
+        texts += [q.text for q in load_red_team(cfg)]
+    except Exception:  # noqa: BLE001 - the red-team file is optional here
+        pass
+    out = set()
+    for t in texts:
+        w = re.findall(r"[a-z0-9_]+", t.lower())
+        for n in range(1, max_n + 1):
+            out |= {" ".join(w[i:i + n]) for i in range(len(w) - n + 1)}
+    return out
 
 
-def pull_rxnorm(out_dir, workers=6):
-    classes = epc_classes()
-    print(f"RxClass: {len(classes)} EPC classes; fetching members ...", flush=True)
-    members, ingredients = {}, {}
-    with ThreadPoolExecutor(workers) as pool:
-        for (cid, name), rows in zip(classes, pool.map(lambda c: class_members(c[0]), classes)):
-            if rows:
-                members[name] = sorted({n for _, n in rows})
-                ingredients.update({n: r for r, n in rows})
-    print(f"  {len(members)} classes with members, {len(ingredients)} ingredients; fetching brand names ...", flush=True)
-    names = sorted(ingredients)
-    brands = {}
-    with ThreadPoolExecutor(workers) as pool:
-        for n, bns in zip(names, pool.map(lambda n: brand_names(ingredients[n]), names)):
-            bns = [b for b in bns if b.lower() != n]
-            if bns:
-                brands[n] = bns
-    (out_dir / "drug_classes.json").write_text(json.dumps(members, indent=0, sort_keys=True), encoding="utf-8")
-    (out_dir / "brands.json").write_text(json.dumps(brands, indent=0, sort_keys=True), encoding="utf-8")
-    print(f"  wrote drug_classes.json ({len(members)}) and brands.json ({len(brands)})")
-    return {"classes": len(members), "ingredients": len(ingredients), "brands": len(brands)}
+# ---------------------------------------------------------------- parsers (unit-tested offline)
 
 
-def build_abbreviations(text, senses=5):
-    """{SHORT FORM: [most common senses]}: each sense counted once per source row, ranked by how many rows (from how
-    many inventories) give it."""
-    count, shown = defaultdict(Counter), defaultdict(Counter)
-    for r in csv.DictReader(io.StringIO(text), delimiter="|"):
-        sf = (r.get("SF") or "").strip()
-        lf = (r.get("LF") or "").strip()
-        key = (r.get("NormLF") or lf).strip().lower()
-        if not (1 < len(sf) <= 10) or not lf or len(lf) > 60:
+def parse_metainventory(raw: bytes, keep: set[str]) -> dict:
+    text = raw.decode("utf-8", errors="ignore")
+    first = text.splitlines()[0] if text else ""
+    delim = "|" if first.count("|") > first.count(",") else ","
+    rows = csv.DictReader(io.StringIO(text), delimiter=delim)
+    cols = {c.lower(): c for c in rows.fieldnames or []}
+    sf_c = cols.get("sf") or cols.get("normsf")
+    lf_c = cols.get("lf") or cols.get("normlf")
+    if not sf_c or not lf_c:
+        raise RuntimeError(f"meta-inventory: SF/LF columns not found in {list(cols)}")
+    out: dict[str, set] = {}
+    for r in rows:
+        sf, lf = norm(r[sf_c]), norm(r[lf_c])
+        if sf and lf and sf != lf and (sf in keep or lf in keep):
+            out.setdefault(sf, set()).add(lf)
+    return {k: sorted(v) for k, v in sorted(out.items())}
+
+
+def parse_hpo(raw: bytes, keep: set[str]) -> tuple[list, str]:
+    data = json.loads(raw)
+    graph = data["graphs"][0]
+    version = (graph.get("meta") or {}).get("version", "unknown")
+    groups = []
+    for node in graph.get("nodes", []):
+        label = node.get("lbl")
+        if not label or not str(node.get("id", "")).startswith("http://purl.obolibrary.org/obo/HP_"):
             continue
-        count[sf.upper()][key] += 1
-        shown[(sf.upper(), key)][lf.lower()] += 1
-    return {sf: [shown[(sf, k)].most_common(1)[0][0] for k, _ in c.most_common(senses)] for sf, c in count.items()}
+        names = {norm(label)}
+        for syn in (node.get("meta") or {}).get("synonyms", []) or []:
+            pred, stype = syn.get("pred", ""), str(syn.get("synonymType", ""))
+            if pred == "hasExactSynonym" or stype.endswith(LAY):
+                names.add(norm(syn.get("val", "")))
+        names.discard("")
+        if len(names) > 1 and names & keep:
+            groups.append(sorted(names))
+    return groups, version
 
 
-def pull_abbreviations(out_dir, path=None):
-    text = Path(path).read_text(encoding="utf-8") if path else fetch(META_URL, timeout=300).decode("utf-8")
-    ab = build_abbreviations(text)
-    (out_dir / "abbreviations.json").write_text(json.dumps(ab, separators=(",", ":"), sort_keys=True), encoding="utf-8")
-    print(f"Meta-inventory: wrote abbreviations.json ({len(ab)} short forms)")
-    return {"abbreviations": len(ab)}
+def rx_group(term: str) -> list[str]:
+    """Ingredient and brand names related to an exact RxNorm name (empty if none)."""
+    d = json.loads(get(f"{RXNAV}/rxcui.json?name={urllib.parse.quote(term)}&search=0"))
+    ids = (d.get("idGroup") or {}).get("rxnormId") or []
+    names = set()
+    for rxcui in ids[:3]:
+        rel = json.loads(get(f"{RXNAV}/rxcui/{rxcui}/related.json?tty=IN+BN"))
+        for g in (rel.get("relatedGroup") or {}).get("conceptGroup", []) or []:
+            for c in g.get("conceptProperties", []) or []:
+                names.add(norm(c.get("name", "")))
+    names.discard("")
+    return sorted(names | {norm(term)}) if len(names) >= 1 else []
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--only", choices=["rxnorm", "abbrev"])
-    ap.add_argument("--abbrev-file", help="a downloaded copy of the meta-inventory CSV")
-    ap.add_argument("--out", help="folder (default OBSERVER_VOCAB_DIR or data/vocab)")
-    args = ap.parse_args()
-    out_dir = Path(args.out) if args.out else knowledge.vocab_dir()
-    out_dir.mkdir(parents=True, exist_ok=True)
-    meta_path = out_dir / "meta.json"
-    meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
-    if args.only in (None, "abbrev"):
-        meta["abbreviations"] = pull_abbreviations(out_dir, args.abbrev_file)
-    if args.only in (None, "rxnorm"):
-        meta["rxnorm"] = pull_rxnorm(out_dir)
-    meta["pulled"] = time.strftime("%Y-%m-%d")
-    meta_path.write_text(json.dumps(meta, indent=1), encoding="utf-8")
-    knowledge.reset()
-    print("knowledge:", knowledge.status())
+def rx_class(term: str) -> list[str]:
+    d = json.loads(get(f"{RXNAV}/rxclass/class/byName.json?className={urllib.parse.quote(term)}"))
+    members = set()
+    for c in ((d.get("rxclassMinConceptList") or {}).get("rxclassMinConcept") or [])[:3]:
+        src = {"EPC": "DAILYMED", "MOA": "DAILYMED", "PE": "DAILYMED"}.get(c.get("classType"), "ATC")
+        m = json.loads(get(f"{RXNAV}/rxclass/classMembers.json?classId={urllib.parse.quote(c['classId'])}"
+                           f"&relaSource={src}"))
+        for x in (m.get("drugMemberGroup") or {}).get("drugMember", []) or []:
+            members.add(norm((x.get("minConcept") or {}).get("name", "")))
+    members.discard("")
+    return sorted(members)
+
+
+def main() -> int:
+    cfg = load_config()
+    vdir = Path(cfg.paths.vocab_dir)
+    vdir.mkdir(parents=True, exist_ok=True)
+    keep = query_ngrams(cfg)
+    words = {k for k in keep if len(k) > 2}
+    versions = {"retrieved": date.today().isoformat(), "query_ngrams": len(keep)}
+    import nltk
+    nltk.download("stopwords", download_dir=str(cfg.paths.nltk_data), quiet=True)
+    from nltk.corpus import stopwords
+    nltk.data.path.insert(0, str(cfg.paths.nltk_data))
+    (vdir / "stopwords_english.txt").write_text("\n".join(sorted(stopwords.words("english"))) + "\n")
+    versions["nltk_stopwords"] = {"nltk": nltk.__version__, "file": "stopwords_english.txt"}
+
+    raw = None
+    for url in META_URLS:
+        try:
+            raw = get(url)
+            versions["abbreviations"] = {"url": url, "sha256": hashlib.sha256(raw).hexdigest()}
+            break
+        except RuntimeError as e:
+            print(e)
+    if raw is None:
+        print("abbreviation meta-inventory could not be downloaded; set META_URLS in this script")
+        return 1
+    ab = parse_metainventory(raw, keep)
+    (vdir / "abbreviations.json").write_text(json.dumps({"abbreviations": ab}, indent=1))
+    print(f"abbreviations: {len(ab)} short forms kept")
+
+    raw = get(HPO_URL, timeout=300)
+    groups, version = parse_hpo(raw, keep)
+    versions["hpo"] = {"url": HPO_URL, "version": version, "sha256": hashlib.sha256(raw).hexdigest()}
+    (vdir / "hpo.json").write_text(json.dumps({"groups": groups}, indent=1))
+    print(f"hpo: {len(groups)} synonym groups kept")
+
+    syn, classes = [], {}
+    for term in sorted(words):
+        time.sleep(0.06)                     # RxNav asks for at most 20 requests a second
+        try:
+            g = rx_group(term)
+            if len(g) > 1:
+                syn.append(g)
+            members = rx_class(term)
+            if members:
+                classes[term] = members
+        except RuntimeError as e:
+            print(f"   rxnav: {e}")
+    uniq = sorted({tuple(g) for g in syn})
+    (vdir / "rxnorm.json").write_text(json.dumps({"synonym_groups": [list(g) for g in uniq], "classes": classes},
+                                                 indent=1))
+    versions["rxnorm"] = {"api": RXNAV, "groups": len(uniq), "classes": len(classes)}
+    (vdir / "VERSIONS.json").write_text(json.dumps(versions, indent=1))
+    print(f"rxnorm: {len(uniq)} name groups, {len(classes)} classes; versions in {vdir / 'VERSIONS.json'}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

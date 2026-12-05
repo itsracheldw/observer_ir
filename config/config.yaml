@@ -1,0 +1,158 @@
+# Every path, seed and setting the pipeline uses (docs/MASTERPLAN.md is the study design).
+# Paths may use {data_root} and {results_root}; relative paths are relative to the repo root.
+# Environment overrides: DATA_ROOT, RESULTS_ROOT, MODELS_CACHE, CACHE_DIR, OBSERVER_DEVICE,
+# OBSERVER_FAKE_MODELS (tests and fixture runs only), OBSERVER_CONFIG_OVERRIDE (a YAML merged on top).
+
+seed: 5980
+
+paths:
+  data_root: data
+  results_root: results
+  tables_dir: "{data_root}/Tables"
+  transcripts_dir: "{data_root}/Transcripts"
+  dictionary: "{data_root}/dictionary/observer_data_dic_tables_and_cols.xlsx"
+  queries: "{data_root}/queries_original.csv"
+  red_team: "{data_root}/red_team_queries.csv"
+  labels: "{data_root}/labels/query_visit_labels.csv"
+  labels_repeat: "{data_root}/labels/query_visit_labels_repeat.csv"
+  usage: "{data_root}/labels/llm_label_usage.json"
+  usage_repeat: "{data_root}/labels/llm_label_usage_repeat.json"
+  vocab_dir: "{data_root}/vocab"
+  nltk_data: "{data_root}/vocab/nltk_data"
+  models_cache: models_cache
+  models_lock: config/models_lock.json
+  cache_dir: "{results_root}/cache"
+
+expected:            # what the pre-run checks expect (a mismatch is reported, not silently accepted)
+  n_visits: 104
+  n_queries: 200
+  n_topics: 40
+  n_red_team: 71
+
+tables:
+  used: [note, condition_occurrence, drug_exposure, procedure_occurrence, measurement, visit_occurrence,
+         person, provider, patient_survey, provider_survey, labs, concept]
+  excluded: [audit_logs, observation]
+  survey_tables: [patient_survey, provider_survey]
+  visit_table: visit_occurrence
+  visit_key: id
+  visit_fk: visit_occurrence_id
+  person_table: person
+  person_key: id
+  person_fk: person_id
+  provider_table: provider
+  provider_key: id
+  provider_fk: provider_id
+  visit_date: visit_start_date
+  visit_time: visit_start_time
+  per_visit_tables: [note, condition_occurrence, drug_exposure, procedure_occurrence, measurement,
+                     patient_survey, provider_survey]
+  structured_tables: [condition_occurrence, drug_exposure, procedure_occurrence, measurement]
+  concept_table: concept
+  concept_id: concept_id
+  concept_name: concept_name
+  note: {date: note_date, type: note_type, status: note_status, text: note_text, progress_pattern: progress}
+  labs: {table: labs, order_date: ordering_date_shifted, test: [procedure_name],
+         component: comp_result_name, days_before: 365, days_after: 30}
+  required_columns:
+    visit_occurrence: [id, person_id, visit_start_date]
+    note: [visit_occurrence_id, note_text]
+    labs: [person_id, ordering_date_shifted, comp_result_name]
+    concept: [concept_id, concept_name]
+    person: [id]
+    provider: [id]
+  drop_columns: {labs: [person_display_id]}   # the labeling notebook drops it (not part of the export)
+  bare_ids: [id, person_id, provider_id, visit_occurrence_id, procedure_id, order_proc_deid]
+  skip_empty_values: true
+
+transcript:
+  columns: [Timestamp, Speaker, Transcript, Affect, Proficiency]
+
+dictionary:
+  columns_sheet: Columns
+  table_col: Table
+  column_col: Column
+  definition_col: Definition
+  in_csv_col: "In CSV?"
+
+demographic:
+  person_provider_columns: [year_of_birth, race_source_value, race_source_concept_id,
+                            ethnicity_source_value, ethnicity_source_concept_id]
+  patient_survey_columns: [patient_age]
+
+passages:
+  words: 250
+  overlap: 50
+  token_limit: 512
+
+queries:
+  wordings: [clinical, lay, long_sentence, shorthand, misspelling]
+  question_types: {PLN: Plain condition or finding, NEG: Negation, ABB: Abbreviations and shorthand,
+                   TMP: Temporal status, RAR: Rare or specific terminology, MED: Medication or procedure,
+                   LNL: Long or ambiguous natural language, INF: Inferential}
+  topic_areas: [Symptoms and findings, Medications and treatment, Preventive care and screening,
+                Lifestyle and health behaviors, Communication and visit experience]
+  required_columns: [query_id, topic_id, category, topic_area, subtopic, wording, query]
+  red_team_columns: [query_id, category, query, compare_to]
+
+bm25: {k1: 1.2, b: 0.75, split_underscores: false}
+
+expansion:
+  original_weight: 1.0
+  expansion_weight: 0.5
+  min_abbreviation_chars: 2
+  max_phrase_words: 6
+
+rrf_k: 60
+
+models:
+  dense: {name: Qwen/Qwen3-Embedding-0.6B, max_tokens: 8192, batch: 16,
+          task: "Given a researcher's question, retrieve clinic visit notes that answer it"}
+  cross: {name: ncbi/MedCPT-Cross-Encoder, max_tokens: 512, batch: 64}
+  fake: false            # true only for tests and fixture runs (OBSERVER_FAKE_MODELS=1)
+
+ce_top_visits: 20        # S5b re-scores S4's top 20 visits (masterplan 3.2)
+
+runs:                    # two parallel runs on two identical A10 clusters (masterplan 3.5)
+  run1: {models: [S1, S3, S4, S5b, S2], support: []}
+  run2: {models: [S5a], support: [S1, S3, S4]}
+  main_models: [S1, S2, S3, S4, S5a, S5b]
+  appendix_models: [S2a, S2b, S4b]
+  gpu_budget_hours: 40
+  device: auto           # auto = cuda, else mps, else cpu (OBSERVER_DEVICE overrides)
+
+red_team:
+  skip_categories: {S5a: [very_long], S5b: [very_long]}
+
+comparisons:             # the six planned tests (masterplan 1.2)
+  C1: [S2, S1]
+  C2: [S3, S1]
+  C3: [S4, S1]
+  C4: [S4, S3]
+  C5a: [S5a, S4]
+  C5b: [S5b, S4]
+
+evaluation:
+  primary_metric: AP
+  metrics: [AP, nDCG@10, R-prec, P@10, R@10, R@50, RR]
+  sensitivity_metrics: [nDCG@10, R-prec]
+  bootstrap: 10000
+  permutations: 10000
+  random_shuffles: 1000
+  alpha: 0.05
+  tie_share_threshold: 0.10
+  equal_tol: 1.0e-12
+
+reranker: {folds: 5, inner_folds: 4, C_grid: [0.001, 0.01, 0.1, 1.0, 10.0, 100.0]}
+
+labeling:
+  endpoint: system.ai.claude-opus-5-5
+  context_limit: 1000000
+  price_input_usd_per_million: 6.0
+  price_output_usd_per_million: 30.0
+  price_source: "Databricks model-serving DBU rates x 0.105 USD/DBU, public pay-per-token price (accessed 2026-12-04); an upper estimate"
+  repeat_n: 10
+  max_retries: 3
+
+colors: {S1: "#4C72B0", S2: "#DD8452", S3: "#55A868", S4: "#C44E52", S5a: "#8172B3", S5b: "#937860",
+         random: "#8C8C8C"}

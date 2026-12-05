@@ -1,58 +1,71 @@
-"""A tiny made-up corpus for the unit tests: placeholder words only, no real or realistic records.
-
-Two visits (IDs 1 and 2) from two persons, with every kind of source the document builder handles, plus the two
-excluded tables holding a marker word that must never reach the text.
-"""
-import csv
+"""Shared test setup: the synthetic fixtures (scripts/make_fixtures.py) with fake models, results in a temp folder.
+No test reads real data."""
+import os
+import sys
+from pathlib import Path
 
 import pytest
 
-
-def write(path, header, rows):
-    with open(path, "w", encoding="utf-8", newline="") as fh:
-        w = csv.writer(fh)
-        w.writerow(header)
-        w.writerows(rows)
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "scripts"))
 
 
-@pytest.fixture
-def toy_data(tmp_path):
-    t, tr = tmp_path / "Tables", tmp_path / "Transcripts"
-    t.mkdir()
-    tr.mkdir()
-    write(t / "visit_occurrence.csv",
-          ["id", "person_id", "provider_id", "visit_start_date", "visit_source_value", "tier_id"],
-          [[1, 10, 100, "2024-03-01", "alpha clinic", "2"], [2, 20, 100, "2024-06-15", "beta clinic", ""]])
-    write(t / "person.csv", ["id", "year_of_birth", "gender_source_value", "gender_concept_id"],
-          [[10, "1950", "gx", "9001"], [20, "1960", "gy", "9002"]])
-    write(t / "provider.csv", ["id", "year_of_birth", "gender_source_value"], [[100, "1970", "gz"]])
-    write(t / "concept.csv", ["concept_id", "concept_name"],
-          [["9001", "conceptone"], ["9002", "concepttwo"], ["7001", "official zork name"]])
-    write(t / "note.csv",
-          ["id", "person_id", "provider_id", "visit_occurrence_id", "note_date", "note_text", "note_type",
-           "note_status"],
-          [[1, 10, 100, 1, "2024-03-01", "other words &amp; more", "Letter", "signed"],
-           [2, 10, 100, 1, "2024-03-02", "progress words here", "Progress Notes", "signed"],
-           [3, 20, 100, 2, "2024-06-15", "plain words for two", "Progress Notes", "final"]])
-    write(t / "condition_occurrence.csv",
-          ["id", "visit_occurrence_id", "is_primary_dx", "condition_source_value", "condition_concept_id",
-           "concept_code"],
-          [[5, 1, "Y", "zork thing", "7001", "Z99.1"]])
-    write(t / "patient_survey.csv", ["visit_occurrence_id", "visit_related_4", "open_ended_1"],
-          [[1, "3", "free answer words"]])
-    write(t / "labs.csv",
-          ["id", "person_id", "ordering_date_shifted", "procedure_id", "procedure_name", "comp_result_name",
-           "ord_value", "person_display_id"],
-          [[1, 10, "2023-03-02", 1, "labx", "compa", "old", "D1"],     # 365 days before visit 1: in
-           [2, 10, "2023-03-01", 1, "labx", "compb", "tooold", "D1"],  # 366 days before: out
-           [3, 10, "2024-03-31", 1, "laby", "compa", "late", "D1"],    # 30 days after: in
-           [4, 10, "2024-04-01", 1, "laby", "compb", "toolate", "D1"],  # 31 days after: out
-           [5, 10, "2024-02-01", 1, "labx", "compa", "newer", "D1"],   # same test as row 1, later: kept
-           [6, 10, "", 1, "labz", "compa", "nodate", "D1"],            # no date: out
-           [7, 20, "2024-06-01T10:00:00Z", 1, "labx", "compa", "two", "D2"]])
-    write(t / "audit_logs.csv", ["id", "visit_occurrence_id", "action"], [[1, 1, "forbiddenmarker"]])
-    write(t / "observation.csv", ["id", "visit_occurrence_id", "path"], [[1, 1, "forbiddenmarker"]])
-    head = ["Timestamp", "Speaker", "Transcript", "Affect", "Proficiency"]
-    write(tr / "1.csv", head, [["00:00:05", "S1", "second line", "", ""], ["00:00:01", "S2", "first line", "A", "P"]])
-    write(tr / "2.csv", head, [["00:00:01", "S1", "only line", "B", "Q"]])
-    return t, tr
+@pytest.fixture(scope="session")
+def fx_env(tmp_path_factory):
+    if not (ROOT / "tests" / "fixtures" / "data" / "queries_original.csv").exists():
+        import make_fixtures
+        make_fixtures.main()
+    results = tmp_path_factory.mktemp("results")
+    old = {k: os.environ.get(k) for k in ("OBSERVER_CONFIG_OVERRIDE", "OBSERVER_FAKE_MODELS", "RESULTS_ROOT")}
+    os.environ["OBSERVER_CONFIG_OVERRIDE"] = str(ROOT / "tests" / "fixtures" / "config_fixture.yaml")
+    os.environ["OBSERVER_FAKE_MODELS"] = "1"
+    os.environ["RESULTS_ROOT"] = str(results)
+    yield results
+    for k, v in old.items():
+        if v is None:
+            os.environ.pop(k, None)
+        else:
+            os.environ[k] = v
+
+
+@pytest.fixture(scope="session")
+def cfg(fx_env):
+    from observer_eval.config import load_config
+    return load_config()
+
+
+@pytest.fixture(scope="session")
+def corpus(cfg):
+    from observer_eval.corpus.document_builder import CorpusBuilder
+    from observer_eval.io.dictionary import load_dictionary
+    from observer_eval.io.tables import load_tables
+    from observer_eval.io.transcripts import load_transcripts
+    tables = load_tables(cfg)
+    transcripts, _ = load_transcripts(cfg)
+    b = CorpusBuilder(cfg, tables, transcripts, load_dictionary(cfg))
+    return b, b.build()
+
+
+@pytest.fixture(scope="session")
+def pipe(cfg):
+    from observer_eval.runner import Pipeline
+    return Pipeline(cfg, run_tag="test", log=lambda m: None)
+
+
+@pytest.fixture(scope="session")
+def full_run(cfg):
+    """Both runs, red team, demographic, merge and results on the fixtures (fake models)."""
+    from observer_eval.merge import merge
+    from observer_eval.prechecks import run_all
+    from observer_eval.results import run_results
+    from observer_eval.runner import Pipeline
+    q = lambda m: None  # noqa: E731
+    run_all(cfg, log=q)
+    for tag in ("run1", "run2"):
+        Pipeline(cfg, tag, log=q).run_main()
+        Pipeline(cfg, tag, log=q).run_redteam()
+        Pipeline(cfg, tag, variant="demographic", log=q).run_variant("nodemo")
+    merge(cfg)
+    Pipeline(cfg, run_tag="appendix", log=q).run_variant("main", models=list(cfg.runs.appendix_models))
+    return run_results(cfg, log=q)

@@ -1,99 +1,123 @@
-"""Privacy check before a commit: no records, no note text, nothing that must stay local.
+"""Privacy check before every commit (masterplan 5.5). Blocks a commit if a staged file:
+  - lies under a data folder that is never committed (tables, transcripts, dictionary, label repeat/usage files,
+    model files, run files and caches);
+  - is a CSV/JSON under results/ or docs/ holding a run of more than 20 consecutive words (looks like record text);
+  - shares any 10-word run with the local notes or transcripts (only when the data are present on this machine).
+Prints file names and counts only, never text.
 
-    python scripts/check_no_notes.py            # checks the files staged with `git add`
-    python scripts/check_no_notes.py FILE ...   # checks these files instead
-
-Fails (exit code 1) when a file to commit
-  - is a data or record file: anything under data/Tables or data/Transcripts (except .gitkeep), any .xlsx / .xls
-    spreadsheet, any notebook (.ipynb), run files under results/runs/, logs/
-  - contains 10 or more words in a row copied from a clinic note (data/Tables/note.csv), a visit transcript
-    (data/Transcripts/*.csv) or an open-ended survey answer
-Prints file names and counts only, never the matching text.
+    python scripts/check_no_notes.py            # the staged files
+    python scripts/check_no_notes.py FILE ...   # these files
 """
+from __future__ import annotations
+
 import csv
-import html
+import io
+import json
 import re
 import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-TABLES = ROOT / "data" / "Tables"
-TRANSCRIPTS = ROOT / "data" / "Transcripts"
-N = 10  # words in a row that count as copied record text
-BLOCKED = [r"^data/(Tables|Transcripts)/(?!\.gitkeep$)", r"^results/runs/(?!\.gitkeep$)", r"^logs/",
-           r"\.parquet$", r"\.xlsx?$", r"\.ipynb$", r"_repeat\.csv$"]
-# free-text columns whose words must never appear in a committed file
-TEXT_COLUMNS = {"note.csv": ["note_text"], "patient_survey.csv": None, "provider_survey.csv": None}
+ROOT = Path(__file__).resolve().parents[1]
+BLOCKED = ["data/Tables/", "data/Transcripts/", "data/dictionary/", "models_cache/", "results/runs/",
+           "results/cache/", "results_fixtures/", "data/labels/query_visit_labels_repeat.csv",
+           "data/labels/llm_label_usage.json", "data/labels/llm_label_usage_repeat.json"]
+ALLOWED = {"README.md", ".gitkeep"}
+WORDS = re.compile(r"[A-Za-z][A-Za-z'\-]*")
 
 
-def words(text):
-    return re.findall(r"[a-z0-9]+", html.unescape(text).lower())
+def staged() -> list[str]:
+    out = subprocess.run(["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"], capture_output=True,
+                         text=True, cwd=ROOT)
+    return [p for p in out.stdout.splitlines() if p.strip()]
 
 
-def note_shingles():
-    """Every run of N words from the notes and transcripts, as a set of tuples. Empty if they are not on this machine."""
-    csv.field_size_limit(10 ** 9)
+def longest_word_run(text: str) -> int:
+    """Longest run of consecutive word-like tokens (punctuation at the edges allowed)."""
+    best = cur = 0
+    for tok in str(text).split():
+        if WORDS.fullmatch(tok.strip(".,;:!?()\"'")):
+            cur += 1
+            best = max(best, cur)
+        else:
+            cur = 0
+    return best
+
+
+def strings_in(path: Path):
+    text = path.read_text(encoding="utf-8", errors="ignore")
+    if path.suffix == ".json":
+        try:
+            data = json.loads(text)
+        except ValueError:
+            yield text
+            return
+        stack = [data]
+        while stack:
+            x = stack.pop()
+            if isinstance(x, dict):
+                stack.extend(x.values())
+                stack.extend(k for k in x.keys() if isinstance(k, str))
+            elif isinstance(x, list):
+                stack.extend(x)
+            elif isinstance(x, str):
+                yield x
+    else:
+        for row in csv.reader(io.StringIO(text)):
+            yield from row
+
+
+def shingles(text: str, n: int = 10) -> set:
+    w = [x.lower() for x in WORDS.findall(text)]
+    return {" ".join(w[i:i + n]) for i in range(len(w) - n + 1)}
+
+
+def record_shingles() -> set:
     out = set()
-
-    def add(text):
-        w = words(text or "")
-        out.update(tuple(w[i:i + N]) for i in range(len(w) - N + 1))
-
-    for name, columns in TEXT_COLUMNS.items():
-        path = TABLES / name
-        if not path.exists():
-            continue
-        with open(path, newline="", encoding="utf-8", errors="replace") as f:
-            for row in csv.DictReader(f):
-                for col, value in row.items():
-                    if columns is None and not (col or "").startswith("open_ended"):
-                        continue
-                    if columns is None or col in columns:
-                        add(value)
-    for path in sorted(TRANSCRIPTS.glob("*.csv")):
-        with open(path, newline="", encoding="utf-8", errors="replace") as f:
-            lines = [row.get("Transcript", "") for row in csv.DictReader(f)]
-        add(" ".join(lines))
+    note = ROOT / "data" / "Tables" / "note.csv"
+    if note.exists():
+        with open(note, encoding="utf-8-sig", errors="ignore") as fh:
+            for row in csv.DictReader(fh):
+                out |= shingles(row.get("note_text", ""))
+    tdir = ROOT / "data" / "Transcripts"
+    for f in tdir.glob("*.csv") if tdir.exists() else []:
+        with open(f, encoding="utf-8-sig", errors="ignore") as fh:
+            for row in csv.DictReader(fh):
+                out |= shingles(row.get("Transcript", ""))
     return out
 
 
-def staged():
-    r = subprocess.run(["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"], cwd=ROOT,
-                       capture_output=True, text=True)
-    return [ln for ln in r.stdout.splitlines() if ln]
-
-
-def main():
-    files = [Path(f).as_posix() for f in sys.argv[1:]] or staged()
+def main(argv) -> int:
+    files = argv or staged()
     if not files:
-        print("Nothing staged. Stage the files first (git add ...), or pass file names.")
+        print("nothing staged")
         return 0
-    problems = 0
-    shingles = note_shingles()
-    if not shingles:
-        print("note: no notes, transcripts or survey answers found in data/, so the copied-text check is skipped; "
-              "the file-name checks still run.")
+    problems = []
     for f in files:
-        if any(re.search(p, f) for p in BLOCKED):
-            print(f"  BLOCKED  {f}: data or record file; it must never be committed")
-            problems += 1
-            continue
-        path = ROOT / f
-        if not shingles or not path.is_file() or path.stat().st_size > 20_000_000:
-            continue
-        try:
-            w = words(path.read_text(encoding="utf-8", errors="ignore"))
-        except OSError:
-            continue
-        hits = sum(1 for i in range(len(w) - N + 1) if tuple(w[i:i + N]) in shingles)
-        if hits:
-            print(f"  BLOCKED  {f}: {hits} run(s) of {N}+ words copied from notes, transcripts or survey answers")
-            problems += 1
-    print(f"\n{len(files)} file(s) checked: " + ("OK, safe to commit." if not problems else
-          f"{problems} problem(s). Unstage with: git restore --staged <file>"))
-    return 1 if problems else 0
+        p = f.replace("\\", "/")
+        if any(p.startswith(b) or p == b.rstrip("/") for b in BLOCKED) and Path(p).name not in ALLOWED:
+            problems.append(f"{p}: data/run files are never committed")
+    texty = [f for f in files if Path(f).suffix in (".csv", ".json") and
+             (f.startswith("results/") or f.startswith("docs/")) and (ROOT / f).exists()]
+    for f in texty:
+        run = max((longest_word_run(s) for s in strings_in(ROOT / f)), default=0)
+        if run > 20:
+            problems.append(f"{f}: holds a run of {run} consecutive words (looks like record text)")
+    rec = record_shingles()
+    if rec:
+        for f in files:
+            fp = ROOT / f
+            if fp.exists() and fp.suffix in (".md", ".csv", ".json", ".txt", ".py", ".yaml") and \
+                    not f.startswith("data/"):
+                hits = len(shingles(fp.read_text(encoding="utf-8", errors="ignore")) & rec)
+                if hits:
+                    problems.append(f"{f}: shares {hits} ten-word runs with the notes or transcripts")
+    if problems:
+        print("BLOCKED:\n  " + "\n  ".join(problems))
+        return 1
+    print(f"{len(files)} file(s) checked: OK" + ("" if rec else " (no local record files to compare against)"))
+    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

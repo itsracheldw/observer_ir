@@ -1,0 +1,12 @@
+# Fixture settings, merged over config/config.yaml (OBSERVER_CONFIG_OVERRIDE). Made-up data only.
+paths:
+  data_root: tests/fixtures/data
+  results_root: results_fixtures
+  nltk_data: data/vocab/nltk_data
+expected: {n_visits: 6, n_queries: 20, n_topics: 4, n_red_team: 6}
+passages: {words: 40, overlap: 8, token_limit: 50}
+ce_top_visits: 3
+models: {fake: true}
+evaluation: {bootstrap: 2000, permutations: 2000, random_shuffles: 200}
+reranker: {folds: 2, inner_folds: 2}
+labeling: {repeat_n: 3}

@@ -1,0 +1,4 @@
+id,visit_occurrence_id,drug_ordering_date,description,quantity
+1,1,2024-03-01,lisinopril 10 mg tablet,30
+2,3,2024-05-20,Lipitor 20 mg tablet,30
+3,3,2024-05-20,metformin 500 mg tablet,60

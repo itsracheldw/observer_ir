@@ -1,0 +1,6 @@
+id,year_of_birth,gender_source_value,gender_concept_id,race_source_value,race_source_concept_id,ethnicity_source_value,ethnicity_source_concept_id
+101,1950,F,8532,Group A,7001,Ethnic X,7101
+102,1961,M,8507,Group B,7002,Ethnic Y,7102
+103,1975,F,8532,Group A,7001,Ethnic Y,7102
+104,1988,M,8507,Group C,7003,Ethnic X,7101
+105,1944,F,8532,Group B,7002,Ethnic X,7101

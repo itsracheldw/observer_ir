@@ -1,9 +1,11 @@
 # Databricks notebook source
 # MAGIC %md # LLM relevance labels: queries × visits
 # MAGIC
-# MAGIC Set the three paths in the widgets at the top of the notebook (see the next cell), then Run all.
+# MAGIC Set the four paths in the widgets at the top of the notebook (see the next cell), then Run all.
 # MAGIC
-# MAGIC This file is the repo copy of the labeling notebook (protocol section 2.3). Import it into Databricks as a notebook (it is in Databricks source format).
+# MAGIC This file is the repo copy of the labeling notebook (masterplan section 2.3). Open it from the repo's Databricks Git folder
+# MAGIC (it is in Databricks source format): it imports the data-dictionary step from the repo's `src/` folder, so the labeler
+# MAGIC and the retrieval models label survey answers with the same code.
 # MAGIC
 # MAGIC For each of the first 104 visits, the notebook sends **one call** to the model containing the task instructions,
 # MAGIC everything known about the visit (every matching row from the CSVs in the tables folder, the patient's recent labs, plus the visit's transcript),
@@ -28,6 +30,12 @@
 # MAGIC (diagnoses, person, provider) gets a `*_concept_name` column next to it, e.g. the official ICD-10-CM name of each
 # MAGIC diagnosis. The 100,000-row table itself is not sent.
 # MAGIC
+# MAGIC **Data dictionary:** each coded column is sent with its answer label (e.g. `visit_source_id: 1 (clinic)`), and each
+# MAGIC survey column's header carries its question text, e.g. `visit_related_2 (During your most recent visit, did your provider
+# MAGIC listen carefully to you?)`. Checkbox columns read `1 (selected)` / `0 (not selected)`. The labels come from
+# MAGIC `observer_data_dic_tables_and_cols.xlsx` through `observer_eval.io.dictionary.apply_labels`, the same function the
+# MAGIC retrieval models' document builder uses (masterplan 2.1 parity rule). Bare ID columns and concept columns are unchanged.
+# MAGIC
 # MAGIC **Tables:** every table in the tables folder is sent except `audit_logs.csv` (very long; record-access events with staff
 # MAGIC IDs) and `observation.csv` (only the visit's media file types and paths).
 # MAGIC
@@ -36,22 +44,28 @@
 
 # COMMAND ----------
 
-# MAGIC %pip install openai openpyxl
+# MAGIC %pip install openai openpyxl pyyaml
 # MAGIC %restart_python
 
 # COMMAND ----------
 
-# ============ SET THE THREE PATHS IN THE WIDGETS ============
-# The paths go in the three boxes at the top of the notebook, not in this file, so no personal workspace path is ever
-# committed. Upload data/queries_original.csv, the tables and the transcripts to approved workspace storage first.
+# ============ SET THE FOUR PATHS IN THE WIDGETS ============
+# The paths go in the boxes at the top of the notebook, not in this file, so no personal workspace path is ever
+# committed. Upload data/queries_original.csv, the tables, the transcripts and the data dictionary to approved
+# workspace storage first (not the Git folder).
 # The label file and cache are written next to the queries CSV.
 dbutils.widgets.text("QUERIES_CSV", "", "1. queries CSV (data/queries_original.csv)")   # needs query_id and query (topic_id to label by topic)
 dbutils.widgets.text("TABLES_DIR", "", "2. tables folder")                               # the EHR/study CSVs (visit_occurrence.csv, note.csv, ...)
 dbutils.widgets.text("TRANS_DIR", "", "3. transcripts folder")                           # one file per visit, named <visit_occurrence_id>.csv
+dbutils.widgets.text("DICTIONARY_PATH", "", "4. data dictionary (.xlsx)")                # observer_data_dic_tables_and_cols.xlsx
+dbutils.widgets.text("REPO_DIR", "", "5. repo folder (only if not found automatically)")  # the Git folder holding src/observer_eval
 QUERIES_CSV = dbutils.widgets.get("QUERIES_CSV").strip()
 TABLES_DIR  = dbutils.widgets.get("TABLES_DIR").strip()
 TRANS_DIR   = dbutils.widgets.get("TRANS_DIR").strip()
-assert QUERIES_CSV and TABLES_DIR and TRANS_DIR, "fill in the three paths in the widgets at the top, then Run all"
+DICTIONARY_PATH = dbutils.widgets.get("DICTIONARY_PATH").strip()
+REPO_DIR    = dbutils.widgets.get("REPO_DIR").strip()
+assert QUERIES_CSV and TABLES_DIR and TRANS_DIR and DICTIONARY_PATH, \
+    "fill in the four paths in the widgets at the top, then Run all"
 # ============================================================
 
 # COMMAND ----------
@@ -102,12 +116,33 @@ except Exception:
 
 client = OpenAI(api_key=DATABRICKS_TOKEN, base_url=BASE_URL)
 
-for p in (QUERIES_CSV, TABLES_DIR, TRANS_DIR):
+for p in (QUERIES_CSV, TABLES_DIR, TRANS_DIR, DICTIONARY_PATH):
     assert os.path.exists(p), f"not found: {p}"
 if TOPICS_CSV:
     assert os.path.exists(TOPICS_CSV), f"not found: {TOPICS_CSV}"
 os.makedirs(CACHE_DIR, exist_ok=True)
 print("model endpoint:", BASE_URL)
+
+# ---------- data dictionary: the repo's own code, so the labeler and the models write the same labels ----------
+import sys
+from pathlib import Path
+_cands = [Path(REPO_DIR)] if REPO_DIR else []
+_cands += [Path(os.getcwd()).resolve(), *Path(os.getcwd()).resolve().parents]
+REPO = next((c for c in _cands if (c / "src" / "observer_eval" / "io" / "dictionary.py").exists()), None)
+assert REPO is not None, ("repo not found: open this notebook from the repo's Git folder, or put the folder that holds "
+                          "src/observer_eval in widget 5")
+if str(REPO / "src") not in sys.path:
+    sys.path.insert(0, str(REPO / "src"))
+from observer_eval.config import load_config
+from observer_eval.io.dictionary import Renderer, apply_labels, load_dictionary
+_cfg = load_config(overrides={"paths": {"dictionary": DICTIONARY_PATH}})
+RENDERER = Renderer(load_dictionary(_cfg), _cfg.tables.survey_tables)
+BARE_IDS = list(_cfg.tables.bare_ids)
+print(f"data dictionary: {len(RENDERER.dictionary)} columns described; repo {REPO.name}")
+
+def with_labels(name, df):
+    """The dictionary step (masterplan 2.1): answer labels next to codes, question text in survey headers."""
+    return apply_labels(RENDERER, os.path.splitext(name)[0], df, BARE_IDS)
 
 # COMMAND ----------
 
@@ -177,7 +212,7 @@ for path in sorted(glob.glob(f"{TABLES_DIR}/*.csv")):
     if name in EXCLUDE_TABLES or name in ("person.csv", "provider.csv", LABS_CSV, CONCEPT_CSV):
         continue
     key = KEY_OVERRIDES.get(name, "visit_occurrence_id")
-    df = add_concept_names(pd.read_csv(path, dtype=str).fillna(""))
+    df = with_labels(name, add_concept_names(pd.read_csv(path, dtype=str).fillna("")))
     if key not in df.columns:
         print(f"skip {name}: no '{key}' column"); continue
     df["_vid"] = df[key].map(to_id)
@@ -186,7 +221,7 @@ for path in sorted(glob.glob(f"{TABLES_DIR}/*.csv")):
 def load_by_id(name):
     path = f"{TABLES_DIR}/{name}"
     if not os.path.exists(path): return None
-    df = add_concept_names(pd.read_csv(path, dtype=str).fillna(""))
+    df = with_labels(name, add_concept_names(pd.read_csv(path, dtype=str).fillna("")))
     df.index = df["id"].map(to_id)
     return df
 persons, providers = load_by_id("person.csv"), load_by_id("provider.csv")   # joined through visit_occurrence
@@ -226,7 +261,7 @@ def link_labs():
           f"{', latest per test' if LAB_LATEST_PER_TEST else ''} -> {len(m)} rows sent, "
           f"{m['_vid'].nunique()} of {len(vo)} visits have labs"
           + (f"; {no_date} visits have no date, so no labs" if no_date else ""))
-    return {int(vid): g[cols] for vid, g in m.groupby("_vid")}
+    return {int(vid): with_labels(LABS_CSV, g[cols]) for vid, g in m.groupby("_vid")}
 
 
 # ---------- transcripts: file name is the visit_occurrence_id ----------
@@ -343,8 +378,9 @@ def label_visit(vid):
         missing = set(IDS) - set(labels)
         if not missing:
             usage = getattr(resp, "usage", None)   # the endpoint's token counts, for the input-size check
-            json.dump({"prompt_tokens": getattr(usage, "prompt_tokens", None),
-                       "completion_tokens": getattr(usage, "completion_tokens", None)},
+            pt, ct = getattr(usage, "prompt_tokens", None), getattr(usage, "completion_tokens", None)
+            json.dump({"prompt_tokens": pt, "completion_tokens": ct,      # the endpoint's names...
+                       "input_tokens": pt, "output_tokens": ct},          # ...and the names the pipeline reads
                       open(f"{CACHE_DIR}/{vid}.usage.json", "w"))
             json.dump(labels, open(cache, "w"))  # cached only when complete
             return labels
@@ -387,6 +423,8 @@ visit_cols = pd.DataFrame({f"visit_{v}": [results[v][i] for i in item_of] for v 
 out = pd.concat([queries, visit_cols], axis=1)
 out.to_csv(OUT_CSV, index=False)
 print("wrote", OUT_CSV, out.shape)
+print(f"dictionary step: {RENDERER.unmapped_codes} coded values had no label in the dictionary; "
+      f"{len(RENDERER.undescribed_columns)} survey columns are not described (written as they stand)")
 
 # input-size check (protocol 2.3): the endpoint's input token count per call; visit IDs and numbers only
 usage = {v: json.load(open(f"{CACHE_DIR}/{v}.usage.json")) for v in run_visits
@@ -395,7 +433,7 @@ json.dump({str(v): u for v, u in sorted(usage.items())}, open(USAGE_JSON, "w"), 
 tokens = sorted((u["prompt_tokens"], v) for v, u in usage.items() if u.get("prompt_tokens") is not None)
 if tokens:
     print(f"input tokens per call: largest {tokens[-1][0]} (visit {tokens[-1][1]}), "
-          f"median {tokens[len(tokens) // 2][0]}, over {len(tokens)} calls -> record the largest in protocol 2.3")
+          f"median {tokens[len(tokens) // 2][0]}, over {len(tokens)} calls -> record the largest in masterplan 2.3")
 print(f"{len(run_visits) - len(tokens)} visits have no token count (e.g. labeled from an older cache)"
       f"; wrote {USAGE_JSON}")
 

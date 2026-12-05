@@ -1,0 +1,3 @@
+id,visit_occurrence_id,procedure_ordering_date,name,description,future_or_stand
+1,2,2024-04-10,REFERRAL,Referral to counseling,S
+2,6,2024-10-01,IMAGING,Chest x-ray,F
