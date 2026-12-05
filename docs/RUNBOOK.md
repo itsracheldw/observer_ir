@@ -1,6 +1,7 @@
 # Runbook: from files to every result number
 
-Step-by-step guide with full detail for every step: `docs/getting_started/GETTING_STARTED.pdf`. Running in
+Databricks runs the Git folder connected to `itsrachelwu/observer_ir`, branch `main`: merge changes there, then
+`git pull` in the Git folder; tag that repo. Step-by-step guide with full detail for every step: `docs/getting_started/GETTING_STARTED.pdf`. Running in
 Rachel's Databricks workspace (access, volume, clusters, model weights, runs): `docs/DATABRICKS.md`.
 
 Commands run from the repo root. `make <target>` wraps each script (see the Makefile).

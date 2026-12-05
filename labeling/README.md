@@ -24,7 +24,7 @@ is committed except the final label file: the cache folders and the repeat file 
 
 ## Main run
 
-1. In Databricks, clone the repo as a **Git folder** (Workspace > Create > Git folder, branch `eval-masterplan`)
+1. In Databricks, clone the repo as a **Git folder** (Workspace > Create > Git folder, `itsrachelwu/observer_ir`, branch `main`)
    and open `labeling/llm_labeler.py` from it. It opens as a notebook.
 2. Upload to approved workspace storage, e.g. a Unity Catalog volume (not the Git folder):
    - `data/queries_original.csv` (from this repo);

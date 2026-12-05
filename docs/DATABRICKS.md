@@ -1,6 +1,8 @@
 # Running the study on Databricks (Rachel's workspace)
 
-Everything here runs in the Databricks workspace Rachel gave you access to. Your laptop is only needed to edit
+Everything here runs in the Databricks workspace Rachel gave you access to. **The Databricks Git folder is connected to
+`itsrachelwu/observer_ir`, branch `main`**: that is the copy every cluster runs. Changes made on `trishar01/observer_ir`
+(`eval-masterplan`) reach Databricks only once they are merged into `itsrachelwu/observer_ir` `main` and pulled in the Git folder. Your laptop is only needed to edit
 code, check labels and fill in the deck. Commands are run from the repo folder in a cluster's **web terminal**
 (cluster page → Apps → Web Terminal) unless the step says otherwise.
 
@@ -14,15 +16,15 @@ Being added to the workspace isn't enough on its own. Ask her to confirm each of
 | **Can Restart** (or **Can Manage**) on two single-node GPU clusters, or permission to create them from a GPU policy | The two parallel runs | Compute → cluster → Permissions |
 | `USE CATALOG`, `USE SCHEMA`, `READ VOLUME`, `WRITE VOLUME` on the study's volume | Data in, results out | Catalog → volume → Permissions |
 | **Can Query** on the endpoint `system.ai.claude-opus-5-5` | The labeling notebook (already done if you ran it) | Serving → endpoint → Permissions |
-| Your GitHub account linked in Databricks with access to `trishar01/observer_ir` | The repo as a Git folder | You: Settings → Linked accounts → GitHub |
+| Your GitHub account linked in Databricks with access to `itsrachelwu/observer_ir` | The repo as a Git folder | You: Settings → Linked accounts → GitHub |
 
 Agree with her on **one folder of the volume that is yours**, e.g. `/Volumes/<catalog>/<schema>/observer/`,
 so your runs never touch her files. Everything below lives under that folder.
 
 ## 2. The repo and the volume
 
-1. **Git folder:** Workspace → your user folder → Create → Git folder → `https://github.com/trishar01/observer_ir`,
-   branch `eval-masterplan`. Its path looks like `/Workspace/Users/<you>/observer_ir`.
+1. **Git folder:** Workspace → your user folder → Create → Git folder → `https://github.com/itsrachelwu/observer_ir`,
+   branch `main` (or open the Git folder Rachel already connected). Its path looks like `/Workspace/Users/<you>/observer_ir`.
 2. **Upload the data** to the volume (Catalog → the volume → Upload to this volume), or from your Mac with the
    Databricks CLI (`databricks auth login --host <workspace URL>` once, then `databricks fs cp -r <local>
    dbfs:/Volumes/...`):
@@ -54,7 +56,7 @@ Create (or ask Rachel for) two identical clusters, named e.g. `observer-run1` an
 Then, on **each** cluster, in the web terminal:
 
 ```bash
-cd /Workspace/Users/<you>/observer_ir && git checkout eval-masterplan && git pull
+cd /Workspace/Users/<you>/observer_ir && git checkout main && git pull
 make setup-databricks        # installs the pinned packages but keeps the runtime's own torch and CUDA
 make layout ARGS=--copy-from-repo   # copies queries, red-team and vocabulary files to the volume; must end READY
 ```
@@ -84,7 +86,8 @@ make prechecks               # counts only; labels must show 215 queries x 104 v
 make smoke                   # one query through S5a and S5b on the GPU; projects the GPU hours; exit 2 = over budget
 ```
 
-On your Mac, once the checks are recorded: `git tag eval-protocol-v1 && git push origin eval-protocol-v1`. On
+Once the checks are recorded, tag `itsrachelwu/observer_ir` `main` (from a clone of it: `git tag eval-protocol-v1 && git push origin
+eval-protocol-v1`, or ask Rachel to). Tag the same commit both clusters will run. On
 both clusters: `git fetch --tags && git checkout eval-protocol-v1`.
 
 ## 6. The two runs, in parallel
