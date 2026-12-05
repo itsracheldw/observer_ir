@@ -195,3 +195,22 @@ def test_committed_input_files_match_the_study():
         for k, v in saved.items():
             if v is not None:
                 os.environ[k] = v
+
+
+def test_read_csv_handles_excel_and_windows_files(tmp_path):
+    """Exports can hold a ".csv" that is really an Excel workbook, or a Windows-1252 file; both read like the
+    labeling notebook reads them, and a file that is neither names itself."""
+    import pandas as pd
+    from observer_eval.io.tables import read_csv
+    df = pd.DataFrame({"Timestamp": ["[00:01]"], "Speaker": ["Doctor"], "Transcript": ["café visit"]})
+    x = tmp_path / "7.csv"
+    df.to_excel(x, index=False)                    # written as a workbook under a .csv name
+    r = read_csv(x)
+    assert r.attrs["read_as"] == "xlsx" and r.loc[0, "Transcript"] == "café visit"
+    w = tmp_path / "8.csv"
+    w.write_bytes("Timestamp,Speaker,Transcript\n[00:01],Doctor,caf\xe9 visit\n".encode("cp1252"))
+    r = read_csv(w)
+    assert r.attrs["read_as"] == "cp1252" and r.loc[0, "Transcript"] == "café visit"
+    u = tmp_path / "9.csv"
+    u.write_text("a,b\n1,2\n", encoding="utf-8")
+    assert read_csv(u).attrs["read_as"] == "csv"
