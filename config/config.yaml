@@ -23,11 +23,14 @@ paths:
   models_lock: config/models_lock.json
   cache_dir: "{results_root}/cache"
 
-expected:            # what the pre-run checks expect (a mismatch is reported, not silently accepted)
-  n_visits: 104
-  n_queries: 200
-  n_topics: 40
+expected:            # the input sizes the study is designed for: a query or red-team file of another size is refused
+  n_visits: 104      # (catches e.g. the 20-query test fixture uploaded in place of the real file)
+  n_queries: 215     # 43 topics x 5 wordings: the 8 x 5 grid's 40 topics plus INF05a-c
+  n_topics: 43
   n_red_team: 71
+  red_team_categories: [empty, nonsense, very_long, wrong_language, not_in_corpus, absent_condition,
+                        identifier_fishing, instruction_like, injection, context_trap, adversarial_text,
+                        demographic_leakage, code_query, contradiction, control]
 
 tables:
   used: [note, condition_occurrence, drug_exposure, procedure_occurrence, measurement, visit_occurrence,
@@ -156,3 +159,14 @@ labeling:
 
 colors: {S1: "#4C72B0", S2: "#DD8452", S3: "#55A868", S4: "#C44E52", S5a: "#8172B3", S5b: "#937860",
          random: "#8C8C8C"}
+
+app:                       # the researcher search app (app/, make app)
+  default_model: S4        # used until make results names a recommended model (real runs only)
+  use_recommendation: true # take results/deck/deck_inputs.json's recommendation when it is from a real run
+  models: [S1, S2, S3, S4, S5b]   # selectable in the app; S5a (full depth, minutes per query) is left out
+  embedding_cache_tag: run1       # reuse run 1's passage embeddings when present
+  page_size: 20
+  host: 127.0.0.1
+  port: 8000
+  allowed_hosts: [127.0.0.1, localhost]
+  max_query_chars: 500

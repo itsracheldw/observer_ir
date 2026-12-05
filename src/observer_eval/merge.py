@@ -27,6 +27,11 @@ def merge(cfg, allow_partial: bool = False) -> dict:
     problems = []
     if d1["git_commit"] != d2["git_commit"]:
         problems.append(f"different git commits ({d1['git_commit'][:10]} vs {d2['git_commit'][:10]})")
+    i1, i2 = d1.get("inputs") or {}, d2.get("inputs") or {}
+    for k in ("queries", "red_team"):
+        if i1.get(k) != i2.get(k):
+            problems.append(f"the two runs read different {k} files (SHA-256 {str(i1.get(k))[:10]} vs "
+                            f"{str(i2.get(k))[:10]}): copy the repo's data/ files to both with make layout")
     if d1["passages_key"] != d2["passages_key"]:
         problems.append("different passages (the data or settings differ between the clusters)")
     if d1["fake_models"] != d2["fake_models"]:

@@ -47,7 +47,6 @@ def per_topic(per_query: pd.DataFrame) -> pd.DataFrame:
 
 def topic_matrix(per_topic_df: pd.DataFrame, models, metric: str, topics=None):
     """{model: np.array over topics (sorted topic IDs)}; only topics every model has."""
-    import numpy as np
     piv = per_topic_df.pivot_table(index="topic_id", columns="model", values=metric)
     if topics is not None:
         piv = piv.reindex(topics)

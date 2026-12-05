@@ -8,7 +8,6 @@ set of passages, and writes TREC run files, timing and caches. Never loads the l
 """
 from __future__ import annotations
 
-import json
 import math
 import platform
 import subprocess
@@ -20,17 +19,17 @@ from pathlib import Path
 import numpy as np
 
 from observer_eval.corpus.document_builder import CorpusBuilder
-from observer_eval.corpus.passages import PassageReport, fit_to_tokens, make_passages, passages_key
+from observer_eval.corpus.passages import fit_to_tokens, make_passages, passages_key
 from observer_eval.infra.cache import CrossStore, EmbeddingStore, atomic_write_json
 from observer_eval.infra.device import device_label, pick_device
-from observer_eval.infra.guards import InputTooLong
+from observer_eval.infra.guards import InputError, InputTooLong
 from observer_eval.infra.timing import Timer, write_timing
 from observer_eval.io.dictionary import load_dictionary
 from observer_eval.io.queries import load_queries, load_red_team
 from observer_eval.io.tables import load_tables
 from observer_eval.io.transcripts import load_transcripts
 from observer_eval.retrieval import neural
-from observer_eval.retrieval.common import (Tokenizer, clean_query, maxp, rank, run_scores_for_file, tie_order,
+from observer_eval.retrieval.common import (best_passages, Tokenizer, clean_query, maxp, rank, run_scores_for_file, tie_order,
                                             write_trec)
 
 DEPENDS = {"S1": (), "S2": (), "S2a": (), "S2b": (), "S3": (), "S4": ("S1", "S3"), "S4b": ("S2", "S3"),
@@ -64,6 +63,26 @@ def git_commit() -> str:
         return "unknown"
 
 
+def input_hashes(cfg) -> dict:
+    """SHA-256 of the query, red-team and label files this run read (merge refuses runs that read different ones)."""
+    from observer_eval.report.manifest import sha256_file
+    return {k: sha256_file(cfg.paths[k]) for k in ("queries", "red_team", "labels")}
+
+
+def check_inputs_match_repo(cfg) -> None:
+    """Real runs read the query and red-team files from DATA_ROOT (e.g. a Databricks volume): they must be the
+    files committed in the repo's data/, so the runs score exactly the queries the masterplan names."""
+    if cfg.models.fake:
+        return
+    from observer_eval.report.manifest import sha256_file
+    repo = Path(__file__).resolve().parents[2] / "data"
+    for key, name in (("queries", "queries_original.csv"), ("red_team", "red_team_queries.csv")):
+        used, committed = Path(cfg.paths[key]), repo / name
+        if committed.exists() and used.resolve() != committed.resolve() and sha256_file(used) != sha256_file(committed):
+            raise InputError(f"{used} differs from the repo's data/{name}: run `make layout ARGS=--copy-from-repo` "
+                             f"so the run reads the committed file")
+
+
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -73,10 +92,14 @@ def say(msg: str) -> None:
 
 
 class Pipeline:
-    def __init__(self, cfg, run_tag: str = "run1", variant: str | None = None, log=say):
+    def __init__(self, cfg, run_tag: str = "run1", variant: str | None = None, log=say,
+                 cache_tag: str | None = None, track_best: bool = False):
         if variant not in VARIANTS:
             raise ValueError(f"unknown variant {variant}; known: {[v for v in VARIANTS if v]}")
         self.cfg, self.run_tag, self.variant, self.log = cfg, run_tag, variant, log
+        self.cache_tag = cache_tag or run_tag     # embedding cache shard (the app reuses run 1's embeddings)
+        self.track_best = track_best              # record each visit's best passage (the app's snippets)
+        self.best: dict = {}
         opts = VARIANTS[variant]
         self.opts = opts
         self.seed = int(cfg.seed)
@@ -146,7 +169,7 @@ class Pipeline:
         if "S3" not in self._models:
             with Timer() as t_load:
                 enc = neural.load_dense(self.cfg)
-            store = EmbeddingStore(self.cfg.paths.cache_dir, enc.name, enc.revision, self.run_tag)
+            store = EmbeddingStore(self.cfg.paths.cache_dir, enc.name, enc.revision, self.cache_tag)
             hashes = [p.hash for p in self.passages]
             missing = store.missing(hashes)
             embed_seconds = None
@@ -233,14 +256,20 @@ class Pipeline:
                 ties = tie_order(qid, self.visits, self.seed)
                 try:
                     t0 = time.perf_counter()
+                    keep = self.best.setdefault(m, {}) if self.track_best else None
                     if m == "S1":
-                        vs = maxp(self.passages, self._s1().score(q), self.visits)
+                        sc = self._s1().score(q)
+                        vs = maxp(self.passages, sc, self.visits)
+                        if keep is not None:
+                            keep[qid] = best_passages(self.passages, sc, self.visits)
                         order = rank(vs, ties)
                         secs = time.perf_counter() - t0
                     elif m in ("S2", "S2a", "S2b"):
                         model = self._s2(m)
                         sc = model.score(q)
                         vs = maxp(self.passages, sc, self.visits)
+                        if keep is not None:
+                            keep[qid] = best_passages(self.passages, sc, self.visits)
                         order = rank(vs, ties)
                         secs = time.perf_counter() - t0
                         if m == "S2" and model.last_counts is not None:
@@ -253,7 +282,10 @@ class Pipeline:
                     elif m == "S3":
                         enc, matrix = self._s3()
                         qv = enc.encode([q], is_query=True)[0]
-                        vs = maxp(self.passages, matrix @ qv, self.visits)
+                        sc = matrix @ qv
+                        vs = maxp(self.passages, sc, self.visits)
+                        if keep is not None:
+                            keep[qid] = best_passages(self.passages, sc, self.visits)
                         order = rank(vs, ties)
                         secs = time.perf_counter() - t0
                     elif m in ("S4", "S4b"):
@@ -266,6 +298,10 @@ class Pipeline:
                         rb = {v: i for i, v in enumerate(results[b][qid][0], 1)}
                         vs = {v: 1.0 / (k + ra[v]) + 1.0 / (k + rb[v]) for v in self.visits}
                         order = rank(vs, ties)
+                        if keep is not None:   # the passage of whichever fused model ranks the visit higher
+                            ba, bb = self.best.get(a, {}).get(qid, {}), self.best.get(b, {}).get(qid, {})
+                            keep[qid] = {v: (ba if ra[v] <= rb[v] else bb).get(v, (bb or ba).get(v))
+                                         for v in self.visits if v in ba or v in bb}
                         secs = time.perf_counter() - t0 + seconds[a][qid] + seconds[b][qid]
                     elif m in CROSS:
                         if qid not in results["S4"]:
@@ -279,6 +315,8 @@ class Pipeline:
                             t1 = time.perf_counter()
                             vs = maxp(self.passages, sc, self.visits)
                             order = rank(vs, ties, s4rank)
+                            if keep is not None:
+                                keep[qid] = best_passages(self.passages, sc, self.visits)
                             secs = cross_secs + (time.perf_counter() - t1)
                         else:
                             top = s4[: int(self.cfg.ce_top_visits)]
@@ -291,6 +329,10 @@ class Pipeline:
                             order = head + [v for v in s4 if v not in topset]
                             vs = {v: best[v] for v in top}
                             vs.update({v: -math.inf for v in s4 if v not in topset})
+                            if keep is not None:
+                                bs4 = self.best.get("S4", {}).get(qid, {})
+                                bt = best_passages(self.passages, sc, top, idx)
+                                keep[qid] = {**{v: bs4[v] for v in s4 if v not in topset and v in bs4}, **bt}
                             secs = cross_secs + (time.perf_counter() - t1) + seconds["S4"][qid]
                     else:
                         raise ValueError(m)
@@ -346,6 +388,7 @@ class Pipeline:
         spec = cfg.runs[self.run_tag]
         owned, support = list(spec.models), list(spec.support)
         started = now()
+        check_inputs_match_repo(cfg)
         self.log(f"[{self.run_tag}] ranking {len(self._main_queries(first))} queries with {owned}"
                  + (f" (support: {support})" if support else ""))
         main_order = [m for m in owned if m != "S2"]
@@ -369,6 +412,7 @@ class Pipeline:
         atomic_write_json(self.out / "skipped.json", {m: v for m, v in skipped.items() if v})
         done = {"run": self.run_tag, "models": owned, "support": sup, "device": self.device_label,
                 "fake_models": bool(cfg.models.fake), "git_commit": git_commit(), "passages_key": self.key,
+                "inputs": input_hashes(cfg),
                 "n_queries": len(self._main_queries(first)), "first": first, "started": started, "finished": now(),
                 "python": platform.python_version(), "ce_top_visits": int(cfg.ce_top_visits),
                 "model_revisions": self._revisions()}
