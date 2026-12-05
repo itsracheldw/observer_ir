@@ -87,7 +87,7 @@ after lab/IRB approval for this data.</li>
 <h2>1. Big picture and timeline</h2>
 <table>
 <tr><th>#</th><th>Step</th><th>Where</th><th>Time</th><th>GPU hours</th><th>Output</th></tr>
-<tr><td>1</td><td>Laptop setup, tests, fixture pipeline</td><td><span class="where mac">MAC</span></td><td>30-45 min</td><td>0</td><td>"50 passed", "all 70 outputs present"</td></tr>
+<tr><td>1</td><td>Laptop setup, tests, fixture pipeline</td><td><span class="where mac">MAC</span></td><td>30-45 min</td><td>0</td><td>"62 passed", "all 70 outputs present"</td></tr>
 <tr><td>2</td><td>Vocabularies and model weights</td><td><span class="where mac">MAC</span></td><td>20-40 min</td><td>0</td><td><code>data/vocab/</code>, <code>config/models_lock.json</code></td></tr>
 <tr><td>3</td><td>Databricks volume, Git folder, two A10 clusters</td><td><span class="where dbx">DATABRICKS</span></td><td>1 h</td><td>&lt;0.5</td><td>clusters that start, packages installed</td></tr>
 <tr><td>4</td><td>Labeling: main run + repeat run</td><td><span class="where dbx">DATABRICKS</span></td><td>1-2 h</td><td>0 (serving endpoint)</td><td><code>query_visit_labels.csv</code>, usage logs</td></tr>
@@ -123,7 +123,7 @@ make setup          # installs the pinned packages in requirements.lock</pre>
 The lock file was resolved on Python 3.13 / Linux. On a different Python, run <code>make lock</code> (regenerates
 <code>requirements.lock</code> for this machine), then <code>make setup</code> again, and commit the new lock only if
 the team agrees. GPU-only packages are skipped on the Mac automatically.</div>
-<pre>make test           # expected last line: "50 passed"
+<pre>make test           # expected last line: "62 passed"
 make all-fixtures   # whole pipeline on made-up data with fake models (2-4 min)
                     # expected last line: "all 70 outputs present in .../results_fixtures"</pre>
 <p>Open <code>results_fixtures/deck/deck_inputs.md</code> to see what the real results file will look like. It is
@@ -137,7 +137,7 @@ the real data.</div>
 <tr><td>One CSV per table (visit_occurrence, note, condition_occurrence, drug_exposure, procedure_occurrence, measurement, person, provider, patient_survey, provider_survey, labs, concept; audit_logs and observation may be there and are skipped)</td><td><code>data/Tables/</code></td><td>never</td></tr>
 <tr><td>104 transcripts, <code>&lt;visit_occurrence_id&gt;.csv</code></td><td><code>data/Transcripts/</code></td><td>never</td></tr>
 <tr><td><code>observer_data_dic_tables_and_cols.xlsx</code></td><td><code>data/dictionary/</code></td><td>never</td></tr>
-<tr><td>Query file (200 queries) and red-team file (71)</td><td><code>data/queries_original.csv</code>, <code>data/red_team_queries.csv</code></td><td>yes</td></tr>
+<tr><td>Query file (215 queries, 43 topics) and red-team file (71). <b>Already in the repo.</b> Never use the copies under <code>tests/fixtures/</code> (20 and 6 queries, for tests only): the loaders and the labeler refuse them</td><td><code>data/queries_original.csv</code>, <code>data/red_team_queries.csv</code></td><td>yes</td></tr>
 <tr><td>Labels (after step 7)</td><td><code>data/labels/query_visit_labels.csv</code></td><td>yes (labels only)</td></tr>
 </table>
 <pre>make layout         # lists every input path with "ok" or "MISSING"; ends with READY or NOT READY</pre>
@@ -210,7 +210,7 @@ output limit, 4 calls at a time, tables, lab window and labeling by topic), with
 retrieval models use. Details are in <code>labeling/README.md</code>.</p>
 <h3>7.1 Main run</h3>
 <ol>
-<li>Upload the files the notebook reads to the volume: <code>queries_original.csv</code> (from the repo), the tables
+<li>Upload the files the notebook reads to the volume: <code>data/queries_original.csv</code> from the repo (215 queries; the notebook stops if the count is wrong), the tables
 folder, the transcripts folder and the dictionary. Use a separate labeling folder, e.g.
 <code>/Volumes/.../observer/labeling/</code>, because the label file and cache are written next to the queries
 CSV.</li>
@@ -255,7 +255,7 @@ the tag in step 10, and log why in the masterplan.</div>
 <table>
 <tr><th>Check</th><th>What it confirms</th><th>If it fails</th></tr>
 <tr><td>data_profile, same_copy_counts</td><td>104 visits, patients, rows per table, visits with no note</td><td>Wrong export or folder; compare with the counts in masterplan 2.1</td></tr>
-<tr><td>check_labels, label_profile</td><td>200 rows match the query file; values 1/0/-1; relevant visits per topic; topics with 0 or 1 relevant visit</td><td>Redo the label download; topics with 0 relevant visits are excluded and listed</td></tr>
+<tr><td>check_labels, label_profile</td><td>215 rows match the query file; values 1/0/-1; relevant visits per topic; topics with 0 or 1 relevant visit</td><td>Redo the label download; topics with 0 relevant visits are excluded and listed</td></tr>
 <tr><td>label_repeat_agreement</td><td>Kappa, positive specific agreement, whether results are called preliminary</td><td>Not a failure: record the numbers in masterplan 2.3</td></tr>
 <tr><td>input_size_check</td><td>All 104 calls have token counts; the largest is under the 1,000,000 limit</td><td>"no input token count": the visit came from an old cache, so relabel it from an empty cache</td></tr>
 <tr><td>token_check</td><td>Every passage fits 512 MedCPT tokens next to the longest query</td><td>Report the counts; don't run models</td></tr>
@@ -314,7 +314,7 @@ S5a (full depth), then red team and demographic. About 5-10 h.</td></tr>
 <p><b>What the log shows:</b></p>
 <pre>[run2] loading data
    104 visits, 13277 passages (key ...)
-   S5a: 10/200 queries, 14.2 min so far, ...
+   S5a: 10/215 queries, 14.2 min so far, ...
    ...
 [run2] done: run files in .../results/runs/run2</pre>
 <ul>

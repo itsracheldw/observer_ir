@@ -43,7 +43,6 @@ def test_repeat_agreement_math(cfg):
 def _run_notebook(tmp_path, fx_env, answer, workers=4):
     """Execute labeling/llm_labeler.py as Databricks would, with stand-ins for dbutils, spark, display and the
     OpenAI client (nothing is sent anywhere). `answer(visit_id, item_ids)` returns the model's text."""
-    import json as _json
     import re as _re
     import runpy
     import shutil

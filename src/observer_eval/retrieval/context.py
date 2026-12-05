@@ -115,11 +115,13 @@ class ContextEngine:
         intent = set()
         for f in flags:
             intent |= f & set(INTENT_FLAGS)
-        doc.ents = [sp for sp in (doc.char_span(a, b, label="TARGET", alignment_mode="expand")
-                                  for a, b in content_spans) if sp is not None]
+        from spacy.util import filter_spans
+        spans = [sp for sp in (doc.char_span(a, b, label="TARGET", alignment_mode="expand")
+                               for a, b in content_spans) if sp is not None]
         try:
-            from spacy.util import filter_spans
-            doc.ents = filter_spans(list(doc.ents))
+            # two content words inside one spaCy token (e.g. "pt/provider") expand to the same or overlapping
+            # spans, which spaCy refuses as entities: keep the longest non-overlapping ones (cue finding only)
+            doc.ents = filter_spans(spans)
             doc = self.context(doc)
             cues = []
             for m in doc._.context_graph.modifiers:

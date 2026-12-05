@@ -101,6 +101,21 @@ def maxp(passages, scores, visits) -> dict[int, float]:
     return best
 
 
+def best_passages(passages, scores, visits, idx=None) -> dict[int, int]:
+    """{visit: index of its best-scoring passage} (the passage MaxP took the visit's score from); NaN ignored.
+    idx limits the search to those passage indices."""
+    best: dict[int, tuple[float, int]] = {}
+    want = set(visits)
+    for i in (range(len(passages)) if idx is None else idx):
+        s = float(scores[i])
+        v = passages[i].visit
+        if math.isnan(s) or v not in want:
+            continue
+        if v not in best or s > best[v][0]:
+            best[v] = (s, i)
+    return {v: i for v, (_, i) in best.items()}
+
+
 def rank(scores: dict, ties: dict, secondary: dict | None = None) -> list[int]:
     """Visits best first: higher score, then the secondary rank (lower first; S5a/S5b use S4's), then the
     shared random order."""

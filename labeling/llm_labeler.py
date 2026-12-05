@@ -54,7 +54,7 @@
 # committed. Upload data/queries_original.csv, the tables, the transcripts and the data dictionary to approved
 # workspace storage first (not the Git folder).
 # The label file and cache are written next to the queries CSV.
-dbutils.widgets.text("QUERIES_CSV", "", "1. queries CSV (data/queries_original.csv)")   # needs query_id and query (topic_id to label by topic)
+dbutils.widgets.text("QUERIES_CSV", "", "1. queries CSV (data/queries_original.csv, 215 queries)")   # needs query_id and query (topic_id to label by topic)
 dbutils.widgets.text("TABLES_DIR", "", "2. tables folder")                               # the EHR/study CSVs (visit_occurrence.csv, note.csv, ...)
 dbutils.widgets.text("TRANS_DIR", "", "3. transcripts folder")                           # one file per visit, named <visit_occurrence_id>.csv
 dbutils.widgets.text("DICTIONARY_PATH", "", "4. data dictionary (.xlsx)")                # observer_data_dic_tables_and_cols.xlsx
@@ -154,6 +154,14 @@ def to_id(x):
 queries = pd.read_csv(QUERIES_CSV, dtype=str).fillna("")
 assert {"query_id", "query"} <= set(queries.columns), "queries CSV needs query_id and query columns"
 assert queries["query_id"].is_unique, "query_id must be unique"
+_exp = _cfg.get("expected") or {}   # the study's sizes (config/config.yaml): refuse e.g. the 20-query test fixture
+if _exp.get("n_queries") is not None:
+    assert len(queries) == int(_exp["n_queries"]), (
+        f"{len(queries)} queries in QUERIES_CSV, expected {_exp['n_queries']}: upload the repo's "
+        "data/queries_original.csv, not the test fixture")
+if _exp.get("n_topics") is not None and "topic_id" in queries.columns:
+    assert queries["topic_id"].nunique() == int(_exp["n_topics"]), (
+        f"{queries['topic_id'].nunique()} topics in QUERIES_CSV, expected {_exp['n_topics']}")
 if LABEL_BY_TOPIC:
     assert "topic_id" in queries.columns, "LABEL_BY_TOPIC needs a topic_id column (or set LABEL_BY_TOPIC = False)"
     # one item per topic, using its clinical wording when there is one

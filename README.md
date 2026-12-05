@@ -33,3 +33,20 @@ outputs hold IDs and numbers only; `scripts/check_no_notes.py` runs before every
 
 Check each against the model card or release page before submitting; versions are in `results/deck/deck_inputs.md`
 (section "Versions").
+
+## Search app
+
+A researcher-facing search page built on the study's own models: type a query in plain words, get every visit
+ranked likeliest first (with the passage that matched), open a visit, and save cohorts (visit IDs) to revisit or
+export as CSV.
+
+```bash
+make app              # real data and models, http://127.0.0.1:8000 (approved storage only: it shows record text)
+make app-fixtures     # made-up data and fake models, to try the page
+```
+
+It uses the same visit text, passages, query cleanup, tie order and scoring code as the evaluation, so a ranking in
+the app is the ranking the study measured. The default model is S4 until `make results` names a recommended model
+from a real run; then that one (config `app`). S5a (full-depth MedCPT, minutes per query) is not offered. Cohorts
+are kept in `results/app/cohorts.json` (visit IDs, query, model; git-ignored). The service answers only
+`127.0.0.1` and `localhost`.
