@@ -30,6 +30,7 @@ class TranscriptReport:
     duplicates: list = field(default_factory=list)
     unparseable_timestamps: int = 0
     reordered_files: int = 0
+    read_as: dict = field(default_factory=dict)   # e.g. {"xlsx": 3}: ".csv" files that were Excel
 
 
 def _read(path: Path) -> pd.DataFrame:
@@ -59,6 +60,7 @@ def load_transcripts(cfg) -> tuple[dict[int, pd.DataFrame], TranscriptReport]:
             if p.suffix.lower() != ".csv":
                 continue
         df = _read(p)
+        rep.read_as[df.attrs.get("read_as", "xlsx")] = rep.read_as.get(df.attrs.get("read_as", "xlsx"), 0) + 1
         require_columns(df, f"transcript {p.name}", cfg.transcript.columns)
         secs = [parse_timestamp(t) for t in df["Timestamp"]]
         bad = sum(s is None for s in secs)
