@@ -95,11 +95,11 @@ res = Path(env["RESULTS_ROOT"]).resolve()
 if STEP in LONG and (res == REPO or REPO in res.parents):
     raise RuntimeError(f"RESULTS_ROOT = {res} is inside the Git folder, which holds 1 GB at most: use box 4 for a "
                        f"folder outside it, e.g. a volume (/Volumes/.../results) or a Workspace folder next to the repo")
-# models: not in Workspace at all (a Workspace file can be at most 500 MB; the Qwen3 weights are 1.1 GB)
-if STEP in LONG and env["MODELS_CACHE"].startswith("/Workspace/"):
-    raise RuntimeError(f"MODELS_CACHE = {env['MODELS_CACHE']} is in the Workspace, where a file can be at most 500 MB "
-                       f"(the Qwen3 weights are 1.1 GB): use box 5 for a volume (/Volumes/.../models_cache), or local "
-                       f"disk (/local_disk0/models_cache) and run the models step on that compute first")
+# models: anywhere except inside the Git folder (Git refuses to pull a folder holding the 1.1 GB Qwen3 weights)
+mod = Path(env["MODELS_CACHE"]).resolve()
+if STEP in LONG and (mod == REPO or REPO in mod.parents):
+    raise RuntimeError(f"MODELS_CACHE = {mod} is inside the Git folder, which holds 1 GB at most: use box 5 for a "
+                       f"folder outside it, e.g. a Workspace folder next to the repo or a volume (/Volumes/.../models_cache)")
 if not Path(env["DATA_ROOT"]).parent.exists():
     raise RuntimeError(f"{Path(env['DATA_ROOT']).parent} does not exist: check the volume folder path (Catalog -> volume)")
 py = sys.executable
