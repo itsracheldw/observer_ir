@@ -54,9 +54,16 @@ assert (REPO / "Makefile").exists(), "open this notebook from the repo's Git fol
 env = dict(os.environ)
 if VOLUME:                                       # the widget wins over the cluster's environment variables
     env.update(DATA_ROOT=f"{VOLUME}/data", RESULTS_ROOT=f"{VOLUME}/results", MODELS_CACHE=f"{VOLUME}/models_cache")
+missing = [k for k in ("DATA_ROOT", "RESULTS_ROOT", "MODELS_CACHE") if not env.get(k)]
+if missing:   # the first run only creates the boxes at the top: say what to do instead of failing
+    msg = ("The boxes at the top of the notebook are ready. Fill in '2. your volume folder' (e.g. "
+           "/Volumes/<catalog>/<schema>/observer; copy it from Catalog -> your volume), pick '1. step', then Run all again.")
+    print(msg)
+    dbutils.notebook.exit(msg)                                                      # noqa: F821
 for k in ("DATA_ROOT", "RESULTS_ROOT", "MODELS_CACHE"):
-    assert env.get(k), f"{k} is not set: fill in the VOLUME box (or set it on the cluster) and run again"
     print(f"{k} = {env[k]}")
+if not Path(env["DATA_ROOT"]).parent.exists():
+    raise RuntimeError(f"{Path(env['DATA_ROOT']).parent} does not exist: check the volume folder path (Catalog -> volume)")
 py = sys.executable
 FIX = {"OBSERVER_CONFIG_OVERRIDE": str(REPO / "tests/fixtures/config_fixture.yaml"), "OBSERVER_FAKE_MODELS": "1",
        "RESULTS_ROOT": str(Path(env["RESULTS_ROOT"]) / "fixture_check")}
