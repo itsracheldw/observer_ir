@@ -38,8 +38,8 @@ import sys
 import time
 from pathlib import Path
 
-STEPS = ["layout", "test", "all-fixtures", "models", "prechecks", "smoke", "run1", "run2", "merge", "appendix",
-         "sensitivity", "results", "check-outputs"]
+STEPS = ["layout", "test", "all-fixtures", "models", "prechecks", "smoke", "run1", "run2", "preview", "merge", "appendix",
+         "sensitivity", "results", "results-labeled", "check-outputs"]
 dbutils.widgets.dropdown("STEP", "layout", STEPS, "1. step")                       # noqa: F821
 dbutils.widgets.text("VOLUME", "", "2. your volume folder (/Volumes/<catalog>/<schema>/<volume>)")  # noqa: F821
 dbutils.widgets.text("EXTRA", "", "3. extra arguments (optional)")                  # noqa: F821
@@ -122,10 +122,12 @@ PLANS = {   # the same commands as the Makefile targets, run without make
              [py, "scripts/run_demographic.py", "--run", "run1"]],
     "run2": [[py, "scripts/run_models.py", "--run", "run2"], [py, "scripts/run_redteam.py", "--run", "run2"],
              [py, "scripts/run_demographic.py", "--run", "run2"]],
+    "preview": [[py, "scripts/preview_run1.py"]],
     "merge": [[py, "scripts/merge_runs.py"]],
     "appendix": [[py, "scripts/run_appendix.py"]],
     "sensitivity": [[py, "scripts/run_sensitivity.py", "--bm25-grid"]],
     "results": [[py, "scripts/make_results.py"], [py, "scripts/check_outputs.py"]],
+    "results-labeled": [[py, "scripts/results_on_labeled.py"]],
     "check-outputs": [[py, "scripts/check_outputs.py"]],
 }
 plan = [c + (EXTRA.split() if EXTRA and i == len(PLANS[STEP]) - 1 else []) for i, c in enumerate(PLANS[STEP])]
