@@ -69,8 +69,8 @@ FIX = {"OBSERVER_CONFIG_OVERRIDE": str(REPO / "tests/fixtures/config_fixture.yam
        "RESULTS_ROOT": str(Path(env["RESULTS_ROOT"]) / "fixture_check")}
 PLANS = {   # the same commands as the Makefile targets, run without make
     "layout": [[py, "scripts/check_layout.py", "--copy-from-repo"]],
-    "test": [[py, "-m", "pytest", "-q", "tests"]],
-    "all-fixtures": [[py, "scripts/make_fixtures.py"]] + [[py, *c] for c in (
+    "test": [[py, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"]],
+    "all-fixtures": [[py, *c] for c in (   # the fixtures are committed: nothing is written into the Git folder
         ["scripts/prechecks/run_all.py"], ["scripts/smoke_test.py"],
         ["scripts/run_models.py", "--run", "run1"], ["scripts/run_redteam.py", "--run", "run1"],
         ["scripts/run_demographic.py", "--run", "run1"], ["scripts/run_models.py", "--run", "run2"],
@@ -92,6 +92,8 @@ PLANS = {   # the same commands as the Makefile targets, run without make
 }
 plan = [c + (EXTRA.split() if EXTRA and i == len(PLANS[STEP]) - 1 else []) for i, c in enumerate(PLANS[STEP])]
 env["PYTHONPATH"] = str(REPO / "src") + os.pathsep + env.get("PYTHONPATH", "")
+# Workspace (Git folder) files can't hold Python's cache folders (__pycache__): Errno 95. Never write them.
+env["PYTHONDONTWRITEBYTECODE"] = "1"
 step_env = env
 if STEP == "all-fixtures":   # made-up data only: drop the volume paths so nothing reads or writes the real data
     step_env = {k: v for k, v in env.items() if k not in ("DATA_ROOT", "MODELS_CACHE", "CACHE_DIR")}
