@@ -4,10 +4,20 @@ export PYTHONPATH := $(CURDIR)/src
 FIXTURE_ENV = OBSERVER_CONFIG_OVERRIDE=$(CURDIR)/tests/fixtures/config_fixture.yaml OBSERVER_FAKE_MODELS=1
 
 PHONY_APP := app app-fixtures
-.PHONY: $(PHONY_APP) layout setup lock fixtures test all-fixtures vocab models prechecks smoke run1 run2 merge appendix sensitivity results check-notes clean-fixtures
+.PHONY: $(PHONY_APP) layout setup setup-databricks lock-databricks lock fixtures test all-fixtures vocab models prechecks smoke run1 run2 merge appendix sensitivity results check-notes clean-fixtures
 
 setup:
 	$(PY) -m pip install -r requirements.lock
+
+setup-databricks:  ## on a Databricks ML GPU cluster: keep the runtime's own torch/CUDA, install the rest
+	if [ -f requirements-databricks.lock ]; then cp requirements-databricks.lock /tmp/req_dbx.txt; \
+	else grep -v -i -E '^(torch|triton|nvidia-)' requirements.lock > /tmp/req_dbx.txt; fi
+	$(PY) -m pip install -r /tmp/req_dbx.txt || (echo 'pinned versions do not fit this Python: run make lock-databricks, then make setup-databricks' && exit 1)
+	$(PY) -c "import torch; print('torch', torch.__version__, '| GPU visible:', torch.cuda.is_available())"
+
+lock-databricks:  ## pins for the cluster's Python, without torch (the runtime provides it): requirements-databricks.lock
+	$(PY) -m pip install pip-tools && grep -v -E '^torch' requirements.in > /tmp/req_dbx.in && \
+	$(PY) -m piptools compile --quiet -o requirements-databricks.lock /tmp/req_dbx.in
 
 lock:  ## regenerate requirements.lock on the run machine's Python
 	$(PY) -m pip install pip-tools && $(PY) -m piptools compile --quiet -o requirements.lock requirements.in

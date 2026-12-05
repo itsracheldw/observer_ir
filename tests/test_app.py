@@ -24,7 +24,7 @@ def test_health_and_page(client):
     assert h["visits"] == 6 and h["default_model"] == "S4" and h["fake_models"] is True
     assert "no results yet" in h["default_reason"]
     page = client.get("/")
-    assert page.status_code == 200 and "Clinic-visit search" in page.text
+    assert page.status_code == 200 and "Observer Visit Search" in page.text
 
 
 def test_search_matches_the_evaluation_ranking(client, pipe):
@@ -105,3 +105,30 @@ def test_redaction():
     from observer_eval.app.engine import redact
     assert redact("call 215-555-0134 or mail a.b@example.org") == "call [phone] or mail [email]"
     assert redact("BP 120/80, visit 2024-03-01") == "BP 120/80, visit 2024-03-01"
+
+
+def test_follow_up_narrow_and_combine(client):
+    first = client.post("/search", json={"query": "chest pain", "model": "S4"}).json()
+    top3 = [r["visit_id"] for r in first["results"][:3]]
+    n = client.post("/followup", json={"query": "alcohol", "previous": "chest pain", "model": "S4",
+                                       "mode": "narrow", "within_top": 3}).json()
+    assert sorted(r["visit_id"] for r in n["results"]) == sorted(top3) and n["n_visits"] == 3
+    alone = client.post("/search", json={"query": "alcohol", "model": "S4"}).json()
+    order = [r["visit_id"] for r in alone["results"] if r["visit_id"] in top3]
+    assert [r["visit_id"] for r in n["results"]] == order            # same ranking, restricted to the scope
+    c = client.post("/followup", json={"query": "alcohol", "previous": "chest pain", "model": "S4",
+                                       "mode": "combine"}).json()
+    assert c["n_visits"] == 6 and all("rank_previous_question" in r for r in c["results"])
+    assert client.post("/followup", json={"query": "alcohol", "previous": "", "mode": "narrow"}).status_code == 400
+
+
+def test_analyze_counts(client):
+    a = client.post("/analyze", json={"visits": [1, 2, 3, 4, 5, 6]}).json()
+    assert a["n_visits"] == 6
+    src = {s["label"]: s["visits"] for s in a["sources"]}
+    assert src["no clinic note"] == 1 and src["transcript"] == 6
+    assert all(d["visits"] <= 6 for d in a["diagnoses"]) and a["diagnoses"]
+    assert sum(m["visits"] for m in a["visit_months"]) == 6
+    assert any("visit_related_2" in s["question"] for s in a["survey"])
+    assert client.post("/analyze", json={"visits": []}).status_code == 400
+    assert client.post("/analyze", json={"visits": [999]}).status_code == 400

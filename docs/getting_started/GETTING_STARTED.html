@@ -144,6 +144,7 @@ the real data.</div>
 <p>Until steps 5 and 7 are done, it reports the vocabulary, model lock and labels as missing. That's expected.</p>
 
 <h2>5. Vocabularies and model weights <span class="where mac">MAC</span></h2>
+<div class="box ok"><b>Already done in the repo</b>The vocabularies (<code>data/vocab/</code>) and the pinned model versions (<code>config/models_lock.json</code>) are committed. Skip <code>make vocab</code>. The weights themselves are not in git: get them on Databricks with <code>make models</code> on a cluster, or on the Mac and upload <code>models_cache/</code> (both routes in <code>docs/DATABRICKS.md</code>, step 4).</div>
 <pre>make vocab          # RxNorm/RxClass (RxNav), abbreviation meta-inventory, HPO, NLTK stopwords -> data/vocab/
 make models         # Qwen3-Embedding-0.6B + MedCPT cross-encoder -> models_cache/; pins revisions in
                     # config/models_lock.json
@@ -160,6 +161,7 @@ UI or CLI (<code>databricks fs cp -r models_cache dbfs:/Volumes/.../observer/mod
 </ul>
 
 <h2>6. Databricks setup: volume, Git folder, clusters <span class="where dbx">DATABRICKS</span></h2>
+<div class="box info"><b>Using Rachel's workspace</b>See <code>docs/DATABRICKS.md</code> for the access to ask her for (cluster, volume, endpoint, GitHub link), your own volume folder, and etiquette in a shared workspace.</div>
 <h3>6.1 The volume</h3>
 <p>Create this layout on the volume. Upload the tables, transcripts and dictionary. The committed files (queries,
 red team, labels, vocab) are copied in by <code>make layout ARGS=--copy-from-repo</code> later.</p>
@@ -196,12 +198,11 @@ HF_HUB_OFFLINE=1                                                        # only w
 <p>Start one cluster and open its <b>web terminal</b> (cluster page &rarr; Apps &rarr; Web Terminal):</p>
 <pre>cd /Workspace/Repos/&lt;you&gt;/observer_ir        # or /Workspace/Users/&lt;you&gt;/observer_ir: your Git folder's path
 git checkout eval-masterplan &amp;&amp; git pull
-python -m pip install -r requirements.lock     # if it fails on this Python: make lock, then install again
-python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"   # True NVIDIA A10
+make setup-databricks                          # pinned packages, keeping the runtime's own torch and CUDA
 make layout ARGS=--copy-from-repo             # must end with READY (labels may still be missing before step 7)</pre>
 <div class="box info"><b>Installing on each cluster</b>
-Packages installed from the web terminal are lost when a cluster restarts. Either rerun the <code>pip install</code>
-line after each start, or add a cluster-scoped init script that runs it. Do the same on the second cluster.</div>
+Packages installed from the web terminal are lost when a cluster restarts. Either rerun <code>make setup-databricks</code>
+after each start, or add a cluster-scoped init script that runs it. Do the same on the second cluster.</div>
 
 <h2 class="pb">7. Labeling (Rachel's notebook) <span class="where dbx">DATABRICKS</span></h2>
 <p>The labeler is <code>labeling/llm_labeler.py</code>: Rachel's notebook, unchanged (same prompt, model, 16,000-token
@@ -402,7 +403,8 @@ the plotted numbers.</p>
 <tr><td>Labeler: <code>repo not found</code></td><td>The notebook isn't opened from the Git folder</td><td>Open it from the Git folder, or fill widget 5</td></tr>
 <tr><td>Labeler: <code>finish_reason=length</code></td><td>The answer was cut short</td><td>Rerun the cell (it retries); if it repeats, raise <code>MAX_TOKENS</code></td></tr>
 <tr><td>Labeler: <code>N visits have no labels</code></td><td>Some visits failed</td><td>Rerun the run cell (cached visits are skipped), then the write cell</td></tr>
-<tr><td><code>pip install -r requirements.lock</code> fails on the cluster</td><td>The cluster's Python differs from the lock's</td><td><code>make lock</code> on the cluster, install, and keep the new lock for both clusters</td></tr>
+<tr><td><code>make setup-databricks</code> fails on the cluster</td><td>The cluster's Python differs from the lock's</td><td><code>make lock-databricks</code>, then <code>make setup-databricks</code>; use the same <code>requirements-databricks.lock</code> on both clusters</td></tr>
+<tr><td><code>GPU visible: False</code></td><td>Not a GPU runtime, or a mismatched torch</td><td>Use an ML GPU runtime; never <code>pip install torch</code> on the cluster</td></tr>
 </table>
 
 <h2>15. Command cheat sheet and GPU log</h2>

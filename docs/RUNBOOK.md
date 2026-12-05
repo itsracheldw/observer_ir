@@ -1,6 +1,7 @@
 # Runbook: from files to every result number
 
-Step-by-step guide with full detail for every step: `docs/getting_started/GETTING_STARTED.pdf`.
+Step-by-step guide with full detail for every step: `docs/getting_started/GETTING_STARTED.pdf`. Running in
+Rachel's Databricks workspace (access, volume, clusters, model weights, runs): `docs/DATABRICKS.md`.
 
 Commands run from the repo root. `make <target>` wraps each script (see the Makefile).
 
@@ -74,6 +75,26 @@ Rules that keep you inside 40 hours:
 - Every cross-encoder score is cached per query; if a cluster stops, rerun the same `make` target and it resumes.
 - Never run `scripts/run_sensitivity.py --with-s5a` (full-depth MedCPT per variant: several hours each).
 - `make sensitivity` and `make appendix` are optional; skip them if the budget is tight (the report lists what ran).
+
+### On an A100 instead (estimate)
+
+Estimated from chip specifications, not measured; `make smoke` on the chosen GPU gives the real figure. The code
+runs strict fp32 (TF32 off, PyTorch's default), so an A100 is mainly faster from its memory bandwidth: roughly
+1.4-2x an A10 for MedCPT and Qwen3 at these input sizes. S1, S2 and ConText run on the CPU and don't speed up.
+
+| What | A10 (GPU hours) | A100 (GPU hours) |
+|---|---|---|
+| Run 1: S1-S4, S5b, red team, demographic | ~3-5 | ~2-3.5 |
+| Run 2: S5a, red team, demographic | ~5-11 | ~3-6.5 |
+| Appendix + sensitivity (optional) | ~3-5 | ~2-3.5 |
+| **Total** | **~10-21** | **~7-13** |
+
+- On Azure, `Standard_NC24ads_A100_v4` is a single A100. On AWS the A100 nodes (`p4d`) carry 8 GPUs and bill
+  for all 8, so an A10 (`g5`) is cheaper there.
+- Running on an A100 changes the masterplan's stated hardware (section 3.5): log it in the deviations log
+  before the runs; every timing in the report is then on the A100. Both runs must use the same GPU type.
+- Turning on TF32 would make the A100 about 2-3x faster again, but changes the numbers slightly, so it would be
+  a separate, logged deviation. It is off.
 
 ## 6. Tag, then the two parallel runs
 

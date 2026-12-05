@@ -260,3 +260,125 @@ class Engine:
             sources.append({"kind": s.kind, "name": s.name, "text": redact(text)})
         return {**self.summary(vid), "sources": sources,
                 "n_passages": len(self._passage_by_visit.get(vid, []))}
+
+    # ---------------------------------------------------------------- follow-ups
+
+    def follow_up(self, query: str, previous: str, model: str | None = None, mode: str = "narrow",
+                  within_top: int = 20, visits: list | None = None) -> dict:
+        """A follow-up question on earlier results, answered with the same model and code (no language model):
+        narrow  - rank the new question among the previous question's top `within_top` visits (or `visits`);
+        combine - rank every visit by both questions together (reciprocal rank fusion, k = config rrf_k)."""
+        if mode not in ("narrow", "combine"):
+            raise AppError("mode must be 'narrow' or 'combine'")
+        new = self.search(query, model)
+        if not str(previous or "").strip():
+            raise AppError("a follow-up needs the earlier question")
+        prev = self.search(previous, new["model"])
+        prev_rank = {r["visit_id"]: r["rank"] for r in prev["results"]}
+        new_rank = {r["visit_id"]: r["rank"] for r in new["results"]}
+        by_id = {r["visit_id"]: r for r in new["results"]}
+        if mode == "narrow":
+            if visits:
+                keep = {int(v) for v in visits if int(v) in by_id}
+                scope = f"the {len(keep)} visits given"
+            else:
+                n = max(1, min(int(within_top), len(prev["results"])))
+                keep = {r["visit_id"] for r in prev["results"][:n]}
+                scope = f"the top {n} visits for “{prev['query']}”"
+            order = [r["visit_id"] for r in new["results"] if r["visit_id"] in keep]
+        else:
+            k = float(self.cfg.rrf_k)
+            fused = {v: 1 / (k + prev_rank[v]) + 1 / (k + new_rank[v]) for v in new_rank}
+            order = sorted(fused, key=lambda v: (-fused[v], new_rank[v]))
+            scope = f"all visits, ranked by both “{prev['query']}” and “{new['query']}”"
+        results = []
+        for i, v in enumerate(order, 1):
+            item = dict(by_id[v])
+            item.update(rank=i, rank_new_question=new_rank[v], rank_previous_question=prev_rank[v])
+            results.append(item)
+        return {**new, "results": results, "n_visits": len(results), "mode": mode, "scope": scope,
+                "previous_query": prev["query"]}
+
+    # ---------------------------------------------------------------- analysis of a set of visits
+
+    def analyze(self, visits: list) -> dict:
+        """Counts over a set of visits (e.g. the top results or a cohort), for charts: diagnoses, medications,
+        lab tests, visit months, sources, vitals and survey answers. Counts of visits, never record text."""
+        from collections import Counter
+
+        import pandas as pd
+        ids = []
+        for v in visits or []:
+            try:
+                v = int(v)
+            except (TypeError, ValueError):
+                raise AppError(f"visit ID {v!r} is not a number") from None
+            if v not in self.pipe.builder.visit_rows:
+                raise AppError(f"visit {v} is not in the corpus")
+            if v not in ids:
+                ids.append(v)
+        if not ids:
+            raise AppError("choose at least one visit to analyze")
+        b = self.pipe.builder
+        dx, meds, labs, months, sources = Counter(), Counter(), Counter(), Counter(), Counter()
+        vitals: dict[str, list] = {}
+        survey: dict[str, Counter] = {}
+
+        def col(df, raw_name):
+            raw = df.attrs.get("raw_columns", list(df.columns))
+            return next((shown for shown, r in zip(df.columns, raw) if r == raw_name), None)
+
+        for v in ids:
+            t = b.visit_tables(v)
+            s = self.summary(v)
+            sources.update([k for k, on in (("clinic note", s["n_notes"] > 0), ("no clinic note", s["n_notes"] == 0),
+                                            ("transcript", s["has_transcript"]), ("survey", s["has_survey"]),
+                                            ("labs", s["has_labs"])) if on])
+            if s["visit_date"]:
+                months[s["visit_date"][:7]] += 1
+            c = t.get("condition_occurrence")
+            if c is not None and col(c, "condition_concept_name"):
+                dx.update({redact(x) for x in c[col(c, "condition_concept_name")].astype(str).str.strip() if x})
+            d = t.get("drug_exposure")
+            if d is not None:
+                name = col(d, "drug_concept_name") or col(d, "description")
+                if name:
+                    meds.update({redact(x) for x in d[name].astype(str).str.strip() if x})
+            lab = t.get(self.cfg.tables.labs.table)
+            if lab is not None and col(lab, "procedure_name"):
+                labs.update({redact(x) for x in lab[col(lab, "procedure_name")].astype(str).str.strip() if x})
+            m = t.get("measurement")
+            if m is not None:
+                raw = m.attrs.get("raw_columns", list(m.columns))
+                for shown, r in zip(m.columns, raw):
+                    if r in self.pipe.builder.bare or r.endswith("_id"):
+                        continue
+                    nums = pd.to_numeric(m[shown], errors="coerce").dropna()
+                    if len(nums):
+                        vitals.setdefault(r, []).append(float(nums.iloc[0]))
+            for table in self.cfg.tables.survey_tables:
+                sv = t.get(table)
+                if sv is None:
+                    continue
+                raw = sv.attrs.get("raw_columns", list(sv.columns))
+                for shown, r in zip(sv.columns, raw):
+                    vals = [str(x).strip() for x in sv[shown] if str(x).strip()]
+                    labelled = [x for x in vals if x.endswith(")") and "(" in x]
+                    if labelled and r not in self.pipe.builder.bare:
+                        key = f"{table}: {shown}"
+                        survey.setdefault(key, Counter()).update(labelled)
+
+        def top(cnt, n=12):
+            return [{"label": k, "visits": c} for k, c in cnt.most_common(n)]
+
+        def stats(xs):
+            s = pd.Series(xs)
+            return {"n": int(s.size), "median": round(float(s.median()), 1), "min": round(float(s.min()), 1),
+                    "max": round(float(s.max()), 1)}
+        return {"n_visits": len(ids), "visits": ids,
+                "diagnoses": top(dx), "medications": top(meds), "lab_tests": top(labs),
+                "visit_months": [{"label": k, "visits": months[k]} for k in sorted(months)],
+                "sources": [{"label": k, "visits": sources[k]} for k in
+                            ("clinic note", "no clinic note", "transcript", "survey", "labs") if k in sources],
+                "vitals": [{"label": k, **stats(xs)} for k, xs in sorted(vitals.items())],
+                "survey": [{"question": q, "answers": top(c, 8)} for q, c in list(survey.items())[:8]]}

@@ -5,6 +5,8 @@ Endpoints
     GET    /                       the search page
     GET    /health                 corpus size, offered models, the default model and why, device
     POST   /search                 {"query", "model"?} -> every visit ranked, best first, with its best passage
+    POST   /followup               {"query", "previous", "mode": narrow|combine, "within_top"?, "visits"?}
+    POST   /analyze                {"visits"} -> counts for charts (diagnoses, medications, labs, months, ...)
     GET    /visit/{visit_id}       one visit's sources, as the models read them
     GET    /cohorts                saved cohorts (name, visit IDs, query, model)
     POST   /cohorts                {"name", "visits", "query"?, "model"?}
@@ -34,6 +36,19 @@ STATIC = Path(__file__).resolve().parent / "static"
 class SearchIn(BaseModel):
     query: str = Field(max_length=2000)
     model: str | None = Field(None, max_length=10)
+
+
+class FollowUpIn(BaseModel):
+    query: str = Field(max_length=2000)
+    previous: str = Field(max_length=2000)
+    model: str | None = Field(None, max_length=10)
+    mode: str = Field("narrow", pattern="^(narrow|combine)$")
+    within_top: int = Field(20, ge=1, le=1000)
+    visits: list[int] | None = Field(None, max_length=1000)
+
+
+class AnalyzeIn(BaseModel):
+    visits: list[int] = Field(max_length=2000)
 
 
 class CohortIn(BaseModel):
@@ -73,6 +88,20 @@ def create_app(cfg, engine: Engine | None = None) -> FastAPI:
     def search(body: SearchIn):
         try:
             return eng.search(body.query, body.model)
+        except AppError as e:
+            bad(e)
+
+    @app.post("/followup")
+    def followup(body: FollowUpIn):
+        try:
+            return eng.follow_up(body.query, body.previous, body.model, body.mode, body.within_top, body.visits)
+        except AppError as e:
+            bad(e)
+
+    @app.post("/analyze")
+    def analyze(body: AnalyzeIn):
+        try:
+            return eng.analyze(body.visits)
         except AppError as e:
             bad(e)
 

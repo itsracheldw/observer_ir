@@ -3,307 +3,474 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Clinic-visit search</title>
+<title>Observer Visit Search</title>
 <style>
   :root {
-    --bg: #f7f8fa; --panel: #ffffff; --ink: #1c2230; --muted: #5d6677; --line: #dfe3ea; --accent: #1f5fa8;
-    --accent-ink: #ffffff; --chip: #eef2f8; --hit: #fff1b8; --warn: #9a5b00; --warnbg: #fff6e5; --err: #a12a2a;
-    --errbg: #fdeeee; --shadow: 0 1px 2px rgba(20, 30, 50, .06), 0 2px 8px rgba(20, 30, 50, .05);
+    --bg: #f4f6f9; --panel: #ffffff; --panel-2: #f9fafc; --ink: #141a26; --ink-2: #3b4456; --muted: #6a7385;
+    --line: #e2e6ed; --line-2: #eef1f5; --brand: #1d4f91; --brand-2: #2f6fc6; --brand-ink: #ffffff;
+    --brand-soft: #e8f0fb; --hit: #fff0b3; --warn: #8a5300; --warnbg: #fff5e0; --err: #a12a2a; --errbg: #fdecec;
+    --ok: #1e6b43; --bar: #2f6fc6; --bar-2: #8fb3e6; --radius: 12px;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 4px 14px rgba(16, 24, 40, .06);
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #12151b; --panel: #1a1f27; --ink: #e6e9ef; --muted: #9aa3b2; --line: #2c3340; --accent: #6aa5ec;
-      --accent-ink: #0d1117; --chip: #232a35; --hit: #5a4a10; --warn: #e2b04a; --warnbg: #2e2614; --err: #f08a8a;
-      --errbg: #3a1d1d; --shadow: none; }
+    :root { --bg: #0f131a; --panel: #171c25; --panel-2: #1b212b; --ink: #e8ebf1; --ink-2: #c3c9d4; --muted: #8e97a8;
+      --line: #2a313d; --line-2: #222833; --brand: #6ea4ee; --brand-2: #8db8f2; --brand-ink: #0b1220;
+      --brand-soft: #1c2a3f; --hit: #5b4a12; --warn: #e8b24e; --warnbg: #2d2414; --err: #f19393; --errbg: #3a1d1d;
+      --ok: #6fcf97; --bar: #6ea4ee; --bar-2: #3b5f91; --shadow: none; }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 -apple-system, "Segoe UI", Roboto,
-         Helvetica, Arial, sans-serif; }
-  header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 14px 20px; position: sticky; top: 0;
-           z-index: 5; }
-  .bar { max-width: 1280px; margin: 0 auto; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-  h1 { font-size: 17px; margin: 0 12px 0 0; white-space: nowrap; }
-  form#search { flex: 1 1 420px; display: flex; gap: 8px; min-width: 0; }
-  input[type=search] { flex: 1; min-width: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px;
-                       background: var(--bg); color: var(--ink); font-size: 15px; }
-  select, button { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: var(--panel);
-                   color: var(--ink); padding: 8px 12px; cursor: pointer; }
-  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
-  button:disabled { opacity: .5; cursor: default; }
-  button.link { border: none; background: none; color: var(--accent); padding: 2px 4px; }
-  main { max-width: 1280px; margin: 0 auto; padding: 16px 20px 60px; display: grid;
-         grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
-  .note { color: var(--muted); font-size: 13px; }
-  .banner { padding: 8px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 14.5px/1.5 "Inter", -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  .app { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 100vh; }
+  @media (max-width: 980px) { .app { grid-template-columns: 1fr; } .side { position: static !important; height: auto !important; } }
+
+  /* sidebar */
+  .side { background: var(--panel); border-right: 1px solid var(--line); padding: 18px 16px; position: sticky; top: 0;
+          height: 100vh; overflow: auto; display: flex; flex-direction: column; gap: 18px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg, var(--brand), var(--brand-2));
+          display: grid; place-items: center; color: var(--brand-ink); font-weight: 800; letter-spacing: -.5px; }
+  .brand b { display: block; font-size: 15px; letter-spacing: -.2px; }
+  .brand span { color: var(--muted); font-size: 12px; }
+  .sect h3 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 8px; font-weight: 700; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  select, .input { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); }
+  .hint { color: var(--muted); font-size: 12.5px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px;
+          background: var(--line-2); color: var(--ink-2); }
+  .pill.brand { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+  .cohort { border: 1px solid var(--line); border-radius: 10px; padding: 10px 11px; margin-bottom: 8px; background: var(--panel-2); }
+  .cohort .name { font-weight: 650; }
+  .cohort .acts { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; }
+  .link { background: none; border: none; color: var(--brand); padding: 0; cursor: pointer; font-size: 13px; }
+  .link:hover { text-decoration: underline; }
+
+  /* main */
+  .main { padding: 22px 28px 60px; min-width: 0; }
+  .ask { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+         padding: 14px; display: flex; gap: 10px; align-items: center; }
+  .ask input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-size: 16px; padding: 6px 4px; }
+  .btn { border: 1px solid var(--line); background: var(--panel); border-radius: 9px; padding: 8px 14px; cursor: pointer; }
+  .btn:hover { border-color: var(--brand-2); }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); font-weight: 650; }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 2px 0; }
+  .examples button { border: 1px dashed var(--line); background: transparent; border-radius: 999px; padding: 4px 11px;
+                     cursor: pointer; color: var(--ink-2); font-size: 13px; }
+  .examples button:hover { border-color: var(--brand-2); color: var(--brand); }
+  .banner { padding: 9px 13px; border-radius: 10px; margin: 12px 0 0; font-size: 13.5px; }
   .banner.warn { background: var(--warnbg); color: var(--warn); } .banner.err { background: var(--errbg); color: var(--err); }
-  .summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 0 10px;
-             flex-wrap: wrap; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
-          margin-bottom: 10px; box-shadow: var(--shadow); display: grid; grid-template-columns: 28px 1fr; gap: 10px; }
-  .card.sel { border-color: var(--accent); }
-  .card input[type=checkbox] { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--accent); }
-  .top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
-  .rank { font-weight: 700; color: var(--muted); min-width: 2.2em; }
-  .vid { font-weight: 700; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
-  .chip { background: var(--chip); border-radius: 999px; padding: 1px 9px; font-size: 12.5px; color: var(--muted); }
-  .snippet { font-size: 14px; color: var(--ink); border-left: 3px solid var(--line); padding: 2px 0 2px 10px;
-             white-space: pre-wrap; overflow-wrap: anywhere; max-height: 7.5em; overflow: hidden; }
-  mark { background: var(--hit); color: inherit; border-radius: 2px; }
-  aside .box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
-               box-shadow: var(--shadow); margin-bottom: 14px; }
-  aside h2 { font-size: 15px; margin: 0 0 8px; }
-  .cohort { border-top: 1px solid var(--line); padding: 8px 0; }
-  .cohort:first-of-type { border-top: none; }
-  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  dialog { border: none; border-radius: 12px; padding: 0; width: min(900px, 94vw); max-height: 88vh;
-           background: var(--panel); color: var(--ink); box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+
+  /* conversation thread */
+  .thread { margin: 16px 0 0; display: flex; flex-direction: column; gap: 8px; }
+  .turn { display: flex; gap: 10px; align-items: flex-start; }
+  .turn .who { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px;
+               font-weight: 700; background: var(--brand-soft); color: var(--brand); }
+  .turn .bubble { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .turn .bubble small { display: block; color: var(--muted); }
+  .followup { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px;
+              margin-top: 10px; display: grid; gap: 10px; }
+  .followup .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .followup input[type=text] { flex: 1; min-width: 220px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  .seg button { border: none; background: transparent; padding: 7px 12px; cursor: pointer; color: var(--ink-2); }
+  .seg button.on { background: var(--brand-soft); color: var(--brand); font-weight: 650; }
+
+  /* tabs and toolbar */
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 18px 0 10px; flex-wrap: wrap; }
+  .tabs { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .tabs button { border: none; background: transparent; padding: 7px 14px; border-radius: 7px; cursor: pointer; color: var(--ink-2); font-weight: 600; }
+  .tabs button.on { background: var(--brand); color: var(--brand-ink); }
+  .meta { color: var(--muted); font-size: 13px; }
+
+  /* result cards */
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px;
+          margin-bottom: 10px; display: grid; grid-template-columns: 22px 1fr; gap: 12px; transition: border-color .12s; }
+  .card:hover { border-color: #c9d3e3; }
+  .card.sel { border-color: var(--brand-2); box-shadow: 0 0 0 3px var(--brand-soft); }
+  .card input[type=checkbox] { width: 17px; height: 17px; margin-top: 3px; accent-color: var(--brand); }
+  .head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .rank { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 700; min-width: 2.4em; }
+  .vid { font-weight: 700; font-size: 15px; }
+  .score { margin-left: auto; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 6px; }
+  .dx { color: var(--ink-2); font-size: 13.5px; }
+  .snippet { margin-top: 8px; font-size: 13.5px; color: var(--ink); background: var(--panel-2); border: 1px solid var(--line-2);
+             border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 8em; overflow: hidden; }
+  .snippet small { display: block; color: var(--muted); margin-bottom: 2px; }
+  mark { background: var(--hit); color: inherit; border-radius: 3px; padding: 0 1px; }
+  .empty { text-align: center; color: var(--muted); padding: 56px 20px; border: 1px dashed var(--line); border-radius: var(--radius); }
+
+  /* insights */
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+  .panel h4 { margin: 0 0 2px; font-size: 14px; } .panel p.hint { margin: 0 0 10px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+  .kpi b { display: block; font-size: 22px; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+  .kpi span { color: var(--muted); font-size: 12.5px; }
+  svg text { fill: var(--ink-2); font-size: 12px; } svg .val { fill: var(--muted); font-variant-numeric: tabular-nums; }
+  table.stats { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.stats th, table.stats td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line-2); }
+  table.stats td.n { text-align: right; font-variant-numeric: tabular-nums; }
+
+  dialog { border: none; border-radius: 14px; padding: 0; width: min(920px, 94vw); max-height: 88vh; background: var(--panel);
+           color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.3); }
   dialog::backdrop { background: rgba(10, 15, 25, .45); }
   .dhead { position: sticky; top: 0; background: var(--panel); padding: 14px 18px; border-bottom: 1px solid var(--line);
-           display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-  .dbody { padding: 10px 18px 18px; overflow: auto; max-height: calc(88vh - 60px); }
-  details { border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; }
-  summary { cursor: pointer; padding: 8px 12px; font-weight: 600; }
-  details pre { margin: 0; padding: 8px 12px 12px; white-space: pre-wrap; overflow-wrap: anywhere;
-                font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; }
-  .empty { color: var(--muted); padding: 30px 0; text-align: center; }
+           display: flex; justify-content: space-between; align-items: center; gap: 10px; z-index: 1; }
+  .dbody { padding: 12px 18px 18px; overflow: auto; max-height: calc(88vh - 62px); }
+  details { border: 1px solid var(--line); border-radius: 10px; margin: 8px 0; background: var(--panel-2); }
+  summary { cursor: pointer; padding: 9px 12px; font-weight: 650; }
+  details pre { margin: 0; padding: 4px 12px 12px; white-space: pre-wrap; overflow-wrap: anywhere;
+                font: 12.8px/1.55 ui-monospace, Menlo, Consolas, monospace; }
   .sr { position: absolute; left: -9999px; }
 </style>
 </head>
 <body>
-<header>
-  <div class="bar">
-    <h1>Clinic-visit search</h1>
-    <form id="search" role="search">
-      <label class="sr" for="q">Query</label>
-      <input id="q" type="search" placeholder="Ask in plain words, e.g. patients who deny chest pain" autocomplete="off"
-             maxlength="500" required>
-      <label class="sr" for="model">Model</label>
-      <select id="model" title="Retrieval model"></select>
-      <button class="primary" id="go" type="submit">Search</button>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="logo">O</div><div><b>Observer Visit Search</b><span>Find the visits that answer a question</span></div></div>
+
+    <div class="sect field">
+      <h3>Model</h3>
+      <label class="sr" for="model">Retrieval model</label>
+      <select id="model"></select>
+      <div class="hint" id="modelWhy"></div>
+    </div>
+
+    <div class="sect">
+      <h3>Selection</h3>
+      <div class="hint" id="selCount">No visits selected. Tick visits in the results.</div>
+      <div class="field" style="margin-top:8px">
+        <label class="sr" for="cohortName">Cohort name</label>
+        <input id="cohortName" class="input" placeholder="Name a new cohort">
+        <div style="display:flex;gap:8px">
+          <button class="btn primary" id="saveCohort" type="button" disabled style="flex:1">Save cohort</button>
+          <button class="btn" id="analyzeSel" type="button" disabled>Analyze</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sect">
+      <h3>Saved cohorts</h3>
+      <div id="cohorts"><div class="hint">None yet.</div></div>
+    </div>
+
+    <div class="sect hint" id="about" style="margin-top:auto"></div>
+  </aside>
+
+  <main class="main">
+    <form class="ask" id="search" role="search">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2" opacity=".55"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" opacity=".55"/></svg>
+      <label class="sr" for="q">Question</label>
+      <input id="q" placeholder="Ask in plain words, e.g. patients who deny chest pain" autocomplete="off" maxlength="500" required>
+      <button class="btn primary" id="go" type="submit">Search</button>
     </form>
-  </div>
-</header>
-<main>
-  <section>
+    <div class="examples" id="examples"></div>
     <div id="fakeNote" class="banner warn" hidden>Running with fake models on made-up data: rankings mean nothing.</div>
     <div id="banners"></div>
-    <div id="summary" class="summary" hidden>
-      <span id="count" class="note"></span>
-      <span class="row">
-        <button type="button" id="selectPage">Select shown</button>
-        <button type="button" id="clearSel">Clear selection</button>
-      </span>
-    </div>
-    <div id="results"><p class="empty">Type a query to rank every visit, likeliest first.</p></div>
-    <div class="row" style="justify-content:center"><button id="more" type="button" hidden>Show more</button></div>
-  </section>
-  <aside>
-    <div class="box">
-      <h2>Selection <span id="selCount" class="note"></span></h2>
+
+    <div class="thread" id="thread"></div>
+    <form class="followup" id="followup" hidden>
       <div class="row">
-        <label class="sr" for="cohortName">Cohort name</label>
-        <input id="cohortName" type="search" placeholder="Cohort name" style="flex:1;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)">
-        <button type="button" id="saveCohort" class="primary" disabled>Save</button>
+        <strong style="font-size:13.5px">Ask a follow-up</strong>
+        <div class="seg" role="group" aria-label="Follow-up mode">
+          <button type="button" data-mode="narrow" class="on" title="Rank the new question among the earlier top visits">Search within top</button>
+          <button type="button" data-mode="combine" title="Rank all visits by both questions together">Combine both</button>
+        </div>
+        <label class="hint" id="topWrap">top
+          <select id="withinTop" style="width:auto;padding:4px 8px;display:inline-block">
+            <option>10</option><option selected>20</option><option>30</option><option>50</option></select> visits</label>
       </div>
-      <p class="note" id="addHint" hidden>Or add the selection to a saved cohort below.</p>
+      <div class="row">
+        <label class="sr" for="fq">Follow-up question</label>
+        <input id="fq" type="text" class="input" placeholder="e.g. and on a statin · who were also given lifestyle advice" maxlength="500" required>
+        <button class="btn primary" id="fgo" type="submit">Ask</button>
+      </div>
+      <div class="hint">Follow-ups reuse the same model and rankings as the study; nothing is sent to a language model.</div>
+    </form>
+
+    <div class="bar" id="toolbar" hidden>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="results" class="on">Results</button>
+        <button type="button" role="tab" data-tab="insights">Insights</button>
+      </div>
+      <div class="meta" id="count"></div>
+      <div style="display:flex;gap:8px" id="selActs">
+        <button class="btn" type="button" id="selectPage">Select shown</button>
+        <button class="btn" type="button" id="clearSel">Clear</button>
+      </div>
     </div>
-    <div class="box">
-      <h2>Saved cohorts</h2>
-      <div id="cohorts"><p class="note">None yet.</p></div>
-    </div>
-    <div class="box note" id="about"></div>
-  </aside>
-</main>
+
+    <section id="resultsView">
+      <div id="results"><div class="empty">Ask a question to rank every visit, likeliest first.<br><span class="hint">Each card shows the passage that matched.</span></div></div>
+      <div style="text-align:center"><button class="btn" id="more" type="button" hidden>Show more</button></div>
+    </section>
+
+    <section id="insightsView" hidden>
+      <div class="bar" style="margin-top:0">
+        <div class="hint">Analyze <select id="scope" style="width:auto;display:inline-block;padding:5px 8px"></select></div>
+        <div class="meta" id="scopeNote"></div>
+      </div>
+      <div id="insights"></div>
+    </section>
+  </main>
+</div>
 
 <dialog id="visitDlg" aria-labelledby="visitTitle">
-  <div class="dhead"><strong id="visitTitle">Visit</strong><button type="button" data-close>Close</button></div>
+  <div class="dhead"><strong id="visitTitle">Visit</strong><button class="btn" type="button" data-close>Close</button></div>
   <div class="dbody" id="visitBody"></div>
 </dialog>
 <dialog id="cohortDlg" aria-labelledby="cohortTitle">
-  <div class="dhead"><strong id="cohortTitle">Cohort</strong><button type="button" data-close>Close</button></div>
+  <div class="dhead"><strong id="cohortTitle">Cohort</strong><button class="btn" type="button" data-close>Close</button></div>
   <div class="dbody" id="cohortBody"></div>
 </dialog>
 
 <script>
 "use strict";
 const $ = (s) => document.querySelector(s);
-const state = { health: null, last: null, shown: 0, sel: new Set(), cohorts: [] };
+const state = { health: null, last: null, shown: 0, sel: new Set(), cohorts: [], thread: [], mode: "narrow", tab: "results" };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const EXAMPLES = ["patients who deny chest pain", "visits where a statin was stopped", "pt w/ SOB", "provider used teach-back"];
 
 async function api(path, opts = {}) {
   const r = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
-  const text = await r.text();
-  let body; try { body = text ? JSON.parse(text) : null; } catch { body = text; }
+  const text = await r.text(); let body; try { body = text ? JSON.parse(text) : null; } catch { body = text; }
   if (!r.ok) throw new Error((body && body.detail) || `HTTP ${r.status}`);
   return body;
 }
-function banner(msg, kind = "err") {
-  const d = document.createElement("div"); d.className = `banner ${kind}`; d.textContent = msg;
-  $("#banners").replaceChildren(d);
-}
+const post = (path, data) => api(path, { method: "POST", body: JSON.stringify(data) });
+function banner(msg) { const d = document.createElement("div"); d.className = "banner err"; d.textContent = msg; $("#banners").replaceChildren(d); }
 function clearBanner() { $("#banners").replaceChildren(); }
 
 function highlight(text, query) {
-  const words = [...new Set(query.toLowerCase().match(/[a-z0-9]{3,}/g) || [])];
-  let out = esc(text);
-  if (!words.length) return out;
+  const words = [...new Set((query || "").toLowerCase().match(/[a-z0-9]{3,}/g) || [])];
+  const out = esc(text); if (!words.length) return out;
   const re = new RegExp(`\\b(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\w*`, "gi");
   return out.replace(re, (m) => `<mark>${m}</mark>`);
 }
 
+/* ---------------- results ---------------- */
 function card(r) {
-  const sel = state.sel.has(r.visit_id);
-  const chips = [];
-  if (r.visit_date) chips.push(esc(r.visit_date));
-  chips.push(r.n_notes ? `${r.n_notes} note${r.n_notes > 1 ? "s" : ""}` : "no clinic note");
-  if (r.has_transcript) chips.push("transcript");
-  if (r.has_survey) chips.push("survey");
-  if (r.has_labs) chips.push("labs");
-  const dx = r.diagnoses.length ? `<div class="note">${r.diagnoses.map(esc).join(" · ")}${r.n_diagnoses > r.diagnoses.length ? ` · +${r.n_diagnoses - r.diagnoses.length} more` : ""}</div>` : "";
-  const snip = r.snippet ? `<div class="snippet" title="Best-matching passage (${esc(r.snippet_source)})">${highlight(r.snippet, state.last.query)}</div>` : "";
+  const sel = state.sel.has(r.visit_id), chips = [];
+  if (r.visit_date) chips.push(`<span class="pill">${esc(r.visit_date)}</span>`);
+  chips.push(`<span class="pill">${r.n_notes ? `${r.n_notes} note${r.n_notes > 1 ? "s" : ""}` : "no clinic note"}</span>`);
+  for (const [k, l] of [["has_transcript", "transcript"], ["has_survey", "survey"], ["has_labs", "labs"]]) if (r[k]) chips.push(`<span class="pill">${l}</span>`);
+  if (r.rank_previous_question) chips.push(`<span class="pill brand" title="Rank for each question">#${r.rank_previous_question} earlier · #${r.rank_new_question} now</span>`);
+  const dx = r.diagnoses.length ? `<div class="dx">${r.diagnoses.map(esc).join(" · ")}${r.n_diagnoses > r.diagnoses.length ? ` · +${r.n_diagnoses - r.diagnoses.length} more` : ""}</div>` : "";
+  const q = state.last.query + " " + (state.last.previous_query || "");
+  const snip = r.snippet ? `<div class="snippet"><small>Best match · ${esc(r.snippet_source)}</small>${highlight(r.snippet, q)}</div>` : "";
   return `<article class="card${sel ? " sel" : ""}" data-v="${r.visit_id}">
     <input type="checkbox" aria-label="Select visit ${r.visit_id}" ${sel ? "checked" : ""}>
-    <div><div class="top"><span class="rank">#${r.rank}</span><span class="vid">Visit ${r.visit_id}</span>
-      <span class="note">score ${r.score === null ? "below the re-ranked visits" : r.score}</span>
-      <button type="button" class="link" data-open="${r.visit_id}">Open visit</button></div>
-      <div class="chips">${chips.map((c) => `<span class="chip">${c}</span>`).join("")}</div>${dx}${snip}</div>
-  </article>`;
+    <div><div class="head"><span class="rank">#${r.rank}</span><span class="vid">Visit ${r.visit_id}</span>
+      <button type="button" class="link" data-open="${r.visit_id}">Open visit</button>
+      <span class="score">${r.score === null ? "kept in S4 order" : "score " + r.score}</span></div>
+      <div class="chips">${chips.join("")}</div>${dx}${snip}</div></article>`;
 }
-
 function renderResults(reset) {
-  const res = state.last;
-  if (!res) return;
+  const res = state.last; if (!res) return;
   const size = state.health ? state.health.page_size : 20;
-  if (reset) { state.shown = 0; $("#results").innerHTML = ""; }
+  if (reset) { state.shown = 0; $("#results").innerHTML = res.results.length ? "" : '<div class="empty">No visits in this scope.</div>'; }
   const next = res.results.slice(state.shown, state.shown + size);
   $("#results").insertAdjacentHTML("beforeend", next.map(card).join(""));
   state.shown += next.length;
   $("#more").hidden = state.shown >= res.results.length;
-  $("#summary").hidden = false;
-  $("#count").textContent = `${res.n_visits} visits ranked by ${res.model} in ${res.seconds} s · showing ${state.shown}`;
+  $("#toolbar").hidden = false;
+  $("#count").textContent = `${res.n_visits} visits · ${res.model} · ${res.seconds}s${res.scope ? " · " + res.scope : ""}`;
 }
-
 function renderSel() {
-  $("#selCount").textContent = state.sel.size ? `(${state.sel.size} visit${state.sel.size > 1 ? "s" : ""})` : "";
-  $("#saveCohort").disabled = !state.sel.size;
-  $("#addHint").hidden = !(state.sel.size && state.cohorts.length);
-  document.querySelectorAll(".card").forEach((c) => {
-    const on = state.sel.has(+c.dataset.v); c.classList.toggle("sel", on); c.querySelector("input").checked = on;
-  });
+  const n = state.sel.size;
+  $("#selCount").textContent = n ? `${n} visit${n > 1 ? "s" : ""} selected.` : "No visits selected. Tick visits in the results.";
+  $("#saveCohort").disabled = !n; $("#analyzeSel").disabled = !n;
+  document.querySelectorAll(".card").forEach((c) => { const on = state.sel.has(+c.dataset.v); c.classList.toggle("sel", on); c.querySelector("input").checked = on; });
+  fillScope();
 }
 
-async function loadCohorts() {
-  try { state.cohorts = await api("/cohorts"); } catch (e) { banner(e.message); return; }
-  const box = $("#cohorts");
-  if (!state.cohorts.length) { box.innerHTML = '<p class="note">None yet.</p>'; renderSel(); return; }
-  box.innerHTML = state.cohorts.map((c) => `<div class="cohort" data-c="${esc(c.id)}">
-      <div><strong>${esc(c.name)}</strong> <span class="note">${c.visits.length} visits</span></div>
-      <div class="note">${c.query ? `“${esc(c.query)}” · ${esc(c.model)}` : "edited by hand"}</div>
-      <div class="row"><button type="button" class="link" data-act="view">View/Edit</button>
-        <button type="button" class="link" data-act="add">Add selection</button>
-        <a class="link" href="/cohorts/${encodeURIComponent(c.id)}/export" style="color:var(--accent);font-size:14px;padding:2px 4px">CSV</a>
-        <button type="button" class="link" data-act="del">Delete</button></div></div>`).join("");
-  renderSel();
+/* ---------------- thread and follow-ups ---------------- */
+function renderThread() {
+  $("#thread").innerHTML = state.thread.map((t, i) => `<div class="turn"><div class="who">${i ? "↳" : "Q"}</div>
+    <div class="bubble">${esc(t.q)}<small>${esc(t.note)}</small></div></div>`).join("");
+  $("#followup").hidden = !state.thread.length;
 }
+document.querySelectorAll("#followup .seg button").forEach((b) => b.onclick = () => {
+  state.mode = b.dataset.mode;
+  document.querySelectorAll("#followup .seg button").forEach((x) => x.classList.toggle("on", x === b));
+  $("#topWrap").hidden = state.mode !== "narrow";
+});
 
-async function openVisit(v) {
-  const dlg = $("#visitDlg");
-  $("#visitTitle").textContent = `Visit ${v}`;
-  $("#visitBody").innerHTML = '<p class="note">Loading…</p>';
-  dlg.showModal();
+async function runSearch(query) {
+  $("#go").disabled = true; $("#go").textContent = "Searching…"; clearBanner();
   try {
-    const d = await api(`/visit/${v}`);
-    const q = state.last ? state.last.query : "";
+    state.last = await post("/search", { query, model: $("#model").value });
+    state.thread = [{ q: query, note: `${state.last.n_visits} visits ranked by ${state.last.model}` }];
+    renderThread(); renderResults(true); renderSel(); if (state.tab === "insights") loadInsights();
+  } catch (e) { banner(e.message); }
+  finally { $("#go").disabled = false; $("#go").textContent = "Search"; }
+}
+$("#search").addEventListener("submit", (ev) => { ev.preventDefault(); runSearch($("#q").value); });
+$("#followup").addEventListener("submit", async (ev) => {
+  ev.preventDefault(); if (!state.last) return;
+  const query = $("#fq").value, previous = state.thread[state.thread.length - 1].q;
+  $("#fgo").disabled = true; clearBanner();
+  try {
+    state.last = await post("/followup", { query, previous, model: $("#model").value, mode: state.mode, within_top: +$("#withinTop").value });
+    state.thread.push({ q: query, note: state.last.scope });
+    $("#fq").value = ""; renderThread(); renderResults(true); renderSel(); if (state.tab === "insights") loadInsights();
+  } catch (e) { banner(e.message); } finally { $("#fgo").disabled = false; }
+});
+
+/* ---------------- insights (charts) ---------------- */
+function fillScope() {
+  const opts = [];
+  if (state.last) for (const n of [10, 20, 50]) if (state.last.results.length >= Math.min(n, 2)) opts.push([`top:${n}`, `top ${Math.min(n, state.last.results.length)} results`]);
+  if (state.last) opts.push(["all", `all ${state.last.results.length} results`]);
+  if (state.sel.size) opts.push(["sel", `${state.sel.size} selected visits`]);
+  for (const c of state.cohorts) opts.push([`c:${c.id}`, `cohort “${c.name}” (${c.visits.length})`]);
+  const cur = $("#scope").value;
+  $("#scope").innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("");
+  if (opts.some(([v]) => v === cur)) $("#scope").value = cur; else if (opts.some(([v]) => v === "top:20")) $("#scope").value = "top:20";
+}
+function scopeVisits() {
+  const v = $("#scope").value;
+  if (v.startsWith("top:")) return state.last.results.slice(0, +v.slice(4)).map((r) => r.visit_id);
+  if (v === "all") return state.last.results.map((r) => r.visit_id);
+  if (v === "sel") return [...state.sel];
+  if (v.startsWith("c:")) { const c = state.cohorts.find((x) => x.id === v.slice(2)); return c ? c.visits : []; }
+  return [];
+}
+function hbars(rows, total, { max = 12, color = "var(--bar)" } = {}) {
+  rows = rows.slice(0, max); if (!rows.length) return '<p class="hint">Nothing recorded for these visits.</p>';
+  const W = 520, lab = 210, rowH = 24, H = rows.length * rowH + 6, peak = Math.max(...rows.map((r) => r.visits), 1);
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${rows.map((r, i) => {
+    const y = i * rowH + 4, w = Math.max(2, (W - lab - 60) * r.visits / peak), name = r.label.length > 30 ? r.label.slice(0, 29) + "…" : r.label;
+    return `<g><title>${esc(r.label)}: ${r.visits} of ${total} visits</title><text x="${lab - 8}" y="${y + 14}" text-anchor="end">${esc(name)}</text>
+      <rect x="${lab}" y="${y + 3}" width="${w}" height="15" rx="4" fill="${color}"/>
+      <text class="val" x="${lab + w + 6}" y="${y + 14}">${r.visits} (${Math.round(100 * r.visits / total)}%)</text></g>`; }).join("")}</svg>`;
+}
+function columns(rows) {
+  if (!rows.length) return '<p class="hint">No dates recorded.</p>';
+  const W = 520, H = 170, pad = 26, bw = Math.max(6, Math.min(36, (W - pad * 2) / rows.length - 4)), peak = Math.max(...rows.map((r) => r.visits), 1);
+  const step = (W - pad * 2) / rows.length, every = Math.ceil(rows.length / 8);
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${rows.map((r, i) => {
+    const h = (H - 48) * r.visits / peak, x = pad + i * step + (step - bw) / 2, y = H - 26 - h;
+    return `<g><title>${esc(r.label)}: ${r.visits} visits</title><rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="3" fill="var(--bar)"/>
+      <text class="val" x="${x + bw / 2}" y="${y - 4}" text-anchor="middle">${r.visits}</text>
+      ${i % every === 0 ? `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle">${esc(r.label)}</text>` : ""}</g>`; }).join("")}
+    <line x1="${pad}" x2="${W - pad}" y1="${H - 26}" y2="${H - 26}" stroke="var(--line)"/></svg>`;
+}
+function stacked(answers, total) {
+  const sum = answers.reduce((a, r) => a + r.visits, 0) || 1, palette = ["#2f6fc6", "#5f93d8", "#8fb3e6", "#bcd2f1", "#e0ebf9", "#9aa5b8", "#c4cad6", "#e3e7ee"];
+  let x = 0;
+  const segs = answers.map((r, i) => { const w = 100 * r.visits / sum, s = `<rect x="${x}%" y="0" width="${w}%" height="18" fill="${palette[i % 8]}"><title>${esc(r.label)}: ${r.visits}</title></rect>`; x += w; return s; }).join("");
+  const legend = answers.map((r, i) => `<span class="pill" style="background:transparent;padding-left:0"><span style="width:10px;height:10px;border-radius:2px;background:${palette[i % 8]};display:inline-block"></span>${esc(r.label)} · ${r.visits}</span>`).join(" ");
+  return `<svg width="100%" height="18" style="border-radius:5px;overflow:hidden;display:block">${segs}</svg><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 10px">${legend}</div>`;
+}
+async function loadInsights() {
+  if (!state.last && !state.cohorts.length) { $("#insights").innerHTML = '<div class="empty">Search first, or pick a cohort, to see charts of its visits.</div>'; return; }
+  fillScope();
+  const visits = scopeVisits();
+  if (!visits.length) { $("#insights").innerHTML = '<div class="empty">No visits in this scope.</div>'; return; }
+  $("#insights").innerHTML = '<p class="hint">Counting…</p>';
+  let a; try { a = await post("/analyze", { visits }); } catch (e) { $("#insights").innerHTML = `<div class="banner err">${esc(e.message)}</div>`; return; }
+  const n = a.n_visits, src = Object.fromEntries(a.sources.map((s) => [s.label, s.visits]));
+  $("#scopeNote").textContent = `${n} visits · counts of visits, not mentions`;
+  const vit = a.vitals.length ? `<table class="stats"><tr><th>Measure</th><th class="n">Visits</th><th class="n">Median</th><th class="n">Range</th></tr>${a.vitals.map((v) => `<tr><td>${esc(v.label)}</td><td class="n">${v.n}</td><td class="n">${v.median}</td><td class="n">${v.min}–${v.max}</td></tr>`).join("")}</table>` : '<p class="hint">No vitals recorded.</p>';
+  const sv = a.survey.length ? a.survey.map((s) => `<div style="margin:10px 0 14px"><div style="font-size:13px;margin-bottom:6px">${esc(s.question)}</div>${stacked(s.answers, n)}</div>`).join("") : '<p class="hint">No coded survey answers for these visits.</p>';
+  $("#insights").innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><b>${n}</b><span>visits analyzed</span></div>
+      <div class="kpi"><b>${src["clinic note"] || 0}</b><span>with a clinic note</span></div>
+      <div class="kpi"><b>${src["survey"] || 0}</b><span>with a survey</span></div>
+      <div class="kpi"><b>${src["labs"] || 0}</b><span>with labs in the window</span></div>
+    </div>
+    <div class="grid">
+      <div class="panel"><h4>Diagnoses</h4><p class="hint">Visits with each coded diagnosis (official names)</p>${hbars(a.diagnoses, n)}</div>
+      <div class="panel"><h4>Medications</h4><p class="hint">Visits with each medication order</p>${hbars(a.medications, n, { color: "var(--bar-2)" })}</div>
+      <div class="panel"><h4>Visits over time</h4><p class="hint">Visits per month</p>${columns(a.visit_months)}</div>
+      <div class="panel"><h4>Lab tests</h4><p class="hint">Visits with each test in the lab window</p>${hbars(a.lab_tests, n, { color: "var(--bar-2)" })}</div>
+      <div class="panel"><h4>Vitals</h4><p class="hint">One value per visit</p>${vit}</div>
+      <div class="panel"><h4>What each visit holds</h4><p class="hint">Sources available per visit</p>${hbars(a.sources, n)}</div>
+      <div class="panel" style="grid-column:1/-1"><h4>Survey answers</h4><p class="hint">Answer labels from the data dictionary</p>${sv}</div>
+    </div>`;
+}
+$("#scope").addEventListener("change", loadInsights);
+document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
+  state.tab = b.dataset.tab;
+  document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
+  $("#resultsView").hidden = state.tab !== "results"; $("#insightsView").hidden = state.tab !== "insights";
+  $("#selActs").hidden = state.tab !== "results";
+  if (state.tab === "insights") loadInsights();
+});
+$("#analyzeSel").onclick = () => { $("#toolbar").hidden = false; document.querySelector('[data-tab=insights]').click(); $("#scope").value = "sel"; loadInsights(); };
+
+/* ---------------- visits and cohorts ---------------- */
+async function openVisit(v) {
+  const dlg = $("#visitDlg"); $("#visitTitle").textContent = `Visit ${v}`; $("#visitBody").innerHTML = '<p class="hint">Loading…</p>'; dlg.showModal();
+  try {
+    const d = await api(`/visit/${v}`), q = state.last ? state.last.query + " " + (state.last.previous_query || "") : "";
     $("#visitTitle").textContent = `Visit ${d.visit_id}${d.visit_date ? " · " + d.visit_date : ""}`;
-    $("#visitBody").innerHTML = `<p class="note">${d.n_passages} passages · as every model reads it (bare IDs left out)</p>` +
+    $("#visitBody").innerHTML = `<p class="hint">${d.n_passages} passages · as every model reads it (bare IDs left out)</p>` +
       d.sources.map((s, i) => `<details ${i < 2 ? "open" : ""}><summary>${esc(s.name)}</summary><pre>${highlight(s.text, q)}</pre></details>`).join("");
   } catch (e) { $("#visitBody").innerHTML = `<p class="banner err">${esc(e.message)}</p>`; }
 }
-
+async function loadCohorts() {
+  try { state.cohorts = await api("/cohorts"); } catch (e) { banner(e.message); return; }
+  $("#cohorts").innerHTML = state.cohorts.length ? state.cohorts.map((c) => `<div class="cohort" data-c="${esc(c.id)}">
+      <div class="name">${esc(c.name)} <span class="pill">${c.visits.length}</span></div>
+      <div class="hint">${c.query ? `“${esc(c.query)}” · ${esc(c.model)}` : "edited by hand"}</div>
+      <div class="acts"><button type="button" class="link" data-act="view">View/Edit</button>
+        <button type="button" class="link" data-act="chart">Charts</button>
+        <button type="button" class="link" data-act="add">Add selection</button>
+        <a class="link" href="/cohorts/${encodeURIComponent(c.id)}/export">CSV</a>
+        <button type="button" class="link" data-act="del">Delete</button></div></div>`).join("") : '<div class="hint">None yet.</div>';
+  renderSel();
+}
 async function openCohort(id) {
-  let c; try { c = await api(`/cohorts`); c = c.find((x) => x.id === id); } catch (e) { banner(e.message); return; }
-  if (!c) return;
-  const dlg = $("#cohortDlg");
+  const c = state.cohorts.find((x) => x.id === id); if (!c) return;
   $("#cohortTitle").textContent = c.name;
-  $("#cohortBody").innerHTML = `<div class="row" style="margin:6px 0 10px">
-      <label class="sr" for="rename">Name</label><input id="rename" value="${esc(c.name)}" style="flex:1;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)">
-      <button type="button" id="doRename">Rename</button></div>
-    <div class="row" style="margin-bottom:10px"><label class="sr" for="addIds">Add visit IDs</label>
-      <input id="addIds" placeholder="Add visit IDs, e.g. 12, 45" style="flex:1;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)">
-      <button type="button" id="doAdd">Add</button></div>
-    <p class="note">${c.query ? `Found with “${esc(c.query)}” (${esc(c.model)})` : "Edited by hand"} · updated ${esc(c.updated)}</p>
-    ${c.visits.length ? c.visits.map((v) => `<div class="row cohort"><strong style="min-width:6em">Visit ${v}</strong>
-      <button type="button" class="link" data-open="${v}">Open</button>
-      <button type="button" class="link" data-rm="${v}">Remove</button></div>`).join("") : '<p class="note">No visits.</p>'}`;
-  if (!dlg.open) dlg.showModal();
-  const patch = async (body) => {
-    try { await api(`/cohorts/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(body) }); }
-    catch (e) { alert(e.message); return; }
-    await loadCohorts(); openCohort(id);
-  };
+  $("#cohortBody").innerHTML = `<div style="display:flex;gap:8px;margin:6px 0 10px"><input id="rename" class="input" value="${esc(c.name)}"><button class="btn" type="button" id="doRename">Rename</button></div>
+    <div style="display:flex;gap:8px;margin-bottom:10px"><input id="addIds" class="input" placeholder="Add visit IDs, e.g. 12, 45"><button class="btn" type="button" id="doAdd">Add</button></div>
+    <p class="hint">${c.query ? `Found with “${esc(c.query)}” (${esc(c.model)})` : "Edited by hand"} · updated ${esc(c.updated)}</p>
+    ${c.visits.length ? c.visits.map((v) => `<div class="cohort" style="display:flex;gap:14px;align-items:center"><strong style="min-width:6em">Visit ${v}</strong>
+      <button type="button" class="link" data-open="${v}">Open</button><button type="button" class="link" data-rm="${v}">Remove</button></div>`).join("") : '<p class="hint">No visits.</p>'}`;
+  if (!$("#cohortDlg").open) $("#cohortDlg").showModal();
+  const patch = async (body) => { try { await api(`/cohorts/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(body) }); } catch (e) { alert(e.message); return; } await loadCohorts(); openCohort(id); };
   $("#doRename").onclick = () => patch({ name: $("#rename").value });
-  $("#doAdd").onclick = () => {
-    const ids = ($("#addIds").value.match(/\d+/g) || []).map(Number);
-    if (ids.length) patch({ add: ids });
-  };
-  $("#cohortBody").onclick = (ev) => {
-    const rm = ev.target.closest("[data-rm]"), op = ev.target.closest("[data-open]");
-    if (rm) patch({ remove: [+rm.dataset.rm] });
-    if (op) openVisit(+op.dataset.open);
-  };
+  $("#doAdd").onclick = () => { const ids = ($("#addIds").value.match(/\d+/g) || []).map(Number); if (ids.length) patch({ add: ids }); };
+  $("#cohortBody").onclick = (ev) => { const rm = ev.target.closest("[data-rm]"), op = ev.target.closest("[data-open]"); if (rm) patch({ remove: [+rm.dataset.rm] }); if (op) openVisit(+op.dataset.open); };
 }
 
-$("#search").addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  const query = $("#q").value, model = $("#model").value;
-  $("#go").disabled = true; $("#go").textContent = "Searching…"; clearBanner();
-  try {
-    state.last = await api("/search", { method: "POST", body: JSON.stringify({ query, model }) });
-    renderResults(true); renderSel();
-  } catch (e) { banner(e.message); }
-  finally { $("#go").disabled = false; $("#go").textContent = "Search"; }
-});
 $("#more").onclick = () => renderResults(false);
-$("#results").addEventListener("change", (ev) => {
-  const c = ev.target.closest(".card"); if (!c) return;
-  const v = +c.dataset.v; ev.target.checked ? state.sel.add(v) : state.sel.delete(v); renderSel();
-});
-$("#results").addEventListener("click", (ev) => {
-  const b = ev.target.closest("[data-open]"); if (b) openVisit(+b.dataset.open);
-});
+$("#results").addEventListener("change", (ev) => { const c = ev.target.closest(".card"); if (!c) return; const v = +c.dataset.v; ev.target.checked ? state.sel.add(v) : state.sel.delete(v); renderSel(); });
+$("#results").addEventListener("click", (ev) => { const b = ev.target.closest("[data-open]"); if (b) openVisit(+b.dataset.open); });
 $("#selectPage").onclick = () => { state.last.results.slice(0, state.shown).forEach((r) => state.sel.add(r.visit_id)); renderSel(); };
 $("#clearSel").onclick = () => { state.sel.clear(); renderSel(); };
 $("#saveCohort").onclick = async () => {
-  const name = $("#cohortName").value.trim() || (state.last ? state.last.query : "Cohort");
-  try {
-    await api("/cohorts", { method: "POST", body: JSON.stringify({ name, visits: [...state.sel],
-      query: state.last ? state.last.query : "", model: state.last ? state.last.model : "" }) });
-    $("#cohortName").value = ""; state.sel.clear(); await loadCohorts();
-  } catch (e) { banner(e.message); }
+  const name = $("#cohortName").value.trim() || (state.thread[0] ? state.thread[0].q : "Cohort");
+  try { await post("/cohorts", { name, visits: [...state.sel], query: state.thread.map((t) => t.q).join(" → "), model: state.last ? state.last.model : "" });
+        $("#cohortName").value = ""; state.sel.clear(); await loadCohorts(); } catch (e) { banner(e.message); }
 };
 $("#cohorts").addEventListener("click", async (ev) => {
-  const b = ev.target.closest("[data-act]"); if (!b) return;
-  const id = b.closest("[data-c]").dataset.c;
+  const b = ev.target.closest("[data-act]"); if (!b) return; const id = b.closest("[data-c]").dataset.c;
   if (b.dataset.act === "view") openCohort(id);
-  if (b.dataset.act === "add" && state.sel.size) {
-    try { await api(`/cohorts/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ add: [...state.sel] }) });
-          state.sel.clear(); await loadCohorts(); } catch (e) { banner(e.message); }
-  }
-  if (b.dataset.act === "del" && confirm("Delete this cohort? The visits stay; only the saved list goes.")) {
-    try { await api(`/cohorts/${encodeURIComponent(id)}`, { method: "DELETE" }); await loadCohorts(); }
-    catch (e) { banner(e.message); }
-  }
+  if (b.dataset.act === "chart") { $("#toolbar").hidden = false; document.querySelector('[data-tab=insights]').click(); fillScope(); $("#scope").value = `c:${id}`; loadInsights(); }
+  if (b.dataset.act === "add" && state.sel.size) { try { await api(`/cohorts/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ add: [...state.sel] }) }); state.sel.clear(); await loadCohorts(); } catch (e) { banner(e.message); } }
+  if (b.dataset.act === "del" && confirm("Delete this cohort? The visits stay; only the saved list goes.")) { try { await api(`/cohorts/${encodeURIComponent(id)}`, { method: "DELETE" }); await loadCohorts(); } catch (e) { banner(e.message); } }
 });
 document.querySelectorAll("[data-close]").forEach((b) => b.onclick = () => b.closest("dialog").close());
 $("#visitDlg").addEventListener("click", (ev) => { const b = ev.target.closest("[data-open]"); if (b) openVisit(+b.dataset.open); });
+$("#examples").innerHTML = EXAMPLES.map((e) => `<button type="button">${esc(e)}</button>`).join("");
+$("#examples").onclick = (ev) => { const b = ev.target.closest("button"); if (b) { $("#q").value = b.textContent; runSearch(b.textContent); } };
 
 (async () => {
   try {
     const h = state.health = await api("/health");
-    $("#model").innerHTML = h.models.map((m) => `<option value="${esc(m)}" ${m === h.default_model ? "selected" : ""}>${esc(m)}${m === h.default_model ? " (default)" : ""}</option>`).join("");
-    $("#model").title = `Default ${h.default_model}: ${h.default_reason}`;
-    $("#about").innerHTML = `${h.visits} visits · ${h.passages} passages · ${esc(h.device)}<br>Default model <strong>${esc(h.default_model)}</strong>: ${esc(h.default_reason)}`;
+    $("#model").innerHTML = h.models.map((m) => `<option value="${esc(m)}" ${m === h.default_model ? "selected" : ""}>${esc(m)}${m === h.default_model ? " · default" : ""}</option>`).join("");
+    $("#modelWhy").textContent = `Default ${h.default_model}: ${h.default_reason}`;
+    $("#about").innerHTML = `${h.visits} visits · ${h.passages.toLocaleString()} passages<br>${esc(h.device)}`;
     $("#fakeNote").hidden = !h.fake_models;
   } catch (e) { banner(`The service is not ready: ${e.message}`); }
   loadCohorts();
