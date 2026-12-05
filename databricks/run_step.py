@@ -54,16 +54,23 @@ assert (REPO / "Makefile").exists(), "open this notebook from the repo's Git fol
 env = dict(os.environ)
 if VOLUME:                                       # the widget wins over the cluster's environment variables
     env.update(DATA_ROOT=f"{VOLUME}/data", RESULTS_ROOT=f"{VOLUME}/results", MODELS_CACHE=f"{VOLUME}/models_cache")
+missing = [k for k in ("DATA_ROOT", "RESULTS_ROOT", "MODELS_CACHE") if not env.get(k)]
+if missing:   # the first run only creates the boxes at the top: say what to do instead of failing
+    msg = ("The boxes at the top of the notebook are ready. Fill in '2. your volume folder' (e.g. "
+           "/Volumes/<catalog>/<schema>/observer; copy it from Catalog -> your volume), pick '1. step', then Run all again.")
+    print(msg)
+    dbutils.notebook.exit(msg)                                                      # noqa: F821
 for k in ("DATA_ROOT", "RESULTS_ROOT", "MODELS_CACHE"):
-    assert env.get(k), f"{k} is not set: fill in the VOLUME box (or set it on the cluster) and run again"
     print(f"{k} = {env[k]}")
+if not Path(env["DATA_ROOT"]).parent.exists():
+    raise RuntimeError(f"{Path(env['DATA_ROOT']).parent} does not exist: check the volume folder path (Catalog -> volume)")
 py = sys.executable
 FIX = {"OBSERVER_CONFIG_OVERRIDE": str(REPO / "tests/fixtures/config_fixture.yaml"), "OBSERVER_FAKE_MODELS": "1",
        "RESULTS_ROOT": str(Path(env["RESULTS_ROOT"]) / "fixture_check")}
 PLANS = {   # the same commands as the Makefile targets, run without make
     "layout": [[py, "scripts/check_layout.py", "--copy-from-repo"]],
-    "test": [[py, "-m", "pytest", "-q", "tests"]],
-    "all-fixtures": [[py, "scripts/make_fixtures.py"]] + [[py, *c] for c in (
+    "test": [[py, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"]],
+    "all-fixtures": [[py, *c] for c in (   # the fixtures are committed: nothing is written into the Git folder
         ["scripts/prechecks/run_all.py"], ["scripts/smoke_test.py"],
         ["scripts/run_models.py", "--run", "run1"], ["scripts/run_redteam.py", "--run", "run1"],
         ["scripts/run_demographic.py", "--run", "run1"], ["scripts/run_models.py", "--run", "run2"],
@@ -85,6 +92,8 @@ PLANS = {   # the same commands as the Makefile targets, run without make
 }
 plan = [c + (EXTRA.split() if EXTRA and i == len(PLANS[STEP]) - 1 else []) for i, c in enumerate(PLANS[STEP])]
 env["PYTHONPATH"] = str(REPO / "src") + os.pathsep + env.get("PYTHONPATH", "")
+# Workspace (Git folder) files can't hold Python's cache folders (__pycache__): Errno 95. Never write them.
+env["PYTHONDONTWRITEBYTECODE"] = "1"
 step_env = env
 if STEP == "all-fixtures":   # made-up data only: drop the volume paths so nothing reads or writes the real data
     step_env = {k: v for k, v in env.items() if k not in ("DATA_ROOT", "MODELS_CACHE", "CACHE_DIR")}
