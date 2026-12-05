@@ -1,0 +1,32 @@
+{
+ "retrieved": "2026-12-05",
+ "query_ngrams": 13045,
+ "nltk_stopwords": {
+  "nltk": "3.10.4",
+  "file": "stopwords_english.txt"
+ },
+ "abbreviations": {
+  "url": "https://raw.githubusercontent.com/lisavirginia/clinical-abbreviations/master/metainventory/Metainventory_Version1.0.0.csv",
+  "sha256": "35ebc2b7e40f43448ce47cb74f6195f32facb04a32bd42aeda33bed8280ba257"
+ },
+ "hpo": {
+  "url": "https://github.com/obophenotype/human-phenotype-ontology/releases/latest/download/hp.json",
+  "version": "http://purl.obolibrary.org/obo/hp/releases/2026-09-01/hp.json",
+  "sha256": "a7b3a012e7b4007a35a7cf8da35f2373b54cc16907f80d13d62470d31f833501"
+ },
+ "rxnorm": {
+  "api": "https://rxnav.nlm.nih.gov/REST",
+  "groups": 3,
+  "classes": 2,
+  "matched_drug_phrases": [
+   "caffeine",
+   "cholesterol",
+   "diphenhydramine",
+   "melatonin"
+  ],
+  "matched_class_phrases": [
+   "insulin",
+   "vaccine"
+  ]
+ }
+}

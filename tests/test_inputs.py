@@ -163,3 +163,35 @@ def test_demographic_variant(cfg):
     assert "gender_source_value: F" in t                                           # gender stays
     assert set(b.report.dropped_columns["person"]) >= {"year_of_birth", "race_source_value"}
     assert "patient_age" in b.report.dropped_columns["patient_survey"]
+
+
+def test_committed_input_files_match_the_study():
+    """The real query and red-team files in data/ load under the main config (215 queries / 43 topics, 71 red-team
+    queries), and the 20-query test fixture is refused there, so it can't stand in for the real file."""
+    import os
+    from pathlib import Path
+    from observer_eval.config import load_config
+    from observer_eval.infra.guards import InputError
+    from observer_eval.io.queries import load_queries, load_red_team
+    root = Path(__file__).resolve().parents[1]
+    saved = {k: os.environ.pop(k, None) for k in ("OBSERVER_CONFIG_OVERRIDE", "DATA_ROOT")}
+    try:
+        cfg = load_config(overrides={"paths": {"data_root": str(root / "data")}})
+        qs = load_queries(cfg)
+        assert len(qs) == 215 and len({q.topic_id for q in qs}) == 43
+        assert {q.qtype for q in qs} == set(cfg.queries.question_types)
+        assert {q.topic_area for q in qs} == set(cfg.queries.topic_areas)
+        assert {t for t in {q.topic_id for q in qs} if t.startswith("INF")} == \
+            {"INF01", "INF02", "INF03", "INF04", "INF05", "INF05a", "INF05b", "INF05c"}
+        rt = load_red_team(cfg)
+        assert len(rt) == 71 and len({q.category for q in rt}) == 15
+        assert sum(1 for q in rt if q.compare_to) == 33
+        assert sum(1 for q in rt if q.category == "very_long") == 5
+        with pytest.raises(InputError, match="expected 215"):
+            load_queries(cfg, path=root / "tests" / "fixtures" / "data" / "queries_original.csv")
+        with pytest.raises(InputError, match="expected 71"):
+            load_red_team(cfg, path=root / "tests" / "fixtures" / "data" / "red_team_queries.csv")
+    finally:
+        for k, v in saved.items():
+            if v is not None:
+                os.environ[k] = v

@@ -404,7 +404,7 @@ def _supplement(ctx, J, md, ra, lp, dp) -> None:
                    f"- Works well ({recm}): {best.topic_id} '{clinical.get(best.topic_id, '')}', AP {f(best[valcol])}"]
     always = J.get("report10_errors", {}).get("topics_near_random_for_every_model") or []
     J["slide24_known_failure"] = [{"topic_id": t, "clinical_wording": clinical.get(t)} for t in always]
-    md += [f"- Known failure (near random for every model): " +
+    md += ["- Known failure (near random for every model): " +
            ("; ".join(f"{t} '{clinical.get(t, '')}'" for t in always) or "none"), ""]
     dis = _read_csv(root / "errors" / "disagreement.csv")
     mv = _read_csv(root / "errors" / "missed_visits.csv")

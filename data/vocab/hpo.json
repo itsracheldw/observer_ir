@@ -1,0 +1,156 @@
+{
+ "groups": [
+  [
+   "anxiety",
+   "anxiety disease",
+   "anxiousness",
+   "excessive persistent worry and fear"
+  ],
+  [
+   "arterial hypertension",
+   "high blood pressure",
+   "hypertension",
+   "systemic hypertension"
+  ],
+  [
+   "confusion",
+   "disorientation",
+   "easily confused",
+   "mental disorientation"
+  ],
+  [
+   "cerebral vascular events",
+   "cerebrovascular accident",
+   "stroke"
+  ],
+  [
+   "premature birth",
+   "premature delivery",
+   "premature delivery of affected infants",
+   "preterm birth",
+   "preterm delivery",
+   "shortened gestation time"
+  ],
+  [
+   "heart attack",
+   "mi",
+   "myocardial infarction"
+  ],
+  [
+   "loss of weight",
+   "weight loss"
+  ],
+  [
+   "abnormal breathing",
+   "breathing difficulty",
+   "difficult to breathe",
+   "difficulty breathing",
+   "dyspnea",
+   "dyspnoea",
+   "panting",
+   "shortness of breath",
+   "trouble breathing"
+  ],
+  [
+   "absence of spontaneous respiration",
+   "apnea",
+   "apneic episodes",
+   "apnoea"
+  ],
+  [
+   "headache",
+   "headaches"
+  ],
+  [
+   "arterial hypotension",
+   "hypotension",
+   "low blood pressure"
+  ],
+  [
+   "abnormal tissue mass",
+   "cancer",
+   "neoplasia",
+   "neoplasm",
+   "oncological abnormality",
+   "tumor",
+   "tumour"
+  ],
+  [
+   "fainting",
+   "loss of consciousness",
+   "passing out"
+  ],
+  [
+   "pauses in breathing while sleeping",
+   "sleep apnea",
+   "sleep apnoea"
+  ],
+  [
+   "fatigue",
+   "tired",
+   "tiredness"
+  ],
+  [
+   "cough",
+   "coughing"
+  ],
+  [
+   "right",
+   "right sided"
+  ],
+  [
+   "left",
+   "left sided"
+  ],
+  [
+   "snore",
+   "snores",
+   "snoring",
+   "snoring symptoms"
+  ],
+  [
+   "sharp",
+   "stabbing pain"
+  ],
+  [
+   "dull",
+   "dull pain"
+  ],
+  [
+   "intermittent",
+   "recurrent"
+  ],
+  [
+   "breathlessness at rest",
+   "dyspnea at rest",
+   "dyspnoea at rest",
+   "rest dyspnea",
+   "shortness of breath at rest"
+  ],
+  [
+   "cerebral palsy",
+   "cerebral paralysis",
+   "cp"
+  ],
+  [
+   "lung cancer",
+   "lung tumor",
+   "lung tumour",
+   "neoplasm of the lung"
+  ],
+  [
+   "chest pain",
+   "thoracic pain"
+  ],
+  [
+   "difficulty staying or falling asleep",
+   "inability to sleep",
+   "insomnia"
+  ],
+  [
+   "electronic cigarette exposure history",
+   "electronic cigarette or vape use",
+   "vaping"
+  ]
+ ]
+}

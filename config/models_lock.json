@@ -1,0 +1,10 @@
+{
+ "Qwen/Qwen3-Embedding-0.6B": {
+  "revision": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+  "path": "Qwen__Qwen3-Embedding-0.6B__97b0c614be4d"
+ },
+ "ncbi/MedCPT-Cross-Encoder": {
+  "revision": "71caf65d4927987813984f54c284405a13fcca49",
+  "path": "ncbi__MedCPT-Cross-Encoder__71caf65d4927"
+ }
+}

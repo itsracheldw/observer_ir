@@ -140,3 +140,34 @@ def test_results_refuse_missing_models(cfg, tmp_path):
     c = load_config(overrides={"paths": {"results_root": str(tmp_path)}})
     with pytest.raises(InputError):
         run_results(c, log=lambda m: None)
+
+
+def test_results_refuse_labels_for_other_visits(full_run, cfg, tmp_path):
+    """A label file that doesn't judge every ranked visit (e.g. from another data copy) stops the results."""
+    import pandas as pd
+    from observer_eval.config import load_config
+    from observer_eval.infra.guards import InputError
+    from observer_eval.results import run_results
+    df = pd.read_csv(cfg.paths.labels).drop(columns=["visit_6"])
+    p = tmp_path / "labels.csv"
+    df.to_csv(p, index=False)
+    with pytest.raises(InputError, match="same visits"):
+        run_results(load_config(overrides={"paths": {"labels": str(p)}}), log=lambda m: None)
+
+
+def test_merge_refuses_runs_that_read_different_query_files(full_run, cfg, tmp_path):
+    import json
+    import shutil
+    from pathlib import Path
+    from observer_eval.config import load_config
+    from observer_eval.merge import MergeError, merge
+    src = Path(cfg.paths.results_root) / "runs"
+    dst = tmp_path / "runs"
+    for tag in ("run1", "run2"):
+        shutil.copytree(src / tag, dst / tag)
+    f = dst / "run2" / "run2_done.json"
+    d = json.loads(f.read_text())
+    d["inputs"]["queries"] = "0" * 64
+    f.write_text(json.dumps(d))
+    with pytest.raises(MergeError, match="different queries files"):
+        merge(load_config(overrides={"paths": {"results_root": str(tmp_path)}}))

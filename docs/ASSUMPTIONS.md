@@ -37,7 +37,7 @@ Each choice is the most literal reading of docs/MASTERPLAN.md, set in `config/co
 - **Line-based sources** (transcript, structured, survey, lab) pack whole lines into windows of at most 250 words with a
   whole-line overlap of at most 50 words (brief open question 4: whole lines). A single line longer than 250 words
   is split by words; the count is reported (`long_lines_split`).
-- **Token fit:** each passage is counted with the MedCPT tokenizer as a pair with the longest of the 200 queries
+- **Token fit:** each passage is counted with the MedCPT tokenizer as a pair with the longest of the 215 queries
   (`tokenizer(query, passage)` with special tokens); over-limit passages are halved at line or word boundaries until
   each piece fits, for every model.
 
@@ -53,7 +53,7 @@ Each choice is the most literal reading of docs/MASTERPLAN.md, set in `config/co
 - **Vocabularies are reduced to what the queries can reach:** S2 looks up only the query's own words, so
   `update_vocab.py` keeps entries matching a 1-6-word phrase of the query or red-team files. RxNorm: a phrase that
   is an exact RxNorm name gets its related ingredient and brand names; RxClass: a phrase that is an exact class name
-  gets its member ingredients (a word like "statin" that is not itself a class name gets no class expansion).
+  gets its member ingredients (a word like "statin" that is not itself a class name gets no class expansion). Only query phrases that are exact RxNorm **ingredient** names (term types IN, PIN, MIN) seed a name group; brand names are reached through their ingredient's group, so brand names that are everyday words ("today", "dragon") never expand a query. The names and class lists are downloaded once and matched locally; the matched phrases are listed in `data/vocab/VERSIONS.json`.
 - **Cross-encoder cache shards:** each run writes its own shard, so two clusters never write the same file and each
   run's timing is its own compute. S5b's scores for the top 20 come from the same model and inputs as S5a's; across
   the two clusters they agree up to floating-point batch effects (exactly, within one process, as the tests check).
@@ -61,7 +61,7 @@ Each choice is the most literal reading of docs/MASTERPLAN.md, set in `config/co
   plus MaxP (S4 only breaks its exact ties). Setup: S1/S2 index building; S3 model load + embedding every passage
   (the recorded embedding time if the embeddings came from the cache); S5a/S5b model load.
 - **Red-team overflow:** besides the configured `very_long` skip for S5a/S5b, any other red-team query that would be
-  over a model's input limit is recorded as "not scored" instead of stopping the run; for the 200 real queries the
+  over a model's input limit is recorded as "not scored" instead of stopping the run; for the 215 real queries the
   guard stops the run (masterplan 3.5).
 - **Embedding model inputs** are checked against 8192 tokens (`models.dense.max_tokens`).
 
@@ -92,6 +92,17 @@ Each choice is the most literal reading of docs/MASTERPLAN.md, set in `config/co
 - **Lab test key** follows the notebook: `procedure_name` + `comp_result_name` (no fallback to `procedure_code`).
   `person_display_id`, which the notebook drops from labs, is dropped from the models' text too
   (`tables.drop_columns`).
+
+## Search app
+
+- `src/observer_eval/app/`: FastAPI service + one HTML page, on top of `runner.Pipeline` (run tag `app`; it reuses
+  run 1's passage embeddings through `app.embedding_cache_tag`). Each visit shows the passage MaxP took its score
+  from; for S4 that is the passage of whichever fused model ranks the visit higher, and for S5b's visits below the
+  top 20, S4's.
+- A query's ID in the app is `app-` + SHA-256 of the cleaned query, so the shared random tie order is fixed per
+  query. Phone numbers and e-mail addresses are masked before display (the data are already de-identified).
+- Default model: config `app.default_model` (S4) until `results/deck/deck_inputs.json` from a real run names a
+  recommendation that the app offers; fixture results never change it.
 
 ## Environment
 

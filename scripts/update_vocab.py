@@ -172,13 +172,31 @@ def main() -> int:
     (vdir / "hpo.json").write_text(json.dumps({"groups": groups}, indent=1))
     print(f"hpo: {len(groups)} synonym groups kept")
 
+    # RxNorm / RxClass: download the full name lists once and match query phrases locally, then look up only the
+    # phrases that are real names (about 13,000 query phrases would otherwise mean hours of one-by-one requests)
+    # seeds are ingredient names only (IN, PIN, MIN): brand names that are everyday words ("today", "dragon")
+    # would otherwise expand ordinary queries; a brand still matches through its ingredient's name group
+    allc = json.loads(get(f"{RXNAV}/allconcepts.json?tty=IN+PIN+MIN", timeout=180))
+    names = {norm(c.get("name", "")) for c in (allc.get("minConceptGroup") or {}).get("minConcept", []) or []}
+    cls = json.loads(get(f"{RXNAV}/rxclass/allClasses.json?classTypes=EPC+ATC1-4+MOA", timeout=120))
+    class_names = {norm(c.get("className", "")) for c in
+                   (cls.get("rxclassMinConceptList") or {}).get("rxclassMinConcept", []) or []}
+    drug_hits = sorted(w for w in words if w in names)
+    class_hits = sorted(w for w in words if w in class_names)
+    print(f"rxnav: {len(names)} ingredient names, {len(class_names)} class names; query phrases matching: "
+          f"{len(drug_hits)} drugs, {len(class_hits)} classes")
     syn, classes = [], {}
-    for term in sorted(words):
+    for term in drug_hits:
         time.sleep(0.06)                     # RxNav asks for at most 20 requests a second
         try:
             g = rx_group(term)
             if len(g) > 1:
                 syn.append(g)
+        except RuntimeError as e:
+            print(f"   rxnav: {e}")
+    for term in class_hits:
+        time.sleep(0.06)
+        try:
             members = rx_class(term)
             if members:
                 classes[term] = members
@@ -187,7 +205,8 @@ def main() -> int:
     uniq = sorted({tuple(g) for g in syn})
     (vdir / "rxnorm.json").write_text(json.dumps({"synonym_groups": [list(g) for g in uniq], "classes": classes},
                                                  indent=1))
-    versions["rxnorm"] = {"api": RXNAV, "groups": len(uniq), "classes": len(classes)}
+    versions["rxnorm"] = {"api": RXNAV, "groups": len(uniq), "classes": len(classes),
+                          "matched_drug_phrases": drug_hits, "matched_class_phrases": class_hits}
     (vdir / "VERSIONS.json").write_text(json.dumps(versions, indent=1))
     print(f"rxnorm: {len(uniq)} name groups, {len(classes)} classes; versions in {vdir / 'VERSIONS.json'}")
     return 0
