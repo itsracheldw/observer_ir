@@ -91,8 +91,8 @@ Your own settings are under your **initials or avatar, top right → Settings**.
 
 - **Catalog → your volume → results → deck** → select `deck_inputs.md` → **Download**. Do the same for the PNG and
   SVG files in `results/figures/`. These hold numbers and IDs only.
-- Never download `data/` or `results/runs/` or `results/cache/` to your laptop: they hold, or are keyed by, record
-  text and visit-level detail that stays on approved storage.
+- Never download `data/` to your laptop: it holds the records, which stay on approved storage. `results/runs/` and
+  `results/cache/` are large working files (visit IDs and scores) that the deck doesn't need; leave them on the volume.
 
 ## 1. What to ask Rachel for (once)
 
