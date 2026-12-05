@@ -246,6 +246,14 @@ class Pipeline:
         counts = {}
         for m in order_models:
             cross_stores = self._cross_store(m) if m in CROSS else None
+            # one-time setup (index building, model load, embedding every passage) happens here, before any query
+            # is timed, so it is reported as setup and never counted as the first query's time
+            if m == "S1":
+                self._s1()
+            elif m in ("S2", "S2a", "S2b"):
+                self._s2(m)
+            elif m == "S3":
+                self._s3()
             t_model = time.perf_counter()
             done = 0
             for qid, raw, category in queries:

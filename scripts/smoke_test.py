@@ -29,12 +29,14 @@ def main():
     res, secs, _ = pipe.rank_queries(["S5a", "S5b"], [(ctrl.query_id, ctrl.text, ctrl.category)], progress_every=0)
     s1 = secs["S1"][ctrl.query_id] + secs["S3"][ctrl.query_id]
     a, b = secs["S5a"][ctrl.query_id], secs["S5b"][ctrl.query_id]
+    setup += sum(pipe._setup.values())        # index building, model loads, embedding every passage: once per run
     run1 = setup + n_main * (b + s1 * 3) + n_rt["S5b"] * b
     run1_demo = 0.15 * run1
     run2 = setup + n_main * a + n_rt["S5a"] * a + 0.05 * n_main * a
     total = run1 + run1_demo + run2
     budget = float(cfg.runs.gpu_budget_hours)
-    print(f"device: {pipe.device_label}; passages: {len(pipe.passages)}; one query: S5a {a:.1f} s, S5b {b:.1f} s")
+    print(f"device: {pipe.device_label}; passages: {len(pipe.passages)}; one query: S5a {a:.1f} s, S5b {b:.1f} s; "
+          f"one-time setup {setup / 60:.1f} min (counted once per run)")
     print(f"projected run 1 (S1-S4, S5b, red team, demographic): {(run1 + run1_demo) / 3600:.1f} h")
     print(f"projected run 2 (S5a, red team, demographic):        {run2 / 3600:.1f} h")
     print(f"projected GPU hours, both clusters: {total / 3600:.1f} h of a {budget:.0f} h budget")
