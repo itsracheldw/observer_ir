@@ -89,10 +89,17 @@ if missing:   # the first run only creates the boxes at the top: say what to do 
     dbutils.notebook.exit(msg)                                                      # noqa: F821
 for k in ("DATA_ROOT", "RESULTS_ROOT", "MODELS_CACHE"):
     print(f"{k} = {env[k]}")
-for k in ("RESULTS_ROOT", "MODELS_CACHE"):   # a Git folder holds at most 1 GB: the results and models can't live there
-    if env[k].startswith("/Workspace/") and STEP in ("models", "smoke", "run1", "run2", "sensitivity", "appendix"):
-        raise RuntimeError(f"{k} = {env[k]} is inside the Workspace (Git) folder, which allows 1 GB at most: "
-                           f"put it on a volume (box {'4' if k == 'RESULTS_ROOT' else '5'}, e.g. /Volumes/.../{'results' if k == 'RESULTS_ROOT' else 'models_cache'})")
+LONG = ("models", "smoke", "run1", "run2", "sensitivity", "appendix")
+# results: anywhere except inside the Git folder (a Git folder holds 1 GB at most; a plain Workspace folder is fine)
+res = Path(env["RESULTS_ROOT"]).resolve()
+if STEP in LONG and (res == REPO or REPO in res.parents):
+    raise RuntimeError(f"RESULTS_ROOT = {res} is inside the Git folder, which holds 1 GB at most: use box 4 for a "
+                       f"folder outside it, e.g. a volume (/Volumes/.../results) or a Workspace folder next to the repo")
+# models: not in Workspace at all (a Workspace file can be at most 500 MB; the Qwen3 weights are 1.1 GB)
+if STEP in LONG and env["MODELS_CACHE"].startswith("/Workspace/"):
+    raise RuntimeError(f"MODELS_CACHE = {env['MODELS_CACHE']} is in the Workspace, where a file can be at most 500 MB "
+                       f"(the Qwen3 weights are 1.1 GB): use box 5 for a volume (/Volumes/.../models_cache), or local "
+                       f"disk (/local_disk0/models_cache) and run the models step on that compute first")
 if not Path(env["DATA_ROOT"]).parent.exists():
     raise RuntimeError(f"{Path(env['DATA_ROOT']).parent} does not exist: check the volume folder path (Catalog -> volume)")
 py = sys.executable
