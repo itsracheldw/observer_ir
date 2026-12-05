@@ -8,7 +8,8 @@
 # MAGIC - Attach it to a GPU cluster (Connect, top right) for `smoke`, `run1`, `run2` and `sensitivity`;
 # MAGIC   any cluster for the rest.
 # MAGIC - **Long runs (`run1`, `run2`, `sensitivity`): run this notebook as a Job** (Jobs & Pipelines → Create job →
-# MAGIC   Task type Notebook → this notebook → the cluster → Parameters `STEP` = `run1`), so closing the browser
+# MAGIC   Task type Notebook → this notebook → the cluster → Parameters `STEP` = `run1`, plus `VOLUME`, and
+# MAGIC   `RESULTS` / `MODELS` if you use those boxes), so closing the browser
 # MAGIC   can't stop them. See `docs/DATABRICKS.md`, "No web terminal".
 # MAGIC - The first cell installs the packages (`make setup-databricks`) into this notebook's Python; it reruns each
 # MAGIC   time the notebook starts, so a restarted cluster is ready again.
@@ -40,11 +41,15 @@ from pathlib import Path
 STEPS = ["layout", "test", "all-fixtures", "models", "prechecks", "smoke", "run1", "run2", "merge", "appendix",
          "sensitivity", "results", "check-outputs"]
 dbutils.widgets.dropdown("STEP", "layout", STEPS, "1. step")                       # noqa: F821
-dbutils.widgets.text("VOLUME", "", "2. your volume folder (/Volumes/<catalog>/<schema>/<volume>)")  # noqa: F821
+dbutils.widgets.text("VOLUME", "/Workspace/Users/wurach@pennmedicine.upenn.edu/capstone/observer_ir", "2. your volume folder (/Volumes/<catalog>/<schema>/<volume>)")  # noqa: F821
 dbutils.widgets.text("EXTRA", "", "3. extra arguments (optional)")                  # noqa: F821
+dbutils.widgets.text("RESULTS", "/Workspace/Users/wurach@pennmedicine.upenn.edu/capstone/results", "4. results folder (optional; e.g. /Volumes/<catalog>/<schema>/<volume>/results)")  # noqa: F821
+dbutils.widgets.text("MODELS", "", "5. models folder (optional; e.g. /Volumes/.../models_cache)")  # noqa: F821
 STEP = dbutils.widgets.get("STEP").strip()                                          # noqa: F821
 VOLUME = dbutils.widgets.get("VOLUME").strip().rstrip("/")                          # noqa: F821
 EXTRA = dbutils.widgets.get("EXTRA").strip()                                        # noqa: F821
+RESULTS = dbutils.widgets.get("RESULTS").strip().rstrip("/")                        # noqa: F821
+MODELS = dbutils.widgets.get("MODELS").strip().rstrip("/")                          # noqa: F821
 
 REPO = Path(os.getcwd()).resolve()
 while REPO != REPO.parent and not (REPO / "Makefile").exists():
@@ -54,6 +59,28 @@ assert (REPO / "Makefile").exists(), "open this notebook from the repo's Git fol
 env = dict(os.environ)
 if VOLUME:                                       # the widget wins over the cluster's environment variables
     env.update(DATA_ROOT=f"{VOLUME}/data", RESULTS_ROOT=f"{VOLUME}/results", MODELS_CACHE=f"{VOLUME}/models_cache")
+old_results, old_models = env.get("RESULTS_ROOT", ""), env.get("MODELS_CACHE", "")
+if RESULTS:                                      # boxes 4 and 5 override just that one location
+    env["RESULTS_ROOT"] = RESULTS
+if MODELS:
+    env["MODELS_CACHE"] = MODELS
+
+
+def carry_over(src, dst, what):
+    """Copy what earlier steps wrote in the old location (once), so they don't have to be rerun."""
+    import shutil
+    src, dst = Path(src), Path(dst)
+    if not src.exists() or src.resolve() == dst.resolve() or (dst.exists() and any(dst.iterdir())):
+        return
+    print(f"carrying over {what}: {src} -> {dst}")
+    shutil.copytree(src, dst, dirs_exist_ok=True)
+
+
+if RESULTS and old_results:   # pre-run check results (read later by the results step) and earlier logs
+    for sub in ("prechecks", "logs"):
+        carry_over(Path(old_results) / sub, Path(RESULTS) / sub, f"results/{sub}")
+if MODELS and old_models:     # downloaded weights and the lock they match; no second download
+    carry_over(old_models, MODELS, "the downloaded models (about 1.6 GB, a few minutes)")
 missing = [k for k in ("DATA_ROOT", "RESULTS_ROOT", "MODELS_CACHE") if not env.get(k)]
 if missing:   # the first run only creates the boxes at the top: say what to do instead of failing
     msg = ("The boxes at the top of the notebook are ready. Fill in '2. your volume folder' (e.g. "
@@ -62,6 +89,10 @@ if missing:   # the first run only creates the boxes at the top: say what to do 
     dbutils.notebook.exit(msg)                                                      # noqa: F821
 for k in ("DATA_ROOT", "RESULTS_ROOT", "MODELS_CACHE"):
     print(f"{k} = {env[k]}")
+for k in ("RESULTS_ROOT", "MODELS_CACHE"):   # a Git folder holds at most 1 GB: the results and models can't live there
+    if env[k].startswith("/Workspace/") and STEP in ("models", "smoke", "run1", "run2", "sensitivity", "appendix"):
+        raise RuntimeError(f"{k} = {env[k]} is inside the Workspace (Git) folder, which allows 1 GB at most: "
+                           f"put it on a volume (box {'4' if k == 'RESULTS_ROOT' else '5'}, e.g. /Volumes/.../{'results' if k == 'RESULTS_ROOT' else 'models_cache'})")
 if not Path(env["DATA_ROOT"]).parent.exists():
     raise RuntimeError(f"{Path(env['DATA_ROOT']).parent} does not exist: check the volume folder path (Catalog -> volume)")
 py = sys.executable
