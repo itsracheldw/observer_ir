@@ -1,0 +1,5376 @@
+{
+ "abbreviations": {
+  "1k 1c": [
+   "hypertension"
+  ],
+  "1k1c": [
+   "hypertension"
+  ],
+  "1st": [
+   "first"
+  ],
+  "2k1c": [
+   "hypertension"
+  ],
+  "a": [
+   "abnormal",
+   "abortion",
+   "absolute temperature",
+   "absorbance",
+   "absorptivity",
+   "acceleration",
+   "acceptor",
+   "accommodation",
+   "acetone",
+   "acetum",
+   "acid",
+   "acidophil",
+   "acidophilic",
+   "acinetic",
+   "acromion",
+   "actin",
+   "actinomyces",
+   "activity",
+   "adenine",
+   "adenoma",
+   "adenosine",
+   "admittance",
+   "adrenalin",
+   "adriamycin",
+   "adult",
+   "age",
+   "akinetic",
+   "alanine",
+   "albino guinea pig",
+   "albumen",
+   "albumin",
+   "albumine",
+   "allergologist",
+   "allergy",
+   "alpha cell",
+   "alveolar gas",
+   "amfetamine",
+   "ampere",
+   "amphetamine",
+   "ampicillin",
+   "ampicilline",
+   "amyloid",
+   "amyloid beta",
+   "anaesthetic",
+   "anaphylaxis",
+   "androstene dione",
+   "androstenedione",
+   "androsterone",
+   "anesthetic",
+   "angstrom",
+   "angstrom unit",
+   "angstrum",
+   "annum",
+   "anode",
+   "anopheles",
+   "antagonism",
+   "ante",
+   "anterior",
+   "anteriour",
+   "antrectomy",
+   "apical",
+   "apo lipo protein",
+   "apo lipoprotein",
+   "apolipo protein",
+   "apolipoprotein",
+   "aqueous",
+   "area",
+   "argon",
+   "arterial blood",
+   "artery",
+   "atomic weight",
+   "atrium",
+   "atropine",
+   "auricle",
+   "auris",
+   "auscultation",
+   "autopsy",
+   "axial",
+   "axilla",
+   "axillary",
+   "ngstr m",
+   "ngstr m unit",
+   "thermodynamic activity",
+   "total acidity"
+  ],
+  "a a": [
+   "black"
+  ],
+  "a long": [
+   "angstrom long",
+   "angstroms long"
+  ],
+  "a n": [
+   "abnormal"
+  ],
+  "a s": [
+   "stress"
+  ],
+  "aa": [
+   "artery"
+  ],
+  "ab": [
+   "about"
+  ],
+  "abn": [
+   "abnormal"
+  ],
+  "abnl": [
+   "abnormal",
+   "abnormality"
+  ],
+  "abpm": [
+   "blood pressure"
+  ],
+  "ache": [
+   "acetyl choline esterase",
+   "acetyl cholinesterase",
+   "acetylcholine esterase",
+   "acetylcholinesterase",
+   "acetylcholinesterase activity",
+   "acetylcholinesterase enzyme",
+   "acetylcholinesterases",
+   "ach esterase"
+  ],
+  "aches": [
+   "acetylcholinesterases"
+  ],
+  "act": [
+   "activity"
+  ],
+  "admin": [
+   "administration",
+   "administrative"
+  ],
+  "adr": [
+   "adenoma detection rate",
+   "adrenalin",
+   "adrenergic receptor",
+   "adrenodoxin reductase",
+   "adriamycin",
+   "adverse drug reaction",
+   "adverse drug reactions",
+   "alternative dispute resolution",
+   "deoxyadenosine",
+   "doxorubicin"
+  ],
+  "ai": [
+   "activity"
+  ],
+  "aid": [
+   "activation induced cytidine deaminase",
+   "activation induced deaminase",
+   "acute infectious disease",
+   "agency for international development",
+   "apparent ileal digestibility",
+   "argon ionisation detector",
+   "argon ionization detector",
+   "artificial insemination by donor",
+   "artificial insemination with donor semen",
+   "artificial insemination with donor sperm",
+   "autoimmune disease",
+   "autoimmune diseases",
+   "automatic implantable defibrillator",
+   "average interocular difference",
+   "donor artificial insemination",
+   "donor insemination",
+   "interaction domain"
+  ],
+  "aids": [
+   "acquired immune deficiency",
+   "acquired immune deficiency syndrome",
+   "acquired immuno deficiency syndrome",
+   "acquired immunodeficiency",
+   "acquired immunodeficiency disease",
+   "acquired immunodeficiency disease syndrome",
+   "acquired immunodeficiency syndrome",
+   "acquired immunodeficiency syndromes",
+   "acquired immunodeficiency virus"
+  ],
+  "alc": [
+   "alcohol"
+  ],
+  "all": [
+   "acute lymphatic leukaemia",
+   "acute lymphatic leukemia",
+   "acute lymphoblastic",
+   "acute lymphoblastic leucaemia",
+   "acute lymphoblastic leucemia",
+   "acute lymphoblastic leukaemia",
+   "acute lymphoblastic leukaemias",
+   "acute lymphoblastic leukemia",
+   "acute lymphoblastic leukemias",
+   "acute lymphoblastic leukemic",
+   "acute lymphocytic",
+   "acute lymphocytic leucaemia",
+   "acute lymphocytic leucemia",
+   "acute lymphocytic leukaemia",
+   "acute lymphocytic leukemia",
+   "acute lymphoid",
+   "acute lymphoid leukaemia",
+   "acute lymphoid leukemia",
+   "allergies",
+   "allopurinol",
+   "angiotensin ii",
+   "anterior longitudinal ligament"
+  ],
+  "alt": [
+   "alanine amino transferase",
+   "alanine aminotransaminase",
+   "alanine aminotransferase",
+   "alanine aminotransferase activity",
+   "alanine aminotransferases",
+   "alanine transaminase",
+   "alanine transferase",
+   "alanintransaminase",
+   "altered",
+   "alternans",
+   "alternate",
+   "alternating",
+   "alternative lengthening of telomeres",
+   "altitude",
+   "antero lateral thigh",
+   "anterolateral thigh",
+   "argon laser trabeculoplasty",
+   "autolymphocyte therapy",
+   "auxiliary liver transplantation",
+   "avian laryngotracheitis",
+   "serum alanine aminotransferase",
+   "serum alanine transaminase",
+   "serum alanine transferase"
+  ],
+  "am": [
+   "acetoxymethyl",
+   "acetoxymethyl ester",
+   "acrylamide",
+   "acto myosin",
+   "actomyosin",
+   "acute myelofibrosis",
+   "adhesion molecule",
+   "adhesion molecules",
+   "adrenal medulla",
+   "adrenomedullin",
+   "adriamycin",
+   "adult male",
+   "adult monocyte",
+   "aerospace medicine",
+   "affected male",
+   "akinetic mutism",
+   "alcoholic male",
+   "alternative medicine",
+   "alveolar",
+   "alveolar macrophage",
+   "alveolar macrophages",
+   "alveolar mucosa",
+   "ambulatory monitoring",
+   "american",
+   "americium",
+   "aminopyrine",
+   "amiodarone",
+   "ammeter",
+   "amniotic membrane",
+   "amphetamine",
+   "ampicillin",
+   "ampicilline",
+   "amplitude modulated",
+   "amplitude modulation",
+   "amygdala",
+   "amygdaloid",
+   "amylase",
+   "anovular menstruation",
+   "ante meridiem",
+   "ante meridien",
+   "anteromedial",
+   "anteromedial nucleus",
+   "apparent motion",
+   "arbuscular mycorrhiza",
+   "arbuscular mycorrhizal",
+   "arithmetic mean",
+   "arousal mechanism",
+   "artemether",
+   "artium magister",
+   "aseptic meningitis",
+   "aseptic meningo encephalitis",
+   "aseptic meningoencephalitis",
+   "asian male",
+   "astragalus membranaceus",
+   "autobiographical memory",
+   "aviation medicine",
+   "morning",
+   "sinusoidally amplitude modulated"
+  ],
+  "amt": [
+   "melatonin"
+  ],
+  "an": [
+   "acanthosis nigricans",
+   "acceptor number",
+   "accessory nuclei",
+   "accessory nucleus",
+   "acetonitrile",
+   "acne neonatorum",
+   "acoustic neuroma",
+   "acoustic neuromas",
+   "acrylonitrile",
+   "adenine nucleotide",
+   "adenine nucleotides",
+   "adeninenucleotide",
+   "adriamycin nephropathy",
+   "ala nasi",
+   "alae nasi",
+   "alaska native",
+   "amikacin",
+   "amino nucleoside",
+   "aminonucleoside",
+   "ammonium nitrate",
+   "amyl nitrite",
+   "analgesic nephropathy",
+   "aneuploid",
+   "aneurism",
+   "aneurysm",
+   "aniline",
+   "anisometropia",
+   "anode",
+   "anorexia nervosa",
+   "antenatal",
+   "anthracene",
+   "anti neuraminidase",
+   "anticipatory nausea",
+   "antineuraminidase",
+   "aortic nerve",
+   "arcuate nucleus",
+   "area of necrosis",
+   "areca nut",
+   "artificial nutrition",
+   "aseptic necrosis",
+   "auditory nerve",
+   "auditory neuropathy",
+   "autonomic neuropathy",
+   "avascular necrosis",
+   "stimulation of the aortic nerve"
+  ],
+  "and": [
+   "algo neuro dystrophy",
+   "algo neurodystrophy",
+   "algoneuro dystrophy",
+   "algoneurodystrophy",
+   "anterior nasal discharge",
+   "axillary node dissection"
+  ],
+  "ante": [
+   "before"
+  ],
+  "anxty": [
+   "anxiety"
+  ],
+  "apn": [
+   "apnea"
+  ],
+  "apnea": [
+   "n6 2 4 aminophenyl ethyladenosine"
+  ],
+  "are": [
+   "acute rejection episode",
+   "adenosine uridine rich element",
+   "ampicillin resistant enterococci",
+   "androgen response element",
+   "androgen response elements",
+   "antioxidant response element",
+   "antioxidant responsive element",
+   "au rich element",
+   "au rich elements"
+  ],
+  "arm": [
+   "adriamycin in a rat model",
+   "adriamycin rat model",
+   "age related maculopathy",
+   "anaesthesia resistant memory",
+   "anesthesia resistant memory",
+   "ano rectal malformation",
+   "ano rectal manometry",
+   "anorectal malformation",
+   "anorectal malformations",
+   "anorectal manometry",
+   "arginine rich motif",
+   "armadillo",
+   "armstrong",
+   "artemether",
+   "artificial rupture of membrane",
+   "artificial rupture of membranes",
+   "atp regulated module",
+   "axillary reverse mapping"
+  ],
+  "arr": [
+   "absolute risk reduction",
+   "adjusted rate ratio",
+   "adjusted relative risk",
+   "adjusted risk ratio",
+   "aldosterone renin ratio",
+   "aldosterone to renin ratio",
+   "annual relapse rate",
+   "annualised relapse rate",
+   "annualized relapse rate",
+   "aortic root replacement",
+   "arabidopsis response regulator",
+   "arrestin",
+   "arylphorin receptor"
+  ],
+  "as": [
+   "absence seizure",
+   "absence seizures",
+   "acetaminophen sulfate",
+   "acetaminophen sulphate",
+   "acetosyringone",
+   "acetyl strophanthidin",
+   "acetylstrophanthidin",
+   "acidified serum",
+   "acoustic stimulation",
+   "activated sludge",
+   "active",
+   "active sarcoidosis",
+   "active sleep",
+   "active surveillance",
+   "activity score",
+   "activity stress",
+   "actual survival",
+   "actuarial survival",
+   "affective style",
+   "aggregation substance",
+   "alkaline secretion",
+   "alpha synuclein",
+   "alport s syndrome",
+   "alport syndrome",
+   "alternative splicing",
+   "alveolar sac",
+   "ammonium sulfate",
+   "ammonium sulphate",
+   "ammoniumsulfate",
+   "ammoniumsulphate",
+   "amyloid substance",
+   "anabolic steroid",
+   "anabolic steroids",
+   "anal sphincter",
+   "anaphylactic shock",
+   "anchylosing spondylitis",
+   "androgen suppression",
+   "androsterone sulfate",
+   "androsterone sulphate",
+   "angeli s salt",
+   "angelman s syndrome",
+   "angelman syndrome",
+   "angio sarcoma",
+   "angiosarcoma",
+   "ankylosing spondylarthritis",
+   "ankylosing spondylitis",
+   "anovulatory syndrome",
+   "antero septal",
+   "anteroseptal",
+   "anthranilate synthase",
+   "anti sense",
+   "anti serum",
+   "anti social",
+   "anti streptolysin",
+   "antisaccades",
+   "antisense",
+   "antisense oligonucleotide",
+   "antisense oligonucleotides",
+   "antiserum",
+   "antisocial",
+   "antistreptolysin",
+   "antral spasm",
+   "anxiety sensitivity",
+   "anxiety state",
+   "aortic sound",
+   "aortic stenosis",
+   "aortic valve stenosis",
+   "aqueous solution",
+   "aqueous suspension",
+   "argininosuccinate synthase",
+   "argininosuccinate synthetase",
+   "arsenate",
+   "arsenic",
+   "arterial stiffness",
+   "arterio sclerosis",
+   "arteriosclerosis",
+   "artesunate",
+   "artificial saliva",
+   "artificial sweetener",
+   "aryl sulfatase",
+   "aryl sulphatase",
+   "arylsulfatase",
+   "arylsulphatase",
+   "ascorbic acid",
+   "aseptic meningitis",
+   "asparagine synthetase",
+   "asperger s syndrome",
+   "asperger syndrome",
+   "assisted suicide",
+   "astigmatism",
+   "astrocyte",
+   "asymmetric",
+   "athero sclerosis",
+   "athero sclerotic",
+   "atherometric system",
+   "atherosclerosis",
+   "atherosclerotic",
+   "atrial septum",
+   "atrial stenosis",
+   "atropine sulfate",
+   "atropine sulphate",
+   "audiogenic seizure",
+   "audiogenic seizures",
+   "auris sinistra",
+   "autism and asperger syndrome",
+   "autologous serum",
+   "plasmodium chabaudi chabaudi",
+   "score",
+   "sickle cell trait",
+   "sickle trait",
+   "sodium arsenite",
+   "solution",
+   "stimulation",
+   "stress",
+   "surgery"
+  ],
+  "asa": [
+   "activity"
+  ],
+  "ask": [
+   "activities scale for kids",
+   "activity scale for kids",
+   "amplitude shift keying",
+   "anti streptokinase",
+   "antistreptokinase",
+   "apoptosis signal regulating kinase",
+   "aspartokinase"
+  ],
+  "asp": [
+   "pressure"
+  ],
+  "at": [
+   "1 anti trypsin",
+   "1 antitrypsin",
+   "acceleration time",
+   "acetyltransferase",
+   "achievement test",
+   "achilles tendinopathy",
+   "achilles tendon",
+   "activation time",
+   "active tension",
+   "acyl transferase",
+   "acyltransferase",
+   "adaptive thermogenesis",
+   "adenine thymine",
+   "adenine thyronine",
+   "adeno tonsillectomy",
+   "adenotonsillectomy",
+   "adipose tissue",
+   "adjunctive therapy",
+   "adjuvant therapy",
+   "aerobic training",
+   "air temperature",
+   "alexander technique",
+   "allatotropin",
+   "allergy treatment",
+   "alopecia totalis",
+   "alpha 1 anti trypsin",
+   "alpha 1 antitrypsin",
+   "alpha one anti trypsin",
+   "alpha one antitrypsin",
+   "alpha tocopherol",
+   "alpha1 antitrypsin",
+   "ambient temperature",
+   "amino butyric acid transporter",
+   "amino transferase",
+   "aminobutyric acid transporter",
+   "aminotransferase",
+   "aminotriazole",
+   "amitriptyline",
+   "amitryptiline",
+   "amitryptyline",
+   "anaerobic threshold",
+   "anaphylatoxin",
+   "anaphylotoxin",
+   "angiotensin",
+   "angiotensin ii",
+   "angiotensin ii receptor",
+   "angiotensine",
+   "anterior tibia",
+   "anterior tibial",
+   "anterior tibialis",
+   "anti thrombin",
+   "anti trypsin",
+   "anti trypsine",
+   "antibiotic therapy",
+   "antithrombin",
+   "antithrombin iii",
+   "antitrypsin",
+   "antitrypsine",
+   "applanation tonometry",
+   "arabidopsis thaliana",
+   "area tempestas",
+   "arrival time",
+   "assistive technology",
+   "astatine",
+   "ataxia telangiectasia",
+   "atenolol",
+   "athletic trainer",
+   "atmosphere",
+   "atorvastatin",
+   "atraumatic",
+   "atresia",
+   "atrial tachy arrhythmia",
+   "atrial tachyarrhythmia",
+   "atrial tachyarrhythmias",
+   "atrial tachycardia",
+   "atropine",
+   "attenuation",
+   "audiology technician",
+   "auto transplantation",
+   "autogenic training",
+   "autoimmune thyroiditis",
+   "autosomal recessive disorder ataxia telangiectasia",
+   "autotransplantation",
+   "autotransporter",
+   "axonal terminal",
+   "catalase inhibitor 3 amino 1 2 4 triazole",
+   "cells from patients with ataxia telangiectasia",
+   "gamma amino butyric acid transporter",
+   "gamma aminobutyric acid transporter",
+   "human genetic disorder ataxia telangiectasia",
+   "o6 alkylguanine dna alkyltransferase",
+   "one anti trypsin",
+   "one antitrypsin",
+   "therapy",
+   "tocopherol",
+   "treatment"
+  ],
+  "b": [
+   "black",
+   "blood",
+   "borderline",
+   "break",
+   "bypass"
+  ],
+  "b c": [
+   "because"
+  ],
+  "b o": [
+   "because of"
+  ],
+  "b p": [
+   "blood pressure"
+  ],
+  "bad": [
+   "1 4 butanediol",
+   "bcl 2 associated death protein",
+   "benadryl ativan dexamethasone",
+   "bipolar affective disorder",
+   "brachial artery diameter",
+   "british association of dermatologists"
+  ],
+  "bak": [
+   "b cell lymphoma 2 homologous antagonist killer",
+   "bagby and kuslich",
+   "bcg activated killer",
+   "bcl 2 homologous antagonist killer",
+   "benzalkonium chloride"
+  ],
+  "be": [
+   "2 butoxyethanol",
+   "back scattered electron",
+   "backscattered electron",
+   "bacterial endocarditis",
+   "barium en ma",
+   "barium enaema",
+   "barium enema",
+   "barrett esophagus",
+   "barrett oesophagus",
+   "barrett s esophagus",
+   "barrett s oesophagus",
+   "barretts esophagus",
+   "barretts oesophagus",
+   "base excess",
+   "below elbow",
+   "benzene",
+   "benzoyl ecgonine",
+   "benzoylecgonine",
+   "beryllium",
+   "bestatin",
+   "beta endorphin",
+   "bicycle ergometry",
+   "bio equivalence",
+   "bioequivalence",
+   "biological effect",
+   "bovine enteritis",
+   "brain dema",
+   "brain edema",
+   "brain oedema",
+   "brain stem encephalitis",
+   "brainstem encephalitis",
+   "branching enzyme",
+   "bronchiectasis",
+   "broncho esophagology",
+   "bronchoesophagology",
+   "butoxyethanol",
+   "cocaine and benzoylecgonine",
+   "cocaine metabolite benzoylecgonine",
+   "effect",
+   "endorphin",
+   "epithelium",
+   "extract"
+  ],
+  "ber": [
+   "base excision repair",
+   "basic electric rhythm",
+   "basic electrical rhythm",
+   "berbamine",
+   "berberine",
+   "bit error rate",
+   "evoked response"
+  ],
+  "bf": [
+   "factor"
+  ],
+  "bg": [
+   "background",
+   "group"
+  ],
+  "bit": [
+   "behavioral inattention test",
+   "behavioural inattention test"
+  ],
+  "bk": [
+   "back",
+   "black"
+  ],
+  "bl": [
+   "blood",
+   "bone loss",
+   "borderline"
+  ],
+  "bld": [
+   "blood"
+  ],
+  "bp": [
+   "3h benzo a pyrene",
+   "72 base pair",
+   "back pressure",
+   "back projection",
+   "back propagation",
+   "backpressure",
+   "backprojection",
+   "backpropagation",
+   "bacterial pneumonia",
+   "barometric pressure",
+   "base pair",
+   "base pairs",
+   "basepair",
+   "basepairs",
+   "basic protein",
+   "basilar papilla",
+   "bed pan",
+   "bedpan",
+   "beet pulp",
+   "bell palsy",
+   "bell s palsy",
+   "bench press",
+   "benz a pyrene",
+   "benzo a pyrene",
+   "benzo alpha pyrene",
+   "benzophenone",
+   "benzoyl peroxide",
+   "benzpyrene",
+   "benzylpenicillin",
+   "bereitschaftspotential",
+   "binding potential",
+   "binding protein",
+   "binding proteins",
+   "biotic potential",
+   "biphenyl",
+   "bipolar",
+   "bipolar affective disorder",
+   "bipolar disorder",
+   "birthplace",
+   "bisphosphonate",
+   "bisphosphonates",
+   "blast phase",
+   "blastic phase",
+   "blood plasma",
+   "blood pressure",
+   "bloodpressure",
+   "bodily pain",
+   "body plethysmograph",
+   "bodyplethysmograph",
+   "boiling point",
+   "bolton plane",
+   "borderline personality",
+   "bordetella pertussis",
+   "bovine pericardium",
+   "bowenoid papulosis",
+   "brachial plexus",
+   "breech presentation",
+   "brevipedicellus",
+   "british pharmacopoeia",
+   "bullous pemphigoid",
+   "by pass",
+   "bypass",
+   "hypertension",
+   "metabolism of benzo a pyrene",
+   "myelin basic protein",
+   "point",
+   "systolic and diastolic blood pressures",
+   "total biopterin"
+  ],
+  "brp": [
+   "pressure"
+  ],
+  "bs": [
+   "breath"
+  ],
+  "bt": [
+   "birth",
+   "treatment"
+  ],
+  "but": [
+   "biopsy urease test",
+   "break up time",
+   "breakup time",
+   "butorfanol",
+   "butorphanol",
+   "butyrate",
+   "tear break up time",
+   "tear film break up time"
+  ],
+  "bv": [
+   "blood"
+  ],
+  "by": [
+   "blue yellow"
+  ],
+  "c": [
+   "caesarean",
+   "calculus",
+   "calorie",
+   "calory",
+   "campylobacter",
+   "candida",
+   "capacitance",
+   "capsid",
+   "carbohydrate",
+   "carbon",
+   "carboplatin",
+   "carboxy",
+   "carboxyl",
+   "casein",
+   "catalytic",
+   "catechin",
+   "cathode",
+   "caucasian",
+   "cellular phone",
+   "celsius",
+   "centigrade",
+   "cervical",
+   "cervical vertebrae",
+   "cesarean",
+   "chain",
+   "chemo therapy",
+   "chemotherapy",
+   "chicken",
+   "child",
+   "chlamydia",
+   "chlamydophila",
+   "chloramphenicol",
+   "cholesterol",
+   "cis platin",
+   "cisplatin",
+   "clarithromycin",
+   "clarythromycin",
+   "class",
+   "classical",
+   "clearance",
+   "clinical",
+   "cloramfenicol",
+   "clostridium",
+   "co efficient",
+   "co operativeness",
+   "coefficient",
+   "collagen",
+   "collogen",
+   "common chain",
+   "common gamma chain",
+   "complement",
+   "complementary",
+   "compliance",
+   "component",
+   "concordance",
+   "condensation",
+   "conjugated",
+   "conscientiousness",
+   "constant",
+   "constipation",
+   "contact",
+   "contamination",
+   "continuous",
+   "contra lateral",
+   "contralateral",
+   "control",
+   "controlateral",
+   "conventional",
+   "cooperativeness",
+   "core",
+   "cornea",
+   "cortex",
+   "cortisol",
+   "coulomb",
+   "creatinine",
+   "cryptococcus",
+   "cum",
+   "curcumin",
+   "curettage",
+   "cyanosis or clubbing",
+   "cyclic",
+   "cyclo phosphamide",
+   "cyclophos phamide",
+   "cyclophosphamid",
+   "cyclophosphamide",
+   "cylinder",
+   "cytidine",
+   "cyto plasmic",
+   "cytoplasmic",
+   "cytosine",
+   "cytosolic",
+   "gamma chain",
+   "gammachain",
+   "hepatitis c",
+   "kloramfenikol",
+   "molar concentration",
+   "specific heat capacity",
+   "vitamin c",
+   "with"
+  ],
+  "c 1": [
+   "first"
+  ],
+  "c d": [
+   "circular dichroism",
+   "concentration dose",
+   "conjugata diagonalis",
+   "contrast detail",
+   "cotrel dubousset",
+   "curative dose",
+   "cycles degree",
+   "cystodiathermy",
+   "patients with crohn s disease",
+   "ratio"
+  ],
+  "c o": [
+   "cardiac output",
+   "care of",
+   "chronic obstructive",
+   "complain of",
+   "complaining of",
+   "complains of",
+   "control group",
+   "cytochrome oxidase"
+  ],
+  "c1": [
+   "first"
+  ],
+  "ca": [
+   "abnormalities",
+   "activity",
+   "adenocarcinoma",
+   "alcohol",
+   "antigens",
+   "arterial",
+   "assay",
+   "caffeic acid",
+   "caffein",
+   "caffeine",
+   "calcium",
+   "calcium alginate",
+   "calcium antagonist",
+   "calcium antagonists",
+   "calcium ion",
+   "calcium ions",
+   "california",
+   "cancer",
+   "cancer antigen",
+   "candida albicans",
+   "caproic acid",
+   "capsid",
+   "capsid protein",
+   "carbohydrate antigen",
+   "carbonate apatite",
+   "carbonated apatite",
+   "carbonic anhydrase",
+   "carbonic anhydrase ii",
+   "carbonic anhydrases",
+   "carcinoma",
+   "carcinomas",
+   "cardiac amyloidosis",
+   "cardiac arrest",
+   "cardiac arrhythmia",
+   "carotid arteries",
+   "carotid artery",
+   "cast",
+   "catacholamine",
+   "catalase",
+   "catecholamine",
+   "catecholaminergic",
+   "catheter ablation",
+   "cathode",
+   "caucasian adult",
+   "caucasian american",
+   "celiac artery",
+   "celiac axis",
+   "cellular automata",
+   "cellular automaton",
+   "cellulose acetate",
+   "central nucleus of the amygdala",
+   "cerebellar atrophy",
+   "cerebral aqueduct",
+   "cerebral atrophy",
+   "cerebral auto regulation",
+   "cerebral autoregulation",
+   "cervico axial",
+   "cervicoaxial",
+   "chemotactic activity",
+   "chloroamphetamine",
+   "choanal atresia",
+   "cholate",
+   "cholic",
+   "cholic acid",
+   "chromosomal aberration",
+   "chromosomal aberrations",
+   "chromosome aberration",
+   "chromosome aberrations",
+   "chronic anovulation",
+   "chronological age",
+   "circa",
+   "circulatory arrest",
+   "citric acid",
+   "clavulanic acid",
+   "clinical assistant",
+   "clotting assay",
+   "cluster analysis",
+   "co agglutination",
+   "coagglutination",
+   "coarctation of the aorta",
+   "cobblestone areas",
+   "cochlear aqueduct",
+   "coefficient of absorption",
+   "coeliac artery",
+   "coeliac axis",
+   "cold acclimated",
+   "cold acclimated rats",
+   "cold adapted",
+   "cold agglutinin",
+   "cold agglutinins",
+   "colloid antigen",
+   "commissura anterior",
+   "common antigen",
+   "community acquired",
+   "complement activation",
+   "compressed air",
+   "concentration",
+   "concentration addition",
+   "conceptional age",
+   "condyloma acuminata",
+   "condyloma acuminatum",
+   "condylomata acuminata",
+   "congruence angle",
+   "conjoint analysis",
+   "constitutively activated",
+   "constitutively active",
+   "contact angle",
+   "contrast agent",
+   "contrast agents",
+   "contrast arteriography",
+   "controlled atmosphere",
+   "conventional angiography",
+   "conventional arteriography",
+   "conversation analysis",
+   "corneal abrasion",
+   "cornu ammonis",
+   "coronary angiography",
+   "coronary arteries",
+   "coronary arteriography",
+   "coronary artery",
+   "coronary atherosclerosis",
+   "corpora allata",
+   "corpora amylacea",
+   "corpus albicans",
+   "corpus allatum",
+   "corpus amylaceum",
+   "corrected age",
+   "correspondence analysis",
+   "cortical area",
+   "cortisone acetate",
+   "cricoid arch",
+   "croup associated",
+   "croup associated virus",
+   "cyproteron acetate",
+   "cyproterone acetate",
+   "cytosine arabinoside",
+   "cytotoxic antibody",
+   "highly polymorphic",
+   "isolated a polymorphic dinucleotide",
+   "live attenuated cold adapted",
+   "measurement of compressed air",
+   "plasma catecholamines",
+   "weeks of conceptional age"
+  ],
+  "caf": [
+   "caffeine"
+  ],
+  "caff": [
+   "caffeine"
+  ],
+  "can": [
+   "amygdaloid nucleus",
+   "calcineurin",
+   "camberwell assessment of need",
+   "canadian dollars",
+   "cancer",
+   "cardiac autonomic neuropathy",
+   "cardiovascular autonomic neuropathy",
+   "ceric ammonium nitrate",
+   "child abuse or neglect",
+   "chloroacetonitrile",
+   "chronic allograft nephropathy",
+   "cord around neck",
+   "protein phosphatase calcineurin"
+  ],
+  "care": [
+   "cholesterol and recurrent events",
+   "colpopexy and urinary reduction efforts",
+   "comprehensive assessment and referral evaluation",
+   "consultation and relational empathy",
+   "ryan white comprehensive aids resources emergency"
+  ],
+  "cbp": [
+   "blood pressure"
+  ],
+  "cc": [
+   "circulation",
+   "colon cancer"
+  ],
+  "cf": [
+   "caffeine"
+  ],
+  "ch": [
+   "chest",
+   "cholesterol"
+  ],
+  "chart": [
+   "continuous hyperfractionated accelerated radiotherapy",
+   "craig handicap assessment and reporting technique"
+  ],
+  "chest": [
+   "chick embryotoxicity screening test"
+  ],
+  "chg": [
+   "change"
+  ],
+  "chl": [
+   "cholesterol"
+  ],
+  "cho": [
+   "cholesterol"
+  ],
+  "chol": [
+   "cholesterol"
+  ],
+  "circ": [
+   "circulation"
+  ],
+  "cl": [
+   "cholesterol",
+   "clinic"
+  ],
+  "class": [
+   "celecoxib long term arthritis safety study"
+  ],
+  "clin": [
+   "clinic"
+  ],
+  "come": [
+   "chronic otitis media with effusion"
+  ],
+  "cont": [
+   "contain"
+  ],
+  "cor": [
+   "heart"
+  ],
+  "cp": [
+   "c peptide",
+   "c promoter",
+   "caeruloplasmin",
+   "campylobacter pylori",
+   "campylobacter pyloridis",
+   "canal paresis",
+   "cancer pro coagulant",
+   "cancer procoagulant",
+   "capillary pressure",
+   "capsid protein",
+   "capsular polysaccharide",
+   "captopril",
+   "carbamide peroxide",
+   "carbamoyl phosphate",
+   "carbamoylphosphate",
+   "carbopol 934p",
+   "carboxy peptidase",
+   "carboxypeptidase",
+   "cardio pulmonary",
+   "cardioplegia",
+   "cardiopulmonary",
+   "categorical perception",
+   "cationic proteins",
+   "caudate putamen",
+   "cellulose powder",
+   "center of pressure",
+   "centipoise",
+   "central pain",
+   "centre of pressure",
+   "centrifugal pump",
+   "cerebello pontine",
+   "cerebellopontine",
+   "cerebellopontine angle",
+   "cerebral palsy",
+   "cerebral peduncle",
+   "ceruloplasmin",
+   "chemically pure",
+   "chest pain",
+   "child pugh",
+   "chlamydia pneumoniae",
+   "chloramphenicol",
+   "chlorophenol",
+   "chloropicrin",
+   "chloroplast",
+   "chlorpheniramine",
+   "chlorphentermine",
+   "chlorpromazine",
+   "chlorpropamide",
+   "cholestasis of pregnancy",
+   "choroid plexus",
+   "chronic pain",
+   "chronic pancreatitis",
+   "chronic periodontitis",
+   "chronic phase",
+   "chronic progressive",
+   "chronic prostatitis",
+   "chronic pyelonephritis",
+   "cicatricial pemphigoid",
+   "ciliary processes",
+   "cis platin",
+   "cis platinum",
+   "cisplatin",
+   "cisplatinum",
+   "classical",
+   "classical pathway",
+   "cleft palate",
+   "cleft palate only",
+   "clinical pathology",
+   "clinical pathway",
+   "clobetasol propionate",
+   "cloramfenicol",
+   "clorpropamid",
+   "clostridium pasteurianum",
+   "clostridium perfringens",
+   "cloud point",
+   "coat protein",
+   "coat protein gene",
+   "cold passaged",
+   "cold pressor",
+   "commercially pure",
+   "common peroneal",
+   "communist party",
+   "compare",
+   "compliance",
+   "conduct problem",
+   "constant pressure",
+   "constrictive pericarditis",
+   "control patients",
+   "copro porphyrin",
+   "coproporphyrin",
+   "cor pulmonale",
+   "core particle",
+   "core promoter",
+   "cortical plate",
+   "corynebacterium parvum",
+   "costophrenic",
+   "creatine phosphate",
+   "creatinephosphate",
+   "crico pharyngeal",
+   "crico pharyngeus",
+   "cricopharyngeal",
+   "cricopharyngeus",
+   "critical power",
+   "cross polarization",
+   "crude protein",
+   "cryopreserved",
+   "cyclo phosphamide",
+   "cyclopentadienyl",
+   "cyclophos phamide",
+   "cyclophosphamid",
+   "cyclophosphamide",
+   "cyclophosphane",
+   "cysteine proteinase",
+   "cytopathic",
+   "cytopathogenic",
+   "kloramfenikol",
+   "muscle",
+   "perfusion",
+   "period",
+   "plasma concentration",
+   "plasma concentrations",
+   "plasma protein concentration",
+   "point",
+   "polymer",
+   "process"
+  ],
+  "cpap": [
+   "continuous positive airway pressure",
+   "continuous positive airway pressure breathing",
+   "continuous positive airways pressure"
+  ],
+  "cr": [
+   "completely"
+  ],
+  "crc": [
+   "calcium release channel",
+   "cancer research campaign",
+   "cerebrovascular reserve capacity",
+   "clinical research center",
+   "clinical research centre",
+   "colo rectal cancer",
+   "colo rectal carcinoma",
+   "colorectal adenocarcinoma",
+   "colorectal cancer",
+   "colorectal cancers",
+   "colorectal carcinoma",
+   "colorectal carcinomas",
+   "concentrated red blood cell",
+   "concentration response curve",
+   "concentration response curves",
+   "contrast recovery coefficient",
+   "creatinine clearance",
+   "cross reacting cannabinoid",
+   "cyclic redundancy check",
+   "red cells",
+   "research center"
+  ],
+  "crop": [
+   "cyclophosphamide rubidazone oncovin prednisone"
+  ],
+  "cs": [
+   "cholesterol",
+   "group"
+  ],
+  "ct": [
+   "alone",
+   "alpha chymotrypsin",
+   "c terminal",
+   "calcitonin",
+   "calf thymus",
+   "cancer testis",
+   "carbon tetra chloride",
+   "carbon tetrachloride",
+   "carbontetrachloride",
+   "carboxyl terminal",
+   "carboxyl terminus",
+   "carboxylterminal",
+   "carboxylterminus",
+   "carcinoid tumor",
+   "carcinoid tumour",
+   "cardiac tamponade",
+   "cardiac transplantation",
+   "cardio thoracic",
+   "cardiothoracic",
+   "carpal tunnel",
+   "catalase",
+   "category test",
+   "celiac trunc",
+   "celiac trunk",
+   "cellulose tri acetate",
+   "cellulose triacetate",
+   "central tendon",
+   "cerebral thrombosis",
+   "cerebral toxoplasmosis",
+   "cervical traction",
+   "cervicothoracic",
+   "charge transfer",
+   "charge transport",
+   "chemo therapy",
+   "chemotherapy",
+   "chest tube",
+   "chlamydia",
+   "chlamydia trachomatis",
+   "chloramin t",
+   "chloramine t",
+   "cholera enterotoxin",
+   "cholera toxin",
+   "choleratoxin",
+   "chorda tympani",
+   "chorda tympani nerve",
+   "chordae tendinae",
+   "choroidal thickness",
+   "chronic thyroiditis",
+   "chronic tonsillitis",
+   "chymotrypsin",
+   "circadian time",
+   "circadian times",
+   "claw toe",
+   "clinical trial",
+   "closure time",
+   "clotting time",
+   "coal tar",
+   "code treatment time",
+   "coeliac trunc",
+   "coeliac trunk",
+   "cognitive therapy",
+   "cold test",
+   "collecting tubule",
+   "compliance",
+   "composite tip",
+   "computed tomogram",
+   "computed tomograms",
+   "computed tomograph",
+   "computed tomographic",
+   "computed tomographic scan",
+   "computed tomographic scanning",
+   "computed tomographic scans",
+   "computed tomographies",
+   "computed tomography",
+   "computed tomography scan",
+   "computed tomography scanning",
+   "computed tomography scans",
+   "computed tomograpy",
+   "computer tomography",
+   "computerised tomogram",
+   "computerised tomograph",
+   "computerised tomographic",
+   "computerised tomography",
+   "computerized tomogram",
+   "computerized tomograms",
+   "computerized tomograph",
+   "computerized tomographic",
+   "computerized tomography",
+   "computertomography",
+   "concentration",
+   "condensed tannin",
+   "condensed tannins",
+   "conditioning test",
+   "conduction time",
+   "congenital toxoplasmosis",
+   "connecticut",
+   "connective tissue",
+   "conservative treatment",
+   "contact tracing",
+   "contraction time",
+   "control",
+   "control diet",
+   "control group",
+   "conventional therapy",
+   "conventional tillage",
+   "conventional treatment",
+   "core temperature",
+   "corneal thickness",
+   "coronary thrombosis",
+   "cortical thickness",
+   "cortico tectal",
+   "cortico thalamic",
+   "corticosterone",
+   "corticotectal",
+   "corticothalamic",
+   "counseling and testing",
+   "count",
+   "counter transference",
+   "counter transport",
+   "countertransference",
+   "countertransport",
+   "cover test",
+   "crico thyroid",
+   "cricothyroid",
+   "cricothyroid muscle",
+   "crista terminalis",
+   "critical thinking",
+   "ctp",
+   "curly tail",
+   "cycle threshold",
+   "cytarabine thioguanine",
+   "cytidylyl transferase",
+   "cytidylyltransferase",
+   "cyto toxic",
+   "cytoplasmic domain",
+   "cytoplasmic tail",
+   "cytotoxic",
+   "cytotrophoblast",
+   "musculoskeletal",
+   "threshold cycle",
+   "total cholesterol",
+   "training",
+   "twitch contraction time"
+  ],
+  "ct scan": [
+   "computed tomographic scan",
+   "computed tomography",
+   "computed tomography scan",
+   "computer tomographic scan",
+   "computerised tomographic scan",
+   "computerised tomography scan",
+   "computerized axial tomography scan",
+   "computerized tomographic scan",
+   "computerized tomography",
+   "computerized tomography scan"
+  ],
+  "cue": [
+   "confidential unit exclusion",
+   "discriminative stimulus"
+  ],
+  "cur": [
+   "current"
+  ],
+  "cv": [
+   "vaccine"
+  ],
+  "cw": [
+   "compared with",
+   "weight"
+  ],
+  "d": [
+   "actinomycin d",
+   "daughter",
+   "day",
+   "day s",
+   "dehydro epiandrosterone",
+   "dehydroepi androsterone",
+   "dehydroepiandrosterone",
+   "deletion",
+   "density",
+   "deoxyribose",
+   "depression",
+   "detur",
+   "deuterium",
+   "deuteron",
+   "dexa methasone",
+   "dexamethasone",
+   "dexter",
+   "dextrose",
+   "diagnosis",
+   "diameter",
+   "diarrhea",
+   "diastole",
+   "difference",
+   "diffusion coefficient",
+   "dihydrouridine",
+   "diltiazem",
+   "dilution rate",
+   "diopter",
+   "dioptre",
+   "dipyridamol",
+   "dipyridamole",
+   "disorder",
+   "distance",
+   "divergence",
+   "diversity",
+   "donor",
+   "dopamine",
+   "dose",
+   "dosis",
+   "duct",
+   "duodenum",
+   "duration",
+   "fractal dimension",
+   "mean inactivation dose",
+   "right",
+   "vitamin d"
+  ],
+  "d a": [
+   "day"
+  ],
+  "d c": [
+   "deceased",
+   "diarrhea constipation",
+   "dilatation and curettage",
+   "dilation and curettage",
+   "dilation curettage",
+   "direct current",
+   "discharge",
+   "discontinue",
+   "doctor of chiropractic",
+   "drug and cosmetic dye"
+  ],
+  "d med": [
+   "dexmedetomidine"
+  ],
+  "d t": [
+   "delirium tremens",
+   "deuterium tritium",
+   "diphtheria tetanus",
+   "direct and total",
+   "due to"
+  ],
+  "d0": [
+   "treatment"
+  ],
+  "d1": [
+   "first",
+   "limited"
+  ],
+  "da": [
+   "activity",
+   "daily",
+   "day"
+  ],
+  "dash": [
+   "arm shoulder and hand questionnaire",
+   "dietary approaches to stop hypertension",
+   "disability of the arm shoulder and hand"
+  ],
+  "days": [
+   "gestational age",
+   "hospital stay"
+  ],
+  "db": [
+   "database"
+  ],
+  "de": [
+   "definitive endoderm",
+   "degree of esterification",
+   "delayed early",
+   "delayed enhancement",
+   "delta efficiency",
+   "deprived eye",
+   "dermal equivalent",
+   "diagnostic error",
+   "dialysis encephalopathy",
+   "diatomaceous earth",
+   "diesel exhaust",
+   "differential evolution",
+   "differential expression",
+   "differentially expressed",
+   "digestible energy",
+   "digestive energy",
+   "dissolution efficiency",
+   "dobutamine echocardiography",
+   "doppler echocardiography",
+   "dose equivalent",
+   "dream element",
+   "drug evaluation",
+   "dual energy",
+   "duration of ejection",
+   "dynamic exercise",
+   "dyscirculatory encephalopathy",
+   "effective diffusion coefficient",
+   "pectins with different degrees of esterification"
+  ],
+  "del": [
+   "delivery"
+  ],
+  "df": [
+   "factor"
+  ],
+  "dg": [
+   "group"
+  ],
+  "dia": [
+   "activity"
+  ],
+  "diab": [
+   "diabetes"
+  ],
+  "diabet": [
+   "diabetes"
+  ],
+  "diag": [
+   "diagnosis"
+  ],
+  "did": [
+   "delayed ischemic deficit",
+   "dissociative identity disorder",
+   "double immunodiffusion",
+   "inhabitants per day"
+  ],
+  "dis": [
+   "disease"
+  ],
+  "dly": [
+   "daily"
+  ],
+  "do": [
+   "days open",
+   "denuded oocyte",
+   "denuded oocytes",
+   "detrusor overactivity",
+   "diamine oxidase",
+   "digoxin",
+   "diploma in ophthalmology",
+   "diploma in osteopathy",
+   "dissolved oxygen",
+   "distraction osteogenesis",
+   "doctor of ophthalmology",
+   "doctor of optometry",
+   "doctor of osteopathic medicine",
+   "doctor of osteopathy",
+   "hla do",
+   "mean lethal dose"
+  ],
+  "dob": [
+   "date of birth"
+  ],
+  "doc": [
+   "doctor"
+  ],
+  "don": [
+   "6 diazo 5 oxo l norleucine",
+   "deoxynivalenol",
+   "diazo oxo norleucine",
+   "diazooxonorleucine",
+   "dissolved organic nitrogen",
+   "dysthyroid optic neuropathy"
+  ],
+  "dose": [
+   "diuretic optimization strategies evaluation"
+  ],
+  "dp": [
+   "patients"
+  ],
+  "dph": [
+   "diphenhydramine"
+  ],
+  "dphm": [
+   "diphenhydramine"
+  ],
+  "dr": [
+   "doctor"
+  ],
+  "ds": [
+   "disease",
+   "drugstore"
+  ],
+  "dt": [
+   "treatment",
+   "vaccine"
+  ],
+  "dx": [
+   "dexa methasone",
+   "dexamethasone",
+   "dextran",
+   "diagnosed",
+   "diagnosis",
+   "diagnostic",
+   "dicloxacillin",
+   "disease",
+   "dislocation",
+   "doxorubicin",
+   "duplex",
+   "metabolite dextrorphan"
+  ],
+  "dz": [
+   "disease"
+  ],
+  "e": [
+   "without"
+  ],
+  "e la": [
+   "activity"
+  ],
+  "e11": [
+   "echovirus 11",
+   "embryonic day 11",
+   "monoclonal antibody"
+  ],
+  "eat": [
+   "eating attitude test",
+   "eating attitudes test",
+   "ectopic atrial tachycardia",
+   "edinburgh articulation test",
+   "ehrlich ascites tumor",
+   "ehrlich ascites tumour",
+   "ehrlich ascitic tumor",
+   "ehrlich ascitic tumour",
+   "epicardial adipose tissue",
+   "experimental autoimmune thyroiditis"
+  ],
+  "ecu": [
+   "care unit"
+  ],
+  "ed": [
+   "educated"
+  ],
+  "edi": [
+   "activity"
+  ],
+  "ee": [
+   "exercise",
+   "expressed emotion"
+  ],
+  "eea": [
+   "activity"
+  ],
+  "eg": [
+   "example"
+  ],
+  "ela": [
+   "activity"
+  ],
+  "elev": [
+   "elevated"
+  ],
+  "em": [
+   "emotional"
+  ],
+  "email": [
+   "electronic mail"
+  ],
+  "end": [
+   "beta endorphin",
+   "early neo natal death",
+   "early neonatal death",
+   "elective neck dissection",
+   "endocrinology",
+   "endorphin",
+   "endothelin",
+   "endurance"
+  ],
+  "ep": [
+   "pressure"
+  ],
+  "esa": [
+   "activity"
+  ],
+  "et": [
+   "and",
+   "tests",
+   "treatment"
+  ],
+  "etoh": [
+   "alcohol",
+   "ethanol",
+   "ethanol aka alcohol",
+   "ethyl alcohol",
+   "ethylalcohol"
+  ],
+  "ex": [
+   "example",
+   "exercise"
+  ],
+  "f": [
+   "factor",
+   "family",
+   "female"
+  ],
+  "f 1": [
+   "factor"
+  ],
+  "f u": [
+   "follow up"
+  ],
+  "f1": [
+   "factor"
+  ],
+  "face": [
+   "facial afro caribbean childhood eruption",
+   "fatality assessment and control evaluation",
+   "fluorophore assisted carbohydrate electrophoresis",
+   "free air carbon dioxide enrichment",
+   "free air co2 enrichment",
+   "freedom of access to clinic entrances act"
+  ],
+  "fam": [
+   "family"
+  ],
+  "fam hx": [
+   "family history"
+  ],
+  "famhx": [
+   "family history"
+  ],
+  "fbp": [
+   "blood pressure"
+  ],
+  "fe": [
+   "female"
+  ],
+  "fem": [
+   "female"
+  ],
+  "fg": [
+   "group"
+  ],
+  "fh": [
+   "family history",
+   "family history of hypertension",
+   "negative"
+  ],
+  "fhd": [
+   "family history of diabetes"
+  ],
+  "fhh": [
+   "family history of hypertension"
+  ],
+  "fhx": [
+   "family history"
+  ],
+  "fit": [
+   "faecal immunochemical test",
+   "faecal immunochemical testing",
+   "fecal immunochemical test",
+   "fecal immunochemical testing",
+   "fentanyl isothiocyanate",
+   "fracture intervention trial"
+  ],
+  "fn": [
+   "number"
+  ],
+  "for": [
+   "fastigial oculomotor region",
+   "foraging",
+   "forskolin",
+   "fractional outflow rate",
+   "free oxygen radicals"
+  ],
+  "fpa": [
+   "activity"
+  ],
+  "from": [
+   "full range of motion"
+  ],
+  "ft": [
+   "feet"
+  ],
+  "fu": [
+   "follow up"
+  ],
+  "fwd": [
+   "forward"
+  ],
+  "fx": [
+   "family history"
+  ],
+  "g": [
+   "group"
+  ],
+  "g 1": [
+   "patients"
+  ],
+  "g 2": [
+   "patients"
+  ],
+  "g1": [
+   "patients"
+  ],
+  "g2": [
+   "patients"
+  ],
+  "gave": [
+   "gastric antral vascular ectasia"
+  ],
+  "gen": [
+   "gender"
+  ],
+  "get": [
+   "gas exchange threshold",
+   "gastric emptying time",
+   "general endotracheal"
+  ],
+  "ggt": [
+   "activity"
+  ],
+  "gl": [
+   "length"
+  ],
+  "got": [
+   "aspartate aminotransferase",
+   "glucose oxidase test",
+   "glutamate oxalacetate transaminase",
+   "glutamate oxaloacetate transaminase",
+   "glutamic oxalacetic transaminase",
+   "glutamic oxalo acetic transaminase",
+   "glutamic oxaloacetic transaminase",
+   "glutamine oxaloacetic transaminase",
+   "goal of treatment",
+   "transferase",
+   "transminase"
+  ],
+  "gp": [
+   "group",
+   "pressure"
+  ],
+  "gr": [
+   "group"
+  ],
+  "gsa": [
+   "activity"
+  ],
+  "gt": [
+   "drop"
+  ],
+  "gtt": [
+   "drop"
+  ],
+  "gym": [
+   "gymnasium"
+  ],
+  "h": [
+   "heart",
+   "high",
+   "history",
+   "home",
+   "hours",
+   "hyper tension",
+   "hypertension"
+  ],
+  "h o": [
+   "history of"
+  ],
+  "ha": [
+   "alpha hydroxy acid",
+   "alphahydroxy acid",
+   "anterior",
+   "antibody",
+   "calcium hydroxyapatite",
+   "h antigen",
+   "h madsorption",
+   "h magglutination",
+   "h moagglutination",
+   "habitual abortion",
+   "haemadsorbent",
+   "haemadsorption",
+   "haemagglutinating",
+   "haemagglutinating activity",
+   "haemagglutinating antibody",
+   "haemagglutination",
+   "haemoagglutination",
+   "haemolytic anaemia",
+   "haemolytic anemia",
+   "hahnium",
+   "halothane anaesthesia",
+   "halothane anesthesia",
+   "harm avoidance",
+   "hartmann number",
+   "harvey",
+   "head activator",
+   "headache",
+   "health aide",
+   "health authority",
+   "hearing aid",
+   "heart area",
+   "heat acclimation",
+   "height age",
+   "hemadsorbent",
+   "hemadsorption",
+   "hemagglutinating",
+   "hemagglutinating activity",
+   "hemagglutinating antibody",
+   "hemagglutination",
+   "hemagglutination activity",
+   "hemagglutination assay",
+   "hemagglutination test",
+   "hemagglutinin glycoprotein",
+   "hemagglutinin protein",
+   "hemagglutinins",
+   "hemoagglutination",
+   "hemolytic anaemia",
+   "hemolytic anemia",
+   "hepatic adenoma",
+   "hepatic adenomas",
+   "hepatic arterial",
+   "hepatic artery",
+   "hepatitis a",
+   "hepatitis associated",
+   "hepatocellular adenoma",
+   "herbimycin a",
+   "herpangina",
+   "hetero duplex analysis",
+   "heterocyclic amines",
+   "heteroduplex analysis",
+   "heterophil antibody",
+   "heyden antibiotic",
+   "high affinity",
+   "high altitude",
+   "high anxiety",
+   "hippocampal asymmetry",
+   "hippocampal atrophy",
+   "hippuric acid",
+   "histamine",
+   "histocompatibility antigen",
+   "homocysteic acid",
+   "horton s arteritis",
+   "hospital acquired",
+   "hospital admission",
+   "hounsfield unit",
+   "human albumin",
+   "humic acids",
+   "hyaluronan",
+   "hyaluronic acid",
+   "hydrocortisone acetate",
+   "hydropic abortion",
+   "hydroxy acid",
+   "hydroxy apatite",
+   "hydroxyapatite",
+   "hydroxyapatite coated",
+   "hydroxylamine",
+   "hydroxylapatite",
+   "hyper alimentation",
+   "hyper androgenism",
+   "hyperactivity",
+   "hyperalimentation",
+   "hyperandrogenism",
+   "hypersensitivity alveolitis",
+   "hyperstriatum accessorium",
+   "hypertonia arterialis",
+   "hypothalamic amenorrhea",
+   "hypothalamic amenorrhoea",
+   "influenza a hemagglutinin",
+   "influenza a virus haemagglutinin",
+   "influenza virus hemagglutinin",
+   "lines of chickens selected for high",
+   "lines selected for either a high",
+   "mice selectively bred for high",
+   "minor histocompatibility antigen",
+   "sodium hyaluronate",
+   "sperm hyperactivation"
+  ],
+  "had": [
+   "3 hydroxyacyl coa dehydrogenase",
+   "h madsorption",
+   "haemadsorption",
+   "haloacid dehalogenase",
+   "hemadsorption",
+   "hexamethylenamine adriamycin ddp",
+   "high alcohol drinking",
+   "hiv 1 associated dementia",
+   "hiv associated dementia",
+   "hospital anxiety and depression",
+   "hospital anxiety and depression scale",
+   "human immunodeficiency virus associated dementia"
+  ],
+  "has": [
+   "ha synthase",
+   "haemagglutinins",
+   "hamilton anxiety scale",
+   "health authorities",
+   "hearing aids",
+   "hemagglutinins",
+   "heterocyclic amines",
+   "heterocyclic aromatic amines",
+   "high alcohol sensitivity",
+   "human albumin solution",
+   "humic acids",
+   "hyaluronan synthase",
+   "hydrophobic agents"
+  ],
+  "hasn": [
+   "has not"
+  ],
+  "hbp": [
+   "high blood pressure",
+   "hypertension"
+  ],
+  "he": [
+   "heart"
+  ],
+  "help": [
+   "extracorporeal low density lipoprotein precipitation",
+   "hemolysis elevated liver enzymes low platelets",
+   "heparin induced extracorporeal ldl precipitation",
+   "hospitalized elderly longitudinal project"
+  ],
+  "hg": [
+   "group"
+  ],
+  "hi": [
+   "high"
+  ],
+  "hist": [
+   "history"
+  ],
+  "hl": [
+   "length"
+  ],
+  "home": [
+   "home observation for measurement of the environment",
+   "human omental microvascular endothelial"
+  ],
+  "hope": [
+   "heart outcomes prevention evaluation"
+  ],
+  "hp": [
+   "patients"
+  ],
+  "hpn": [
+   "hypertension"
+  ],
+  "hpt": [
+   "hyper tension",
+   "hypertension"
+  ],
+  "hr": [
+   "heart",
+   "hours"
+  ],
+  "hrs": [
+   "hours"
+  ],
+  "hrt": [
+   "heart"
+  ],
+  "hs": [
+   "history"
+  ],
+  "ht": [
+   "heart",
+   "hyper tension",
+   "hypertension",
+   "treatment"
+  ],
+  "hta": [
+   "hypertension"
+  ],
+  "htn": [
+   "hantaan virus",
+   "histatin",
+   "hyper tension",
+   "hyper tensive",
+   "hypertension",
+   "hypertensive",
+   "hypertensive nephropathy"
+  ],
+  "hx": [
+   "hemopexin",
+   "hepatectomy",
+   "histiocytosis x",
+   "history",
+   "hydrogen exchange",
+   "hypophysectomized",
+   "hypophysectomy",
+   "hypoxanthine"
+  ],
+  "hyp": [
+   "4 hydroxyproline",
+   "hydroxy proline",
+   "hydroxyproline",
+   "hypalgesia",
+   "hypericin",
+   "hyperresonance",
+   "hypertrophy",
+   "hypnosis",
+   "hypophysectomy",
+   "hypophysis",
+   "hypothalamus",
+   "hypoxanthine",
+   "x linked hypophosphatemic",
+   "x linked hypophosphatemic rickets"
+  ],
+  "hypertens": [
+   "hypertension"
+  ],
+  "i": [
+   "electric current",
+   "endometrial carcinoma in situ confined to the corpus uteri figo classification",
+   "immune",
+   "in",
+   "in take",
+   "incisor",
+   "independent",
+   "index",
+   "induction",
+   "inertia",
+   "inosin",
+   "inosine",
+   "inspiration",
+   "insulin",
+   "intact",
+   "intake",
+   "intensity",
+   "intestine",
+   "involvement of a single lymph node ann arbor hodgkin s disease staging",
+   "iodide",
+   "iodin",
+   "iodine",
+   "iris",
+   "isch mia",
+   "ischaemia",
+   "ischemia",
+   "iso leucine",
+   "isochromosome",
+   "isoleucine",
+   "isotope",
+   "nuclear spin quantum number",
+   "one 1",
+   "radioactive iodine"
+  ],
+  "i a": [
+   "artery",
+   "current"
+  ],
+  "i bp": [
+   "blood pressure"
+  ],
+  "i c u": [
+   "intensive care unit"
+  ],
+  "i d": [
+   "identification",
+   "incision and drainage",
+   "incubation day",
+   "insertion deletion",
+   "internal diameter",
+   "intra dermally",
+   "intradermal",
+   "intradermally",
+   "intraduodenal",
+   "intraduodenal administration",
+   "intraduodenally",
+   "mg kg intraduodenally",
+   "one dimensional"
+  ],
+  "i m": [
+   "current",
+   "inspection and maintenance",
+   "intima media",
+   "intima media ratio",
+   "intima to media",
+   "intimal medial",
+   "intra muscularly",
+   "intramuscular",
+   "intramuscular injection",
+   "intramuscularly"
+  ],
+  "i t": [
+   "current"
+  ],
+  "ia": [
+   "activity",
+   "insulin"
+  ],
+  "ia bp": [
+   "blood pressure"
+  ],
+  "iabp": [
+   "blood pressure"
+  ],
+  "ibp": [
+   "blood pressure"
+  ],
+  "ic": [
+   "intensive care"
+  ],
+  "icu": [
+   "intensive care",
+   "intensive care unit"
+  ],
+  "id": [
+   "anti idiotype",
+   "anti idiotypic",
+   "given either iv or intraduodenally",
+   "identification",
+   "identifier",
+   "identifying data",
+   "idiotope",
+   "idiotopes",
+   "idiotype",
+   "idiotypes",
+   "idiotypic",
+   "immune deficiency",
+   "immune deposit",
+   "immuno deficiency",
+   "immuno diffusion",
+   "immunodeficiency",
+   "immunodiffusion",
+   "immunodiffusion test",
+   "incidence density",
+   "incision and drainage of abscess",
+   "index of definition",
+   "index of difficulty",
+   "individual donation",
+   "indometacin",
+   "indomethacin",
+   "infant directed",
+   "infectious disease",
+   "infectious diseases",
+   "infective dermatitis",
+   "inferior dental nerve",
+   "inhibitor of differentiation",
+   "inhibitor of dna binding",
+   "injected dose",
+   "inner diameter",
+   "insertion deletion",
+   "inside diameter",
+   "insulin dependent",
+   "intellectual disabilities",
+   "intellectual disability",
+   "intellectually disabled",
+   "inter vertebral disc",
+   "inter vertebral disk",
+   "intercalated disc",
+   "intercalated disk",
+   "intercalated duct",
+   "interdigital",
+   "intermediate dose",
+   "internal derangement",
+   "internal diameter",
+   "internal drainage",
+   "intervertebral disc",
+   "intervertebral disk",
+   "intra dermal",
+   "intra dermally",
+   "intra duodenal",
+   "intradermal",
+   "intradermally",
+   "intraduodenal",
+   "intraduodenally",
+   "intrinsically disordered",
+   "iodine deficiency",
+   "ionic dialysance",
+   "iron deficiency",
+   "iron deficient",
+   "iron dextran",
+   "ischaemic depolarisation",
+   "ischaemic depolarization",
+   "ischemic depolarisation",
+   "ischemic depolarization",
+   "isosorbide dinitrate",
+   "isotope dilution",
+   "microm inner diameter",
+   "one dimensional",
+   "primary immunodeficiency"
+  ],
+  "if": [
+   "factor i",
+   "fraction",
+   "hyperpolarization activated current",
+   "hyperpolarization activated inward current",
+   "idiopathic fibroplasia",
+   "idiopathic flushing",
+   "immediate function",
+   "immersion foot",
+   "immuno fluorescence",
+   "immunofixation",
+   "immunofluorescence",
+   "immunofluorescence assay",
+   "immunofluorescence method",
+   "immunofluorescence microscopy",
+   "immunofluorescence technique",
+   "immunofluorescence test",
+   "impact factor",
+   "impact factors",
+   "indirect fluorescence",
+   "indirect immunofluorescence",
+   "indirect immunofluorescent",
+   "inhibiting factor",
+   "initiation factor",
+   "initiation factors",
+   "instantaneous flow",
+   "integrate and fire",
+   "intensifying factor",
+   "interferon",
+   "interferon gamma",
+   "interferongamma",
+   "interior facet",
+   "intermediate filament",
+   "intermediate filaments",
+   "intermediate frequency",
+   "internal fixation",
+   "interstitial fibrosis",
+   "interstitial fluid",
+   "interventional fluoroscopy",
+   "intestinal failure",
+   "intrinsic factor",
+   "involved field",
+   "isoelectric focusing",
+   "pacemaker current",
+   "staining",
+   "testicular interstitial fluid"
+  ],
+  "ii": [
+   "two"
+  ],
+  "il": [
+   "current"
+  ],
+  "im": [
+   "current"
+  ],
+  "imp": [
+   "improved"
+  ],
+  "in": [
+   "cerebellar interpositus nucleus",
+   "icterus neonatorum",
+   "impetigo neonatorum",
+   "inches",
+   "index",
+   "indiana",
+   "indium",
+   "indometacin",
+   "indomethacin",
+   "infundibular nucleus",
+   "insulin",
+   "intact",
+   "integrase",
+   "integrase protein",
+   "integration",
+   "integration protein",
+   "inter neuron",
+   "intermediate",
+   "interneuron",
+   "interneurone",
+   "interpositus nucleus",
+   "interstitial nephritis",
+   "intra epithelial neoplasia",
+   "intra nasal",
+   "intra nasally",
+   "intraepithelial neoplasia",
+   "intranasal",
+   "intranasally",
+   "inulin",
+   "isotropic nematic",
+   "nucleus interpositus"
+  ],
+  "incl": [
+   "including"
+  ],
+  "init": [
+   "initial"
+  ],
+  "ins": [
+   "insulin"
+  ],
+  "inst": [
+   "instruction"
+  ],
+  "instr": [
+   "instruction"
+  ],
+  "int": [
+   "intermittent"
+  ],
+  "ip": [
+   "pressure"
+  ],
+  "ir": [
+   "current"
+  ],
+  "is": [
+   "idiopathic scoliosis",
+   "ileal segment",
+   "immediate spin",
+   "immobilisation stress",
+   "immobilization stress",
+   "immune serum",
+   "immune synapse",
+   "immune system",
+   "immuno scintigraphy",
+   "immuno staining",
+   "immuno suppression",
+   "immuno suppressive",
+   "immuno suppressive substance",
+   "immunological synapse",
+   "immunoscintigraphy",
+   "immunostaining",
+   "immunosuppressed",
+   "immunosuppression",
+   "immunosuppressive",
+   "immunosuppressive substance",
+   "immunosuppressive therapy",
+   "imperative stimulus",
+   "impingement syndrome",
+   "incentive spirometer",
+   "incentive spirometre",
+   "incentive spirometry",
+   "indeterminate sleep",
+   "indoxyl sulfate",
+   "indoxyl sulphate",
+   "indoxylsulfate",
+   "indoxylsulphate",
+   "induced sputum",
+   "inescapable shock",
+   "infantile spasm",
+   "infantile spasms",
+   "infarct size",
+   "information system",
+   "information systems",
+   "infundibular septum",
+   "inhalation sedation",
+   "initial segment",
+   "inner segment",
+   "inner segments",
+   "inner stripe",
+   "insertion",
+   "insertion sequence",
+   "insertion sequences",
+   "instruction stimulus",
+   "insulin sensitive",
+   "insulin sensitivity",
+   "inter ictal spike",
+   "intercellular space",
+   "intercostal space",
+   "interictal spike",
+   "internal standard",
+   "internal standards",
+   "international standard",
+   "international standards",
+   "interstitial space",
+   "interventricular septum",
+   "interventricular system",
+   "intestinal spirochaetosis",
+   "intestinal spirochetosis",
+   "intra cardial shunt",
+   "intra spinal",
+   "intra splenic",
+   "intra striatal",
+   "intracardial shunt",
+   "intraspinal",
+   "intrasplenic",
+   "intrastriatal",
+   "intraventricular septum",
+   "inversion sequence",
+   "ionic strength",
+   "isch mia",
+   "ischaemia",
+   "ischaemic",
+   "ischaemic stroke",
+   "ischemia",
+   "ischemic",
+   "ischemic stroke",
+   "isoproterenol",
+   "isosorbide",
+   "isotonic saline",
+   "score",
+   "slow inward current",
+   "space"
+  ],
+  "isn": [
+   "international society of nephrology",
+   "international society of neurochemistry",
+   "intersegmental nerve",
+   "intussusception"
+  ],
+  "it": [
+   "administered intrathecally",
+   "ca2 current",
+   "ilio tibial",
+   "iliotibial",
+   "immature teratoma",
+   "immune tolerance",
+   "immuno therapy",
+   "immunological test",
+   "immunotherapy",
+   "immunotoxin",
+   "immunotoxins",
+   "implantation test",
+   "individual therapy",
+   "industrial therapy",
+   "inferior temporal",
+   "inferior temporal cortex",
+   "inferior turbinate",
+   "infero temporal",
+   "inferotemporal",
+   "inferotemporal cortex",
+   "information technology",
+   "information transfer",
+   "inhalation test",
+   "injection time",
+   "inspection time",
+   "insulin therapy",
+   "intensive therapy",
+   "intermediate trophoblast",
+   "internal telomere",
+   "interstitial tissue",
+   "intestinal transplantation",
+   "intimal thickness",
+   "intra dermal test",
+   "intra testicular",
+   "intra thecal",
+   "intra thoracic",
+   "intra tracheal",
+   "intra tracheal tube",
+   "intra tumoral",
+   "intra tumoural",
+   "intradermal test",
+   "intratesticular",
+   "intrathecal",
+   "intrathoracic",
+   "intrathymic",
+   "intratracheal",
+   "intratracheal instillation",
+   "intratracheal tube",
+   "intratracheally",
+   "intratumoral",
+   "intratumoural",
+   "ion trap",
+   "ischial tuberosity",
+   "isolation transformer",
+   "isomeric transition",
+   "specific immunotherapy",
+   "treatment"
+  ],
+  "iv": [
+   "4"
+  ],
+  "jod": [
+   "diabetes"
+  ],
+  "k o": [
+   "activity"
+  ],
+  "kd": [
+   "kawasaki disease"
+  ],
+  "keep": [
+   "kidney early evaluation program"
+  ],
+  "keto": [
+   "ketoconazole"
+  ],
+  "kg": [
+   "group"
+  ],
+  "l": [
+   "left"
+  ],
+  "l 1": [
+   "first"
+  ],
+  "l0": [
+   "length"
+  ],
+  "l1": [
+   "first"
+  ],
+  "la": [
+   "alpha lactalbumin",
+   "alpha lipoic acid",
+   "anti ss b",
+   "antibodies",
+   "blood lactate",
+   "blood lactate concentration",
+   "l arginine",
+   "lactalbumen",
+   "lactalbumin",
+   "lactalbumine",
+   "lactate",
+   "lactate concentration",
+   "lactic acid",
+   "lactic acidaemia",
+   "lactic acidemia",
+   "lactic acidosis",
+   "lacticacidaemia",
+   "lacticacidemia",
+   "lactide",
+   "lactobacillus acidophilus",
+   "laevulinic acid",
+   "laminin",
+   "laminine",
+   "lanthanum",
+   "laparoscopic",
+   "laparoscopic adrenalectomy",
+   "laparoscopic appendectomy",
+   "laparoscopic appendicectomy",
+   "lard",
+   "large aggregate",
+   "large aggregates",
+   "large amount",
+   "large aspiny",
+   "large surfactant aggregates",
+   "laser ablation",
+   "laser angioplasty",
+   "late abortion",
+   "late antigen",
+   "lateral",
+   "lateral amygdala",
+   "lateral nucleus",
+   "lateral nucleus of the amygdala",
+   "latex agglutination",
+   "latex agglutination test",
+   "latin america",
+   "latin american",
+   "latinamerican",
+   "lauric acid",
+   "lead acetate",
+   "leaf area",
+   "learning automaton",
+   "left arm",
+   "left atria",
+   "left atrial",
+   "left atrial diameter",
+   "left atrium",
+   "left auricle",
+   "leucine amino peptidase",
+   "leucine aminopeptidase",
+   "leuco agglutination",
+   "leuco agglutinin",
+   "leuco araiosis",
+   "leucoagglutination",
+   "leucoagglutinin",
+   "leucoaraiosis",
+   "leuko agglutination",
+   "leuko agglutinin",
+   "leuko araiosis",
+   "leukoagglutination",
+   "leukoagglutinin",
+   "leukoaraiosis",
+   "leuprolide acetate",
+   "levator ani",
+   "levulinic acid",
+   "lichen amyloidosus",
+   "light adapted",
+   "limit of agreement",
+   "linear array",
+   "linoleate",
+   "linoleic",
+   "linoleic acid",
+   "lipid a",
+   "lipoatrophy",
+   "lipoic acid",
+   "lithocholic acid",
+   "local anaesthesia",
+   "local anaesthetic",
+   "local anaesthetics",
+   "local anesthesia",
+   "local anesthetic",
+   "local anesthetics",
+   "localised adherence",
+   "localized adherence",
+   "locally advanced",
+   "locomotor activity",
+   "long acting",
+   "long axis",
+   "longacting",
+   "los angeles",
+   "loss of attachment",
+   "louisiana",
+   "low achievement",
+   "low affinity",
+   "low allergen diet",
+   "low altitude",
+   "low average",
+   "ludwig angina",
+   "lumen area",
+   "luminal area",
+   "lupus anticoagulant",
+   "lupus anticoagulants",
+   "lupus antigen",
+   "lyme arthritis",
+   "lymph adenectomy",
+   "lymphadenectomy",
+   "lymphadenopathy",
+   "lymphoadenectomy",
+   "lymphoid aggregates",
+   "physician initials"
+  ],
+  "last": [
+   "left anterior small thoracotomy"
+  ],
+  "lbp": [
+   "low blood pressure"
+  ],
+  "lc": [
+   "lung cancer"
+  ],
+  "lcp": [
+   "long"
+  ],
+  "ld": [
+   "limited",
+   "low dose"
+  ],
+  "ldct": [
+   "low dose computed tomography"
+  ],
+  "le": [
+   "discoid lupus erythematosus",
+   "huifn alpha",
+   "labelling efficiency",
+   "lactate extraction",
+   "late enhancement",
+   "lateral epicondylitis",
+   "law enforcement",
+   "le bonheur",
+   "left ear",
+   "left eye",
+   "leg exercise",
+   "leg extension",
+   "lens epithelial",
+   "leu enkephalin",
+   "leucine enkephalin",
+   "leucocyte esterase",
+   "leukocyte elastase",
+   "leukocyte esterase",
+   "lewis",
+   "life events",
+   "life expectancy",
+   "limbic encephalitis",
+   "liquid expanded",
+   "liver extract",
+   "local excision",
+   "locally excited",
+   "long evans",
+   "long evans rats",
+   "loteprednol etabonate",
+   "low energy",
+   "lower extremities",
+   "lower extremity",
+   "luminal epithelial",
+   "luminal epithelium",
+   "lupus erythematosus",
+   "lymphedema"
+  ],
+  "led": [
+   "leucocyte esterase dipstick",
+   "leukocyte esterase dipstick",
+   "light emitting diode",
+   "light emitting diodes",
+   "liposome encapsulated doxorubicin",
+   "low energy diet",
+   "lowest effective dose",
+   "lupus erythematosus disseminatus"
+  ],
+  "left": [
+   "ipsilateral",
+   "unilateral"
+  ],
+  "let": [
+   "esterase test",
+   "linear energy transfer",
+   "lupus erythematosus tumidus"
+  ],
+  "lf": [
+   "length"
+  ],
+  "lft": [
+   "left"
+  ],
+  "lim": [
+   "limited"
+  ],
+  "ll": [
+   "two"
+  ],
+  "lo": [
+   "low"
+  ],
+  "loss": [
+   "lipooligosaccharides"
+  ],
+  "lot": [
+   "laminar optical tomography",
+   "lateral olfactory tract",
+   "left occiput transverse",
+   "life orientation test",
+   "lotion"
+  ],
+  "ls": [
+   "length"
+  ],
+  "lst": [
+   "treatment"
+  ],
+  "lt": [
+   "left"
+  ],
+  "lta": [
+   "activity"
+  ],
+  "lung": [
+   "remote organ",
+   "target organ"
+  ],
+  "m": [
+   "change in mitochondrial membrane potential",
+   "change in mitochondrial transmembrane potential",
+   "distant metastasis stage",
+   "macro phage",
+   "macrophage",
+   "macula",
+   "magno cellular",
+   "magnocellular",
+   "maize",
+   "male",
+   "man",
+   "mannitol",
+   "mass",
+   "matrix",
+   "matrix protein",
+   "matrixprotein",
+   "mauthner",
+   "mean",
+   "medial",
+   "median",
+   "medical",
+   "medium",
+   "membrane",
+   "messenger",
+   "metabolic rate",
+   "metal",
+   "metastasis",
+   "metastasis stages",
+   "meter",
+   "methotrexate",
+   "metoprolol",
+   "metre",
+   "metronidazole",
+   "micrometer",
+   "micrometre",
+   "mid",
+   "midazolam",
+   "middle",
+   "mild",
+   "milk",
+   "millimicron",
+   "minimal",
+   "minimum",
+   "minutes",
+   "mitochondrial",
+   "mitochondrial membrane potential change",
+   "moderate",
+   "molar",
+   "mole",
+   "molecular ion",
+   "monday",
+   "mono clonal",
+   "monoclonal",
+   "monocyte",
+   "monocytes",
+   "month",
+   "morphine",
+   "mother",
+   "mouse",
+   "mucosal",
+   "murine",
+   "murmur",
+   "muscarinic",
+   "muscle",
+   "mycoplasma",
+   "mycosis fungoides of skin",
+   "tx methotrexate"
+  ],
+  "m 1": [
+   "first"
+  ],
+  "m1": [
+   "first"
+  ],
+  "mach": [
+   "machine"
+  ],
+  "male": [
+   "maltose binding protein"
+  ],
+  "mammo": [
+   "mammogram"
+  ],
+  "man": [
+   "magnocellular nucleus of the anterior neostriatum",
+   "mannan",
+   "mannitol",
+   "medial amygdaloid nucleus",
+   "medial articular nerve",
+   "methacrylonitrile"
+  ],
+  "mcls": [
+   "kawasaki disease"
+  ],
+  "me": [
+   "2 mercaptoethanol",
+   "2 methoxyethanol",
+   "beta mercaptoethanol",
+   "macular edema",
+   "macular oedema",
+   "magnitude estimation",
+   "malic enzyme",
+   "maximum entropy",
+   "mccollough effect",
+   "mean prediction error",
+   "mechanical efficiency",
+   "medial",
+   "medial amygdala",
+   "medial amygdaloid nucleus",
+   "medial nucleus of the amygdala",
+   "median",
+   "median eminence",
+   "medical examiner",
+   "mercapto ethanol",
+   "mercaptoethanol",
+   "mestranol",
+   "met enkephalin",
+   "met5 enkephalin",
+   "metabolisable energy",
+   "metabolizable energy",
+   "methanolic extract",
+   "methionine enkephalin",
+   "methoxamine",
+   "methoxy ethanol",
+   "methoxyethanol",
+   "methyl",
+   "methyl ester",
+   "methyl eugenol",
+   "methylester",
+   "methyleugenol",
+   "micro emulsion",
+   "microemulsion",
+   "middle ear",
+   "minimum evolution",
+   "moderate exercise",
+   "motheaten",
+   "mouse embryo",
+   "myalgic encephalomyelitis",
+   "myalgic encephalopathy",
+   "myo electric",
+   "myo epithelial",
+   "myoelectric",
+   "myoepithelial"
+  ],
+  "mea": [
+   "activity"
+  ],
+  "med": [
+   "male erectile dysfunction",
+   "medetomidine",
+   "medial",
+   "median erythrocyte diameter",
+   "medical",
+   "medical entities dictionary",
+   "medication",
+   "medicine",
+   "micro endoscopic discectomy",
+   "micro endoscopic diskectomy",
+   "microendoscopic discectomy",
+   "microendoscopic diskectomy",
+   "minimal effective dose",
+   "minimal erythema dose",
+   "minimal erythema doses",
+   "minimal erythemal dose",
+   "minimum effective dose",
+   "minimum effective doses",
+   "motor endplate disease",
+   "multiple epiphyseal dysplasia"
+  ],
+  "meds": [
+   "medications",
+   "minimal erythema doses"
+  ],
+  "mel": [
+   "melatonin"
+  ],
+  "mg": [
+   "group"
+  ],
+  "mlt": [
+   "melatonin"
+  ],
+  "mm": [
+   "muscles"
+  ],
+  "mo": [
+   "ab initio molecular orbital",
+   "cell line",
+   "excitant and inflammatory irritant mustard oil",
+   "human peripheral blood monocytes",
+   "macro orchidism",
+   "macroorchidism",
+   "macrophage",
+   "magneto optical",
+   "magnetooptical",
+   "margosa oil",
+   "medical officer",
+   "medulla oblongata",
+   "membrane oxygenator",
+   "menhaden oil",
+   "mesial occlusal",
+   "methoxamine",
+   "methyl orange",
+   "microvascular obstruction",
+   "migraine without aura",
+   "mineral oil",
+   "modus operandi",
+   "molecular orbital",
+   "molybdenum",
+   "moment",
+   "mono olein",
+   "mono oxygenase",
+   "monocyte",
+   "monocytes",
+   "monocytes macrophages",
+   "monoolein",
+   "monooxygenase",
+   "month",
+   "month old",
+   "months",
+   "morbid obesity",
+   "morbidly obese",
+   "moringa oleifera",
+   "morphine",
+   "morpholino",
+   "morpholino oligo nucleotide",
+   "morpholino oligonucleotide",
+   "mottled",
+   "mouse",
+   "mouth",
+   "multiple osteochondroma",
+   "mustard oil",
+   "myositis ossificans",
+   "peritoneal macrophages",
+   "sodium molybdate"
+  ],
+  "mode": [
+   "3 methoxy o desmethyl encainide"
+  ],
+  "more": [
+   "multiple outcomes of raloxifene evaluation"
+  ],
+  "mos": [
+   "months"
+  ],
+  "mpa": [
+   "activity"
+  ],
+  "mpp": [
+   "pressure"
+  ],
+  "mra": [
+   "activity"
+  ],
+  "mrn": [
+   "magnetic resonance neurography",
+   "median raphe nucleus",
+   "medical record number",
+   "mre11 rad50 nbs1",
+   "raphe nuclei"
+  ],
+  "msg": [
+   "message"
+  ],
+  "mt": [
+   "melatonin",
+   "treatment"
+  ],
+  "mult": [
+   "multiple"
+  ],
+  "my": [
+   "milk yield",
+   "million years"
+  ],
+  "n": [
+   "asparagine",
+   "first initial of physician",
+   "hill coefficient",
+   "naloxone",
+   "nasal",
+   "nasion",
+   "native",
+   "native state",
+   "nausea",
+   "negative",
+   "nerve",
+   "netilmicin",
+   "netilmycin",
+   "neural",
+   "neuraminidase",
+   "neuronal",
+   "neuroticism",
+   "neutral",
+   "neutralisation",
+   "neutralization",
+   "neutralizing",
+   "neutrophil",
+   "neutrophils",
+   "newton",
+   "nicardipine",
+   "nicotine",
+   "nifedipine",
+   "nitrendipine",
+   "nitrogen",
+   "nociceptive",
+   "nocturnal",
+   "nodal",
+   "node",
+   "node stages",
+   "noon",
+   "nor adrenalin",
+   "nor adrenaline",
+   "noradrenalin",
+   "noradrenaline",
+   "normal",
+   "normal control",
+   "normal subject",
+   "normo tensive",
+   "normotensive",
+   "normoxia",
+   "normoxic",
+   "north",
+   "notch",
+   "novel",
+   "nuclear",
+   "nucleo protein",
+   "nucleocapsid",
+   "nucleoprotein",
+   "nucleotide",
+   "nucleus",
+   "number",
+   "nursing"
+  ],
+  "n1": [
+   "negative"
+  ],
+  "n2": [
+   "negative"
+  ],
+  "na": [
+   "activity"
+  ],
+  "name": [
+   "methyl ester",
+   "methylester",
+   "n nitro l arginine methyl ester",
+   "national association of medical examiners",
+   "nevi atrial myxoma mucinosis of the skin and endocrine overactivity",
+   "ng nitro l arginine methyl ester",
+   "nitro arginine methyl ester",
+   "nitro arginine methylester",
+   "nitroarginine methyl ester",
+   "nitroarginine methylester"
+  ],
+  "nat": [
+   "natural"
+  ],
+  "nb": [
+   "newborns"
+  ],
+  "nc": [
+   "change"
+  ],
+  "neg": [
+   "negative",
+   "non enzymatic glycosylation",
+   "nonenzymatic glycosylation"
+  ],
+  "neo": [
+   "neonatal"
+  ],
+  "next": [
+   "nationwide evaluation of x ray trends"
+  ],
+  "ng": [
+   "group"
+  ],
+  "nibp": [
+   "blood pressure"
+  ],
+  "nic": [
+   "neonatal intensive care"
+  ],
+  "nicu": [
+   "neonatal intensive care unit"
+  ],
+  "nk": [
+   "natural"
+  ],
+  "nn": [
+   "neonatal"
+  ],
+  "no": [
+   "concentration",
+   "nasal obstruction",
+   "nitric oxide",
+   "nitric oxide gas",
+   "nitric oxide radical",
+   "nitric oxyde",
+   "nitrogen monoxide",
+   "nitrous oxide",
+   "nitroxyl",
+   "nitroxyl anion",
+   "nobelium",
+   "nodes",
+   "non operated",
+   "nonoperated",
+   "normal",
+   "nuclear opalescence",
+   "nucleolar organizer",
+   "nucleolus organiser",
+   "nucleolus organizer",
+   "number",
+   "nutcracker esophagus"
+  ],
+  "nor": [
+   "nitric oxide reductase",
+   "nonobese diabetes resistant",
+   "nonobese resistant",
+   "nor adrenalin",
+   "nor adrenaline",
+   "nor epinephrine",
+   "noradrenalin",
+   "noradrenaline",
+   "norepinephrine",
+   "norfloxacin",
+   "norgestomet",
+   "normal",
+   "normal subjects",
+   "nortriptyline",
+   "novel object recognition",
+   "nucleolar organiser region",
+   "nucleolar organising region",
+   "nucleolar organizer",
+   "nucleolar organizer region",
+   "nucleolar organizer regions",
+   "nucleolar organizing region",
+   "nucleolar organizing regions",
+   "nucleolus organiser region",
+   "nucleolus organising region",
+   "nucleolus organizer region",
+   "nucleolus organizing region",
+   "nucleus olfactoretinalis"
+  ],
+  "not": [
+   "nocturnal oxygen therapy",
+   "nucleus of the optic tract"
+  ],
+  "notes": [
+   "natural orifice translumenal endoscopic surgery"
+  ],
+  "np": [
+   "patients"
+  ],
+  "npa": [
+   "activity"
+  ],
+  "nr": [
+   "near"
+  ],
+  "ns": [
+   "sedentary"
+  ],
+  "nt": [
+   "therapy",
+   "treatment"
+  ],
+  "num": [
+   "number"
+  ],
+  "o": [
+   "degrees",
+   "none without",
+   "o blood type",
+   "obstetrics",
+   "occlusal",
+   "old",
+   "opening",
+   "operator",
+   "oral",
+   "orbicularis",
+   "oriented",
+   "out put",
+   "output",
+   "outs",
+   "ova",
+   "ovine",
+   "oxygen",
+   "physician initials",
+   "pint"
+  ],
+  "o at": [
+   "o acetyltransferase",
+   "o aminoazotoluene"
+  ],
+  "obs": [
+   "obstructive"
+  ],
+  "obstr": [
+   "obstructive"
+  ],
+  "od": [
+   "disease"
+  ],
+  "of": [
+   "oligo fructose",
+   "oligofructose",
+   "opacity factor",
+   "open field",
+   "oral fluid",
+   "orbital fibroblast",
+   "orbital fibroblasts",
+   "organ failure",
+   "osmotic fragility",
+   "osteitis fibrosa"
+  ],
+  "og": [
+   "group"
+  ],
+  "on": [
+   "antisense oligonucleotides",
+   "depolarizing",
+   "every night",
+   "olfactory nerve",
+   "oligo nucleotide",
+   "oligonucleotide",
+   "onapristone",
+   "onset",
+   "onuf s nucleus",
+   "open nephrectomy",
+   "optic nerve",
+   "optic neuritis",
+   "optic neurophathy",
+   "oro nasal",
+   "oronasal",
+   "osteonecrosis",
+   "osteonectin",
+   "over night",
+   "overnight"
+  ],
+  "one": [
+   "4 oxo 2 nonenal",
+   "bleeding",
+   "cell carcinoma",
+   "infection",
+   "leukemia",
+   "lymphoma",
+   "obstruction",
+   "pancreatitis",
+   "pneumonia",
+   "stenosis",
+   "syndrome",
+   "tuberculosis"
+  ],
+  "ont": [
+   "ontario",
+   "optic nerve transection"
+  ],
+  "or": [
+   "estrogen receptor",
+   "mu opioid receptor",
+   "nadph cytochrome p450 reductase",
+   "obesity resistant",
+   "objective response",
+   "objective responses",
+   "ocular retardation",
+   "odds ratio",
+   "odds ration",
+   "odds ratios",
+   "odorant receptor",
+   "oestrogen receptor",
+   "oestrogen receptors",
+   "olfactory receptor",
+   "oocyte retrieval",
+   "open reduction",
+   "open repair",
+   "operating room",
+   "operating rooms",
+   "operations research",
+   "opioid receptor",
+   "opioid receptors",
+   "optic radiation",
+   "optical rotation",
+   "oral rehydration",
+   "oregon",
+   "orienting reaction",
+   "orienting reflex",
+   "orienting response",
+   "orthopedic research",
+   "ouabain resistant",
+   "outflow resistance",
+   "overall response",
+   "ovulation rate",
+   "oxido reductase",
+   "oxidoreductase",
+   "p450 oxidoreductase",
+   "relative risk",
+   "response rate",
+   "right operator",
+   "strogen receptor"
+  ],
+  "os": [
+   "system"
+  ],
+  "osa": [
+   "obstructive sleep apnea",
+   "obstructive sleep apnea syndrome",
+   "obstructive sleep apnoea",
+   "obstructive sleep apnoea syndrome",
+   "obstructive sleepapnea",
+   "ordered subset analysis",
+   "osteosarcoma"
+  ],
+  "osas": [
+   "obstructive sleep apnea"
+  ],
+  "otc": [
+   "l 2 oxothiazolidine 4 carboxylate",
+   "l 2 oxothiazolidine 4 carboxylic acid",
+   "off the case",
+   "open top chamber",
+   "open top chambers",
+   "organo tin compound",
+   "organotin compound",
+   "ornithine transcarbamoylase",
+   "ornithine transcarbamylase",
+   "oval target cell",
+   "over the counter",
+   "over the counter drug",
+   "oxy tetracycline",
+   "oxytetracycline"
+  ],
+  "our": [
+   "oxygen uptake rate",
+   "oxygen utilisation rate",
+   "oxygen utilization rate"
+  ],
+  "ov": [
+   "esophageal varices",
+   "functional overload",
+   "liver fluke opisthorchis viverrini",
+   "nucleus ovoidalis",
+   "oculo vestibular",
+   "oculovestibular",
+   "office visit",
+   "onchocerca volvulus",
+   "oncolytic virus",
+   "opisthorchis viverrini",
+   "optic vesicle",
+   "orf virus",
+   "osteoid volume",
+   "outflow volume",
+   "ovalbumen",
+   "ovalbumin",
+   "ovarian",
+   "ovarian volume",
+   "ovariectomised",
+   "ovariectomized",
+   "ovary",
+   "over load",
+   "overload",
+   "overventilation",
+   "ovine",
+   "ovulation"
+  ],
+  "ow": [
+   "overweight"
+  ],
+  "p": [
+   "after",
+   "atomic orbital with angular momentum quantum number 1",
+   "father",
+   "momentum",
+   "page",
+   "pain",
+   "papilla",
+   "para",
+   "parallax",
+   "parasite",
+   "parasites",
+   "part",
+   "parturition",
+   "pascal",
+   "pathological",
+   "pending",
+   "perforation",
+   "perimeter",
+   "period",
+   "peripheral",
+   "person",
+   "pharmacopeia",
+   "pharmacopoeia",
+   "phosphate",
+   "phosphodiesterase inhibitory gamma subunit",
+   "phosphorus",
+   "physical",
+   "pint",
+   "pm afternoon",
+   "poise",
+   "pole",
+   "polishing of tooth",
+   "population",
+   "post",
+   "posterior",
+   "pregnancies",
+   "presentation",
+   "pressure",
+   "probability",
+   "properdin",
+   "proton",
+   "pulse",
+   "pupil",
+   "short arm of chromosome",
+   "significance probability",
+   "significant probability",
+   "sound pressure",
+   "the frequency of the more common allele of a pair"
+  ],
+  "p 1": [
+   "first"
+  ],
+  "p a": [
+   "pressure"
+  ],
+  "p c": [
+   "pressure"
+  ],
+  "p l": [
+   "length"
+  ],
+  "p0": [
+   "pressure"
+  ],
+  "p1": [
+   "first"
+  ],
+  "pa": [
+   "alcohol"
+  ],
+  "pain": [
+   "nociceptive"
+  ],
+  "pap": [
+   "3 phosphoadenosine 5 phosphate",
+   "acid phosphatase prostatic",
+   "p aminophenol",
+   "pancreatitis associated protein",
+   "papanicolaou",
+   "papanicolaou stain",
+   "papanicolaou test",
+   "papanicolau",
+   "papaverine",
+   "para aminophenol",
+   "passive aggressive personality",
+   "patient assistance program",
+   "peak airway pressure",
+   "peroxidase",
+   "peroxidase anti peroxidase",
+   "peroxidase anti peroxidase complex",
+   "peroxidase anti peroxidase method",
+   "peroxidase antiperoxidase",
+   "peroxidase antiperoxidase complex",
+   "peroxidase antiperoxidase method",
+   "phosphatidate phosphohydrolase",
+   "phosphatidic acid phosphatase",
+   "phosphatidic acid phosphohydrolase",
+   "placental alkaline phosphatase",
+   "plasmin alpha 2 antiplasmin",
+   "plasmin alpha 2 antiplasmin complex",
+   "plasmin anti plasmin complex",
+   "plasmin antiplasmin",
+   "plasmin antiplasmin complex",
+   "plasmin antiplasmin complexes",
+   "pokeweed antiviral protein",
+   "poly a polymerase",
+   "polyadenylate polymerase",
+   "positive airway pressure",
+   "post activation potentiation",
+   "postactivation potentiation",
+   "primary atypical pneumonia",
+   "prostate acid phosphatase",
+   "prostate specific acid phosphatase",
+   "prostatic acid phosphatase",
+   "prostatic acid phosphate",
+   "pulmonary",
+   "pulmonary alveolar proteinosis",
+   "pulmonary arterial",
+   "pulmonary arterial pressure",
+   "pulmonary arterial pressures",
+   "pulmonary artery",
+   "pulmonary artery pressure",
+   "pulmonary artery pressures",
+   "purple acid phosphatase",
+   "pyelonephritis associated pili",
+   "pyelonephritis associated pilus"
+  ],
+  "pap smear": [
+   "papanicolaou smear"
+  ],
+  "pat": [
+   "patient"
+  ],
+  "pc": [
+   "cholesterol",
+   "circulation"
+  ],
+  "pcs": [
+   "physical"
+  ],
+  "pd": [
+   "patients"
+  ],
+  "per": [
+   "paediatric emergency room",
+   "peak ejection rate",
+   "pediatric emergency room",
+   "per protein",
+   "perchloroethylene",
+   "perindopril",
+   "period",
+   "period protein",
+   "proboscis extension reflex",
+   "proboscis extension response",
+   "protein efficiency ratio",
+   "protein efficiency ratios",
+   "psychiatric emergency room",
+   "tetrachloroethylene",
+   "through"
+  ],
+  "pet": [
+   "treatment"
+  ],
+  "pf": [
+   "group"
+  ],
+  "ph": [
+   "history",
+   "phone"
+  ],
+  "phtn": [
+   "hypertension"
+  ],
+  "phys": [
+   "physical"
+  ],
+  "pl": [
+   "length"
+  ],
+  "pla": [
+   "activity"
+  ],
+  "plb": [
+   "breathing"
+  ],
+  "pls": [
+   "please"
+  ],
+  "pma": [
+   "activity"
+  ],
+  "pn": [
+   "number",
+   "pain"
+  ],
+  "po": [
+   "pressure"
+  ],
+  "pop": [
+   "pressure"
+  ],
+  "poss": [
+   "possible"
+  ],
+  "pox": [
+   "paraoxon",
+   "peroxidase"
+  ],
+  "pr": [
+   "per"
+  ],
+  "prem": [
+   "premature"
+  ],
+  "prep": [
+   "education and practice",
+   "preparation",
+   "prepare",
+   "preposition"
+  ],
+  "pres": [
+   "pressure"
+  ],
+  "prev": [
+   "previous"
+  ],
+  "prob": [
+   "probably",
+   "problem"
+  ],
+  "ps": [
+   "pressure",
+   "space",
+   "symptoms",
+   "system"
+  ],
+  "psa": [
+   "activity"
+  ],
+  "pt": [
+   "depth of tumor invasion",
+   "isometric twitch",
+   "pain threshold",
+   "pain thresholds",
+   "painless thyroiditis",
+   "palatal tremor",
+   "palatine tonsil",
+   "pancreas transplantation",
+   "para thyroid",
+   "paralytic tremor",
+   "parathyroid",
+   "parkinsonian tremor",
+   "paroxysmal tachycardia",
+   "pars tensa",
+   "pars tuberalis",
+   "part",
+   "partial thickness",
+   "patch test",
+   "patchtest",
+   "patellar tendon",
+   "pathologic tumor stage",
+   "pathologic tumour stage",
+   "patient",
+   "patients",
+   "payment",
+   "peak time",
+   "peak torque",
+   "pelvic tilt",
+   "penetrating trauma",
+   "peptic tryptic",
+   "percutaneous tracheostomy",
+   "perinuclear theca",
+   "permeability transition",
+   "permissive temperature",
+   "pertussis",
+   "pertussis toxin",
+   "pertussis toxoid",
+   "phage type",
+   "phage types",
+   "phagetype",
+   "phenytoin",
+   "phosphite",
+   "phospho tyrosine",
+   "phosphotyrosine",
+   "phototherapy",
+   "photothermal",
+   "phyllodes tumor",
+   "phyllodes tumour",
+   "physical therapist",
+   "physical therapy",
+   "physical therapy posterior tibial artery pulse",
+   "physical training",
+   "physio therapist",
+   "physio therapy",
+   "physiotherapist",
+   "physiotherapy",
+   "pico tesla",
+   "picotesla",
+   "picrotoxin",
+   "pint",
+   "piperacillin tazobactam",
+   "pituitary tumor",
+   "pituitary tumour",
+   "planum temporale",
+   "plastid",
+   "platelet",
+   "platinum",
+   "pneumotachograph",
+   "pneumotachygraph",
+   "pneumothorax",
+   "point",
+   "port",
+   "post transfusion",
+   "post transplant",
+   "post transplantation",
+   "post traumatic",
+   "post treatment",
+   "posterior tibial",
+   "posterior tibialis",
+   "posttransfusion",
+   "posttransplant",
+   "posttransplantation",
+   "posttraumatic",
+   "posttreatment",
+   "pre term",
+   "pregnancy test",
+   "pregnanetriol",
+   "premature thelarche",
+   "presynaptic terminal",
+   "pretectum",
+   "preterm",
+   "prick test",
+   "primary thrombocythaemia",
+   "primary thrombocythemia",
+   "primary tumor",
+   "primary tumour",
+   "pro thrombin",
+   "proficiency testing",
+   "promontory testing",
+   "pronator teres",
+   "prot",
+   "prot alpha",
+   "protalpha",
+   "protein",
+   "prothrombin",
+   "prothrombin time",
+   "prothrombin times",
+   "prothymosin",
+   "prothymosin alpha",
+   "proton transfer",
+   "proximal",
+   "proximal tubular",
+   "proximal tubule",
+   "proximal tubules",
+   "psychasthenia",
+   "ptaquiloside",
+   "pull through",
+   "pullthrough",
+   "pulmonary trunc",
+   "pulmonary trunk",
+   "pulmonary tuberculosis",
+   "pulse therapy",
+   "punta toro",
+   "putamen",
+   "pyramidal tract",
+   "pyrithiamin",
+   "pyrithiamine",
+   "tests",
+   "tissue",
+   "tracheal pressure",
+   "treatment",
+   "tumor stage",
+   "tumors",
+   "twitch force",
+   "twitch tension"
+  ],
+  "pt c": [
+   "platinum carbon"
+  ],
+  "pts": [
+   "patient s",
+   "patients"
+  ],
+  "put": [
+   "proline utilisation",
+   "proline utilization",
+   "putamen",
+   "putrescin",
+   "putrescine"
+  ],
+  "pv": [
+   "parvovirus"
+  ],
+  "q": [
+   "every",
+   "question"
+  ],
+  "q h s": [
+   "every night"
+  ],
+  "q n": [
+   "every night"
+  ],
+  "qd": [
+   "daily",
+   "every day"
+  ],
+  "qday": [
+   "everyday"
+  ],
+  "qhs": [
+   "every night"
+  ],
+  "qn": [
+   "every night"
+  ],
+  "qnoc": [
+   "every night"
+  ],
+  "qu": [
+   "quercetin",
+   "quercitin"
+  ],
+  "r": [
+   "repeat",
+   "rest",
+   "right"
+  ],
+  "ra": [
+   "right"
+  ],
+  "ran": [
+   "ranitidine",
+   "rapid automatised naming",
+   "rapid automatized naming",
+   "ras related nuclear protein",
+   "resident admission note",
+   "restricting anorexia nervosa"
+  ],
+  "rank": [
+   "receptor activator of nf kappa b",
+   "receptor activator of nf kappab",
+   "receptor activator of nfkappab",
+   "receptor activator of nuclear factor kappa b",
+   "receptor activator of nuclear factor kappab"
+  ],
+  "rd": [
+   "reading"
+  ],
+  "re": [
+   "cells of the reticulo epithelial",
+   "efferent arteriolar resistance",
+   "efferent resistance",
+   "estrogen receptor",
+   "expiratory resistance",
+   "extra cellular resistance",
+   "extracellular resistance",
+   "molar ratios",
+   "oestrogen receptor",
+   "patients with rasmussen encephalitis",
+   "random effect",
+   "random error",
+   "rapid ejaculation",
+   "rare earth",
+   "rasmussen encephalitis",
+   "rasmussen s encephalitis",
+   "ratio",
+   "reading epilepsy",
+   "recombinant",
+   "reconditioning exercise",
+   "rectal examination",
+   "recycling endosome",
+   "reflux esophagitis",
+   "reflux oesophagitis",
+   "refluxesophagitis",
+   "refractive error",
+   "regarding",
+   "regional enteritis",
+   "regulatory element",
+   "rejection episodes",
+   "relative efficiency",
+   "relative enhancement",
+   "relative error",
+   "removal efficiency",
+   "repeated",
+   "repressor element",
+   "resistance exercise",
+   "respiratory epithelium",
+   "response element",
+   "response entropy",
+   "responsive element",
+   "restriction endonuclease",
+   "restriction endonucleases",
+   "restriction enzyme",
+   "retained energy",
+   "reticular",
+   "reticular nucleus",
+   "reticularis thalami",
+   "reticulo endothelial",
+   "reticuloendothelial",
+   "retinal extract",
+   "retinol equivalent",
+   "retinol equivalents",
+   "retinyl ester",
+   "retinyl esters",
+   "retinylester",
+   "retrograde ejaculation",
+   "reynolds number",
+   "reynolds numbers",
+   "rhenium",
+   "right ear",
+   "right eye",
+   "rolandic epilepsy",
+   "role emotional",
+   "running economy",
+   "strogen receptor",
+   "thalamic reticular"
+  ],
+  "real": [
+   "revised european american classification of lymphoid neoplasms",
+   "revised european and american lymphoma"
+  ],
+  "rec": [
+   "epithelial cells",
+   "fresh",
+   "gingival recession",
+   "rabbit ear chamber",
+   "rat embryo cell",
+   "rat embryo cells",
+   "receptor",
+   "recession",
+   "recessive",
+   "recipient",
+   "recombinant",
+   "recombinant chromosome",
+   "recombination",
+   "recombination deficient",
+   "recommend",
+   "recommendation",
+   "recommended",
+   "record",
+   "recover",
+   "recovery",
+   "recreational",
+   "recurrence",
+   "renal epithelial cell",
+   "research ethics committee",
+   "respiratory epithelial cell",
+   "reticular epithelial cell",
+   "rumen epithelial cell"
+  ],
+  "recs": [
+   "endothelial cells",
+   "recommendations",
+   "research ethics committees"
+  ],
+  "reg": [
+   "chemo regimen",
+   "radiation exposure guide",
+   "radioencephalogram",
+   "radioencephalograph",
+   "radioencephalography",
+   "regarding",
+   "regenerating",
+   "regenerating gene",
+   "regimen",
+   "region",
+   "regional",
+   "registered",
+   "registration",
+   "regular",
+   "regular insulin",
+   "rheo encephalogram",
+   "rheoencephalogram",
+   "rheoencephalography"
+  ],
+  "req": [
+   "request"
+  ],
+  "rest": [
+   "re 1 silencing transcription factor",
+   "re1 silencing transcription factor",
+   "repressor element 1 silencing transcription factor",
+   "restricted environmental stimulation therapy",
+   "transcription factor"
+  ],
+  "rl": [
+   "length"
+  ],
+  "rma": [
+   "activity"
+  ],
+  "rol": [
+   "retinol",
+   "rhizopus oryzae lipase",
+   "right occipitolateral position"
+  ],
+  "rpa": [
+   "approach"
+  ],
+  "rpt": [
+   "repeat"
+  ],
+  "rr": [
+   "blood pressure"
+  ],
+  "rt": [
+   "right"
+  ],
+  "rta": [
+   "activity"
+  ],
+  "rx": [
+   "prescription",
+   "recipe",
+   "residual tumor cannot be assessed",
+   "treatment"
+  ],
+  "s": [
+   "entropy",
+   "phoneme s sound",
+   "s s swish and swallow",
+   "saccharomyces",
+   "sacral",
+   "sacrum",
+   "saline",
+   "salmonella",
+   "saturated",
+   "scedosporium",
+   "schistosoma",
+   "schizo saccharomyces",
+   "schizophrenia",
+   "schizosaccharomyces",
+   "second",
+   "section",
+   "sedimentation co efficient",
+   "sedimentation coefficient",
+   "sella",
+   "sensitive",
+   "sensitivity",
+   "septum",
+   "serine",
+   "sero type",
+   "serotype",
+   "serovar",
+   "serratia",
+   "serum",
+   "shigella",
+   "siemens",
+   "silicate",
+   "single",
+   "small",
+   "smear",
+   "smooth",
+   "soft",
+   "solid",
+   "soluble",
+   "sound",
+   "specificity",
+   "spherical",
+   "spirillum",
+   "spleen",
+   "sporothrix",
+   "staphylococcus",
+   "stenotrophomonas",
+   "stimulus",
+   "streptococcus",
+   "streptomycin",
+   "strongyloides",
+   "subject",
+   "substrate",
+   "sulfur",
+   "sulphur",
+   "sum",
+   "surface",
+   "surgery",
+   "svedberg unit",
+   "swine",
+   "synthesis",
+   "systole",
+   "systolic",
+   "without"
+  ],
+  "s b": [
+   "blood"
+  ],
+  "s p": [
+   "phosphorus",
+   "pyrimethamine",
+   "scale and polish teeth",
+   "serum phosphate",
+   "standard poor s",
+   "status post",
+   "streptavidin peroxidase",
+   "substance p",
+   "sulfadoxine pyrimethamine"
+  ],
+  "s1": [
+   "first"
+  ],
+  "sa": [
+   "sleep apnea"
+  ],
+  "salt": [
+   "serum alanine amino transferase",
+   "serum alanine aminotransferase",
+   "skin associated lymphoid tissue",
+   "sodium chloride"
+  ],
+  "same": [
+   "s adenosyl l methionine",
+   "s adenosyl methionine",
+   "s adenosylmethionine"
+  ],
+  "sb": [
+   "blood"
+  ],
+  "scan": [
+   "schedule for clinical assessment in neuropsychiatry",
+   "schedules for clinical assessment in neuropsychiatry",
+   "sequence comparison analysis program"
+  ],
+  "scared": [
+   "screen for child anxiety related emotional disorders"
+  ],
+  "sched": [
+   "schedule"
+  ],
+  "scope": [
+   "endoscope",
+   "microscope",
+   "study on cognition and prognosis in the elderly"
+  ],
+  "sdh": [
+   "hypertension"
+  ],
+  "sdm": [
+   "semi defined medium",
+   "semidefined medium",
+   "shared decision making",
+   "site directed mutagenesis",
+   "social development model",
+   "species distribution model",
+   "standard days method",
+   "sulfadimethoxine",
+   "sulfadimidine",
+   "sulphadimethoxine",
+   "sulphadimidine"
+  ],
+  "se": [
+   "clearfil se bond",
+   "conventional spin echo",
+   "energy",
+   "epithelium",
+   "equivalents",
+   "exposure",
+   "extract",
+   "extraction",
+   "mean standard error",
+   "saline extract",
+   "salmonella enterica serovar enteritidis",
+   "salmonella enteritidis",
+   "scrambled egg",
+   "secondary electron",
+   "secondary erythrocytosis",
+   "secretor",
+   "selenite",
+   "selenium",
+   "self efficacy",
+   "self esteem",
+   "selfefficacy",
+   "selfesteem",
+   "seminoma",
+   "sensitivity",
+   "serine esterase",
+   "serotype enteritidis",
+   "serovar enteritidis",
+   "shannon entropy",
+   "shared epitope",
+   "sheep erythrocyte",
+   "sheep erythrocytes",
+   "side effect",
+   "side effects",
+   "sideeffect",
+   "silicone elastomer",
+   "size exclusion",
+   "skin equivalent",
+   "sleep efficiency",
+   "sodium selenite",
+   "somatic embryogenesis",
+   "south east",
+   "southeast",
+   "spectroscopic ellipsometry",
+   "spherical equivalent",
+   "spin echo",
+   "spodoptera exigua",
+   "spongiform encephalopathy",
+   "squalene epoxidase",
+   "standard error",
+   "standard errors",
+   "staphylococcal enterotoxin",
+   "staphylococcal enterotoxins",
+   "staphylococcal exotoxins",
+   "staphylococcus epidermidis",
+   "starr edwards",
+   "state entropy",
+   "status epilepticus",
+   "stokes einstein",
+   "stress echocardiography",
+   "stressechocardiography",
+   "sub endothelium",
+   "subendothelium",
+   "supported employment",
+   "supportive expressive",
+   "t1 and t2 weighted spin echo",
+   "t1 weighted spin echo"
+  ],
+  "search": [
+   "searching for patterns"
+  ],
+  "sed": [
+   "sedentary"
+  ],
+  "see": [
+   "energy expenditure",
+   "salisbury eye evaluation",
+   "secondary electron emission",
+   "sleeping energy expenditure",
+   "spectrally encoded endoscopy",
+   "standard error of estimate",
+   "standard error of estimation",
+   "standard error of the estimate",
+   "staphylococcal enterotoxin e",
+   "syphilis elimination effort"
+  ],
+  "sense": [
+   "sensitivity encoding"
+  ],
+  "shift": [
+   "systolic heart failure treatment with the if inhibitor ivabradine trial"
+  ],
+  "shob": [
+   "shortness of breath"
+  ],
+  "si": [
+   "first"
+  ],
+  "sia": [
+   "activity"
+  ],
+  "sit": [
+   "situs inversus totalis",
+   "small intestinal transit",
+   "small intestinal transplantation",
+   "smell identification test",
+   "social identity theory",
+   "specific immunotherapy",
+   "specific ion interaction theory",
+   "sperm immobilisation test",
+   "sperm immobilization test",
+   "sprint interval training",
+   "sterile insect technique",
+   "stress innoculation training",
+   "stress inoculation training",
+   "suggested immobilisation test",
+   "suggested immobilization test"
+  ],
+  "sjw": [
+   "john s wort"
+  ],
+  "sk": [
+   "small"
+  ],
+  "sm": [
+   "small",
+   "smoker",
+   "smokers"
+  ],
+  "smbp": [
+   "blood pressure"
+  ],
+  "so": [
+   "output",
+   "safflower oil",
+   "salpingo oophorectomy",
+   "salpingo oophoritis",
+   "sarcopenic obesity",
+   "sesame oil",
+   "sham operated",
+   "sham operation",
+   "shamoperated",
+   "significant other",
+   "silicone oil",
+   "sine oculis",
+   "sleep onset",
+   "slow oscillation",
+   "slow oscillator",
+   "slow oxidative",
+   "slow twitch oxidative",
+   "socialization",
+   "soleus",
+   "sorafenib",
+   "soy oil",
+   "soybean oil",
+   "special olympics",
+   "sphincter of oddi",
+   "sphingosine",
+   "spin orbit",
+   "stratum opticum",
+   "stratum oriens",
+   "styrene 7 8 oxide",
+   "styrene oxide",
+   "sulfite oxidase",
+   "sulphite oxidase",
+   "sunflower oil",
+   "super oxide",
+   "superior oblique",
+   "superior olive",
+   "superoxide",
+   "supra optic",
+   "supra optic nucleus",
+   "supraoptic",
+   "supraoptic nucleus",
+   "sympathetic ophthalmia"
+  ],
+  "sob": [
+   "shortness of breath"
+  ],
+  "sobar": [
+   "shortness of breath at rest"
+  ],
+  "sp": [
+   "specific"
+  ],
+  "space": [
+   "single potential analysis of cavernous electrical activity"
+  ],
+  "spec": [
+   "special"
+  ],
+  "sra": [
+   "activity"
+  ],
+  "ss": [
+   "sleep study",
+   "small",
+   "social security",
+   "system"
+  ],
+  "ssn": [
+   "social security number"
+  ],
+  "st": [
+   "dental special tray",
+   "endoscopic sclerotherapy",
+   "escherichia coli heat stable enterotoxin",
+   "esotropia",
+   "heat stable",
+   "heat stable enterotoxin",
+   "heat stable enterotoxins",
+   "heat stable toxin",
+   "pkc inhibitor staurosporine",
+   "saint",
+   "salmonella typhi murium",
+   "salmonella typhimurium",
+   "saturation transfer",
+   "scala tympani",
+   "sclerotherapy",
+   "secondary thrombocytosis",
+   "sedimentation time",
+   "seizure threshold",
+   "self transcendence",
+   "semi tendinosus",
+   "seminiferous tubules",
+   "semitendinosus",
+   "septal thickness",
+   "sequence type",
+   "serum testosterone",
+   "shell thickness",
+   "shock therapy",
+   "short term",
+   "sialyl transferase",
+   "sialyltransferase",
+   "sickle thalassaemia",
+   "sickle thalassemia",
+   "signal transduction",
+   "silent thyroiditis",
+   "sinus tachycardia",
+   "sinus tympani",
+   "skin temperature",
+   "skin test",
+   "skin testing",
+   "skin tests",
+   "skin thickness",
+   "skintest",
+   "slight trace",
+   "slow twitch",
+   "small t antigen",
+   "smokeless tobacco",
+   "sniff test",
+   "solid tumor",
+   "solid tumors",
+   "solid tumour",
+   "solitary tract",
+   "solution",
+   "somatostatin",
+   "somatotrophin",
+   "somatotropin",
+   "sore throat",
+   "spasmodic torticollis",
+   "spastic torticollis",
+   "speech therapist",
+   "speech therapy",
+   "sphincter tone",
+   "st ekg",
+   "st elevations",
+   "st segment",
+   "st segment depression",
+   "st segment elevation",
+   "stable toxin",
+   "stage",
+   "standard",
+   "standard test",
+   "standard therapy",
+   "standard treatment",
+   "stanozolol",
+   "stanza",
+   "starch",
+   "start",
+   "starting time",
+   "state",
+   "status",
+   "staurosporine",
+   "sterigmatocystin",
+   "sterile",
+   "sternothyroid",
+   "stet",
+   "stimulation",
+   "stimulus",
+   "stitch",
+   "stomach",
+   "stomion",
+   "stone",
+   "store",
+   "straight",
+   "stratum",
+   "stratus",
+   "street",
+   "strength training",
+   "stress test",
+   "stria terminalis",
+   "striation",
+   "striatum",
+   "stroke",
+   "styrene",
+   "sub talar",
+   "sub total",
+   "sub type",
+   "subacute thyroiditis",
+   "subtalar",
+   "subtertian malaria",
+   "subtotal",
+   "subtype",
+   "sulfamethoxazole trimethoprim",
+   "sulfotransferase",
+   "sulphamethoxazole trimethoprim",
+   "sulphotransferase",
+   "superficial temporal",
+   "supportive therapy",
+   "supratentorial",
+   "surface tension",
+   "surgical tracheostomy",
+   "surgical treatment",
+   "survival time",
+   "swine testicular",
+   "swine testis",
+   "syncytio trophoblast",
+   "syncytiotrophoblast",
+   "syndrome of the trephined",
+   "synovial tissue",
+   "synovial tissues",
+   "systolic time"
+  ],
+  "sta": [
+   "activity",
+   "station"
+  ],
+  "start": [
+   "star related lipid transfer"
+  ],
+  "statin": [
+   "reductase inhibitor"
+  ],
+  "stent": [
+   "endoprosthesis"
+  ],
+  "stroke": [
+   "cerebral ischemia",
+   "cerebrovascular disease"
+  ],
+  "such": [
+   "succinylcholine"
+  ],
+  "supp": [
+   "supplements"
+  ],
+  "suppl": [
+   "supplement",
+   "supplementary"
+  ],
+  "sw": [
+   "weight"
+  ],
+  "sx": [
+   "salmeterol xinafoate",
+   "scleral invasion cannot be assessed",
+   "sialadenectomy",
+   "sialoadenectomized",
+   "sialoadenectomy",
+   "signs",
+   "splenectomized",
+   "suction",
+   "surgery",
+   "sympathectomized",
+   "sympathectomy",
+   "symptoms",
+   "syndrome x"
+  ],
+  "sxs": [
+   "symptoms"
+  ],
+  "sympt": [
+   "symptom"
+  ],
+  "sys": [
+   "system"
+  ],
+  "syst": [
+   "system"
+  ],
+  "t": [
+   "absolute temperature",
+   "brachyury",
+   "tallow",
+   "tamoxifen",
+   "target",
+   "taurine",
+   "temperature",
+   "tendon",
+   "tension",
+   "tesla",
+   "testosterone",
+   "tetanus",
+   "tetracyclin",
+   "tetracycline",
+   "theophyllin",
+   "theophylline",
+   "thiamin",
+   "thiamine",
+   "thickness",
+   "thoracic",
+   "thoracic vertebra",
+   "thoracic vertebrae",
+   "threonine",
+   "threshold",
+   "thymic",
+   "thymidin",
+   "thymidine",
+   "thymine",
+   "thymocyte",
+   "thymus dependent",
+   "thymus derived",
+   "time",
+   "time constant of left ventricular relaxation",
+   "tissue",
+   "tobacco",
+   "tobramycin",
+   "total",
+   "traction",
+   "trained",
+   "training",
+   "trans location",
+   "transducin",
+   "transient",
+   "translocation",
+   "transmittance",
+   "transverse",
+   "treated",
+   "treatment",
+   "trypsin",
+   "trypsine",
+   "tubular",
+   "tumor",
+   "tumor size",
+   "tumor stage",
+   "tumour",
+   "tumour size",
+   "type"
+  ],
+  "t 0": [
+   "study"
+  ],
+  "t 1": [
+   "first"
+  ],
+  "t 2": [
+   "weeks"
+  ],
+  "t 3": [
+   "weeks"
+  ],
+  "t0": [
+   "study",
+   "therapy",
+   "treatment"
+  ],
+  "t1": [
+   "first",
+   "hours",
+   "later",
+   "months",
+   "therapy"
+  ],
+  "t2": [
+   "follow up",
+   "hours",
+   "months",
+   "therapy",
+   "weeks",
+   "years"
+  ],
+  "t3": [
+   "after",
+   "hours",
+   "later",
+   "treatment",
+   "weeks",
+   "years"
+  ],
+  "t4": [
+   "later",
+   "months"
+  ],
+  "tab": [
+   "table"
+  ],
+  "tbp": [
+   "blood pressure"
+  ],
+  "td": [
+   "denaturation temperature",
+   "diameter",
+   "domain",
+   "doubling time",
+   "t cell dependent",
+   "t dependent",
+   "tangier disease",
+   "tardive dyskinesia",
+   "temporal difference",
+   "temporary disability",
+   "ter dia",
+   "terminal device",
+   "test diet",
+   "tetanus and diphtheria",
+   "tetanus and diphtheria toxoid",
+   "tetanus and diphtheria toxoids",
+   "tetanus and diptheria",
+   "tetanus diphtheria",
+   "tetanus diphtheria toxoid",
+   "tetrodotoxin",
+   "thanatophoric dwarfism",
+   "thanatophoric dysplasia",
+   "thermal death time",
+   "thermal dilution",
+   "thermodilution",
+   "thiamine deficiency",
+   "thiamine deficient",
+   "thoracic duct",
+   "threshold dose",
+   "threshold of detectability",
+   "threshold of discomfort",
+   "thymidylate synthase",
+   "thymidylate synthase gene",
+   "thymus dependent",
+   "tibial dyschondroplasia",
+   "time delay",
+   "time dictated",
+   "timed disintegration",
+   "tissue doppler",
+   "tocopherol deficiency",
+   "tone decay",
+   "torsion dystonia",
+   "total deviation",
+   "total disability",
+   "total discrimination",
+   "total dose",
+   "totally disabled",
+   "tourette s disorder",
+   "toxic dose",
+   "tracheal diameter",
+   "trans dermal",
+   "transcription date",
+   "transdermal",
+   "transformation defective",
+   "transverse diameter",
+   "traveler s diarrhea",
+   "treponema denticola",
+   "triple dose",
+   "true digestibility",
+   "true protein digestibility",
+   "tryptophan depletion",
+   "tumor dose",
+   "tumour dose",
+   "typhoid dysentery",
+   "typical development",
+   "typically developing",
+   "vaccine"
+  ],
+  "te": [
+   "tetanus"
+  ],
+  "ten": [
+   "tenascin",
+   "tenoxicam",
+   "threshold equalising noise",
+   "threshold equalizing noise",
+   "titanium elastic nail",
+   "total enteral nutrition",
+   "toxic epidermal necrolysis"
+  ],
+  "tens": [
+   "tension"
+  ],
+  "test": [
+   "testosterone",
+   "tubal embryo stage transfer"
+  ],
+  "tet": [
+   "tetanus"
+  ],
+  "the": [
+   "tetrahydrocortisone",
+   "tonic hind limb extension",
+   "tonic hindlimb extension",
+   "total haemodynamic energy",
+   "total hemodynamic energy",
+   "trans hiatal esophagectomy",
+   "trans hiatal oesophagectomy",
+   "transhiatal esophagectomy",
+   "transhiatal oesophagectomy"
+  ],
+  "ther": [
+   "therapy"
+  ],
+  "therap": [
+   "therapy"
+  ],
+  "tm": [
+   "muscle"
+  ],
+  "tn": [
+   "number"
+  ],
+  "to": [
+   "baseline",
+   "tectum opticum",
+   "temperature",
+   "thiazole orange",
+   "time out",
+   "timeout",
+   "toremifene",
+   "tracheal obstruction",
+   "tracheal occlusion",
+   "tracheo bronchopathia osteo chondroplastica",
+   "tracheo bronchopathia osteochondroplastica",
+   "tracheobronchopathia osteochondroplastica",
+   "tri olein",
+   "triolein",
+   "tryptophan oxygenase",
+   "tubal occlusion",
+   "tubo oophorectomy",
+   "tuna oil",
+   "turbulence onset",
+   "turn over",
+   "turnover",
+   "turpentine oil"
+  ],
+  "tps": [
+   "specific"
+  ],
+  "trt": [
+   "treatment"
+  ],
+  "try": [
+   "tryptophan"
+  ],
+  "ts": [
+   "system"
+  ],
+  "tw": [
+   "weight"
+  ],
+  "two": [
+   "hemorrhage",
+   "infection",
+   "lymphoma",
+   "resection"
+  ],
+  "tx": [
+   "therapy",
+   "treatment"
+  ],
+  "u": [
+   "unit"
+  ],
+  "u s": [
+   "ultrasound"
+  ],
+  "ua": [
+   "activity"
+  ],
+  "ultra": [
+   "ultrasound"
+  ],
+  "up": [
+   "protein",
+   "uncinate process",
+   "unipolar",
+   "universal precaution",
+   "universal precautions",
+   "up right",
+   "up stream",
+   "upright",
+   "upright position",
+   "upright posture",
+   "upstream",
+   "upstream promoter",
+   "ureteral pressure",
+   "ureteropelvic",
+   "uridine phosphorylase",
+   "urinary protein",
+   "urinary protein excretion",
+   "urine protein",
+   "uroplakin",
+   "uroporphyrin",
+   "urticaria pigmentosa",
+   "uttar pradesh"
+  ],
+  "us": [
+   "california",
+   "short unique",
+   "sonographic",
+   "sonography",
+   "ultra sonic",
+   "ultra sonographic",
+   "ultra sonography",
+   "ultra sound",
+   "ultrasonic",
+   "ultrasonogram",
+   "ultrasonographic",
+   "ultrasonographically",
+   "ultrasonography",
+   "ultrasound",
+   "ultrasound examination",
+   "ultrasound imaging",
+   "ultrasound scan",
+   "ultrasound scanning",
+   "ultrasounds",
+   "unconditional stimulus",
+   "unconditioned stimulus",
+   "undetermined significance",
+   "unique short",
+   "united states",
+   "united states of america",
+   "urethral swab",
+   "urinary system",
+   "usher s syndrome",
+   "usher syndrome",
+   "uterus soft"
+  ],
+  "use": [
+   "ultrasonic examination",
+   "upstream sequence element"
+  ],
+  "utz": [
+   "ultrasound"
+  ],
+  "v": [
+   "vessels"
+  ],
+  "vac": [
+   "vaccine"
+  ],
+  "vax": [
+   "vaccine"
+  ],
+  "ve": [
+   "alpha tocopherol",
+   "expiratory flow",
+   "expired minute volume",
+   "expired volume",
+   "flow rate",
+   "minute ventilation",
+   "minute volume",
+   "negative",
+   "positive",
+   "transepithelial voltage",
+   "vaccine effectiveness",
+   "vaccine efficacy",
+   "vacuum extraction",
+   "vaginal exam",
+   "vaginal examination",
+   "variable error",
+   "vascular endothelial",
+   "venezuelan encephalitis",
+   "ventilation",
+   "ventilatory",
+   "ventilatory response",
+   "ventricular ectopic",
+   "ventricular ectopy",
+   "ventricular extrasystole",
+   "ventricular extrasystoles",
+   "verapamil",
+   "viliuisk encephalomyelitis",
+   "viljuisk encephalomyelitis",
+   "virtual endoscopy",
+   "virtual environment",
+   "visceral endoderm",
+   "visual efficiency",
+   "visual exam",
+   "vital exhaustion",
+   "vitamin e",
+   "vitamine e",
+   "vitelline envelope",
+   "volume expanded",
+   "volume expansion"
+  ],
+  "vg": [
+   "group"
+  ],
+  "vs": [
+   "system"
+  ],
+  "w": [
+   "energy",
+   "m s velocity",
+   "section modulus",
+   "tryptophan",
+   "tungsten",
+   "ward",
+   "water",
+   "watt",
+   "weak",
+   "weakness",
+   "weber s test",
+   "week",
+   "wehnelt",
+   "weight",
+   "well",
+   "west",
+   "western",
+   "while",
+   "white",
+   "white blood cells",
+   "white cell",
+   "whole",
+   "wide",
+   "widow",
+   "widowed",
+   "widowed white",
+   "widower",
+   "width",
+   "wife",
+   "wilcoxon rank sum statistic",
+   "wistar",
+   "with",
+   "wohlfahrtia",
+   "wolframium",
+   "woman",
+   "word fluency",
+   "work",
+   "wound",
+   "wuchereria"
+  ],
+  "w a": [
+   "with a"
+  ],
+  "w d": [
+   "weight"
+  ],
+  "w o": [
+   "water in oil",
+   "without"
+  ],
+  "w out": [
+   "without"
+  ],
+  "want": [
+   "wingate anaerobic test"
+  ],
+  "was": [
+   "ward atmosphere scale",
+   "waste activated sludge",
+   "water avoidance stress",
+   "wiskott aldrich syndrome"
+  ],
+  "we": [
+   "water excitation",
+   "water extract",
+   "water extractable",
+   "wax ester",
+   "weber number",
+   "wellness education",
+   "wernicke encephalopathy",
+   "wernicke s encephalopathy",
+   "western encephalomyelitis",
+   "wide excision",
+   "working electrode"
+  ],
+  "weeks": [
+   "gestational age"
+  ],
+  "wf": [
+   "factor"
+  ],
+  "wgt": [
+   "weight"
+  ],
+  "who": [
+   "grade iii",
+   "world health organisation",
+   "world health organization",
+   "world health organization s"
+  ],
+  "wk": [
+   "weeks"
+  ],
+  "wks": [
+   "weeks",
+   "wernicke korsakoff s syndrome",
+   "wernicke korsakoff syndrome"
+  ],
+  "wl": [
+   "weight loss"
+  ],
+  "wm": [
+   "woman"
+  ],
+  "wt": [
+   "body weight",
+   "cells",
+   "inhibitor wortmannin",
+   "physician initials",
+   "waiting time",
+   "walking test",
+   "wall thickening",
+   "wall thickness",
+   "warthin s tumor",
+   "warthin s tumour",
+   "warthin tumor",
+   "wavelet transform",
+   "weight",
+   "weight training",
+   "wetting time",
+   "wild type",
+   "wild type c57bl 6",
+   "wild type controls",
+   "wild type enzyme",
+   "wild type littermates",
+   "wild type mice",
+   "wild type mouse",
+   "wild type protein",
+   "wildtype",
+   "wildtype mouse",
+   "wilm s tumor",
+   "wilm s tumour",
+   "wilms s tumor",
+   "wilms s tumour",
+   "wilms tumor",
+   "wilms tumors",
+   "wilms tumour",
+   "wingate test",
+   "work therapy",
+   "wortmannin"
+  ],
+  "x": [
+   "anatomical bypass graft",
+   "capecitabine",
+   "exophoria distance",
+   "extraction of tooth",
+   "for",
+   "kienb ck s unit",
+   "kienbock s unit",
+   "mol fraction",
+   "molar fraction",
+   "mole fraction",
+   "times",
+   "xanthin",
+   "xanthine",
+   "xanthosine"
+  ],
+  "x1": [
+   "for one"
+  ],
+  "y": [
+   "year",
+   "young"
+  ],
+  "yr": [
+   "year"
+  ],
+  "yrs": [
+   "years"
+  ]
+ }
+}

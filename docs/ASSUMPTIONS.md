@@ -53,7 +53,7 @@ Each choice is the most literal reading of docs/MASTERPLAN.md, set in `config/co
 - **Vocabularies are reduced to what the queries can reach:** S2 looks up only the query's own words, so
   `update_vocab.py` keeps entries matching a 1-6-word phrase of the query or red-team files. RxNorm: a phrase that
   is an exact RxNorm name gets its related ingredient and brand names; RxClass: a phrase that is an exact class name
-  gets its member ingredients (a word like "statin" that is not itself a class name gets no class expansion).
+  gets its member ingredients (a word like "statin" that is not itself a class name gets no class expansion). Only query phrases that are exact RxNorm **ingredient** names (term types IN, PIN, MIN) seed a name group; brand names are reached through their ingredient's group, so brand names that are everyday words ("today", "dragon") never expand a query. The names and class lists are downloaded once and matched locally; the matched phrases are listed in `data/vocab/VERSIONS.json`.
 - **Cross-encoder cache shards:** each run writes its own shard, so two clusters never write the same file and each
   run's timing is its own compute. S5b's scores for the top 20 come from the same model and inputs as S5a's; across
   the two clusters they agree up to floating-point batch effects (exactly, within one process, as the tests check).
