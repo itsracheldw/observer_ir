@@ -4,7 +4,8 @@ Everything here runs in the Databricks workspace Rachel gave you access to. **Th
 `itsrachelwu/observer_ir`, branch `main`**: that is the copy every cluster runs. Changes made on `trishar01/observer_ir`
 (`eval-masterplan`) reach Databricks only once they are merged into `itsrachelwu/observer_ir` `main` and pulled in the Git folder. Your laptop is only needed to edit
 code, check labels and fill in the deck. Commands are run from the repo folder in a cluster's **web terminal**
-(cluster page → Apps → Web Terminal) unless the step says otherwise.
+(cluster page → Apps → Web Terminal) unless the step says otherwise. **No web terminal in your workspace?** Use the
+runner notebook instead: see "No web terminal" below; every `make` command has a STEP in it.
 
 ## 0. Finding your way around Databricks
 
@@ -93,6 +94,60 @@ Your own settings are under your **initials or avatar, top right → Settings**.
   SVG files in `results/figures/`. These hold numbers and IDs only.
 - Never download `data/` to your laptop: it holds the records, which stay on approved storage. `results/runs/` and
   `results/cache/` are large working files (visit IDs and scores) that the deck doesn't need; leave them on the volume.
+
+## No web terminal? Use the runner notebook (`databricks/run_step.py`)
+
+If a cluster's **Apps** tab has no Web Terminal (an admin setting), run every step from the notebook
+`databricks/run_step.py` in the Git folder instead. It runs exactly the same scripts as the `make` commands
+below, shows their output, and saves it to `<your volume>/results/logs/<step>.log`. No `make` or terminal needed.
+
+**Each time you run a step:**
+
+1. Workspace → the Git folder → `databricks` → `run_step.py`. It opens as a notebook.
+2. **Connect** (top right) → pick the cluster: a GPU cluster for `smoke`, `run1`, `run2`, `sensitivity` and
+   `models`; any cluster for the rest.
+3. In the boxes along the top: **STEP** = the step; **VOLUME** = your volume folder, e.g.
+   `/Volumes/<catalog>/<schema>/observer` (leave it empty if the cluster already has `DATA_ROOT` etc. set).
+4. **Run all**. The first two cells install the packages (a minute or two; this replaces `make setup-databricks`).
+   The last cell runs the step. It ends with "done" or with an error that names the failing command.
+
+**Steps, in order (STEP box value → what it replaces):**
+
+| STEP | Replaces | Cluster | Time |
+|---|---|---|---|
+| `test` | `make test` | any | 1 min |
+| `all-fixtures` | `make all-fixtures` (made-up data only; writes to `results/fixture_check/`) | any | 2-4 min |
+| `layout` | `make layout ARGS=--copy-from-repo` (must end READY) | any | 1 min |
+| `models` | `make models` (route A, step 4) | any with internet | 5-10 min |
+| `prechecks` | `make prechecks` | any | 2-5 min |
+| `smoke` | `make smoke` | GPU | 10-15 min |
+| `run1` | `make run1` | GPU cluster 1, **as a Job** | 3-5 h |
+| `run2` | `make run2` | GPU cluster 2, **as a Job**, at the same time | 5-11 h |
+| `merge` | `make merge` | any | 1 min |
+| `appendix` | `make appendix` (optional) | GPU | under 1 h |
+| `sensitivity` | `make sensitivity` (optional) | GPU, as a Job | 2-4 h |
+| `results` | `make results` | any | 5-15 min |
+
+**Long steps (`run1`, `run2`, `sensitivity`) run as Jobs,** so closing the browser or losing your connection
+can't stop them:
+
+1. **Jobs & Pipelines** (left sidebar) → **Create job**.
+2. Task name `run1`; **Type** Notebook; **Source** Workspace (or Git provider: `itsrachelwu/observer_ir`, branch
+   or tag `eval-protocol-v1`); **Path** `databricks/run_step.py`.
+3. **Compute**: the GPU cluster for that run (`observer-run1`).
+4. **Parameters** → Add: `STEP` = `run1`, `VOLUME` = your volume folder.
+5. **Create**, then **Run now**. Watch it under the job's **Runs** tab; click a run to see the notebook output.
+   The log is also on the volume at `results/logs/run1.log`.
+6. Do the same for `run2` on `observer-run2`, started at the same time.
+
+If a run stops partway, click **Run now** again: finished queries come from the cache on the volume.
+
+Freezing the code (the tag `eval-protocol-v1`, step 5) without a terminal: create the tag on GitHub (the repo
+→ Releases → Draft a new release → tag `eval-protocol-v1` on `main` → Publish). Then point the Git folder at it:
+click its branch badge → the branch menu → choose the tag (or set the Job's source to the tag, as above).
+
+The search app (`make app`) needs a terminal to serve its page; without one, use it on your laptop with the
+made-up data (`make app-fixtures`), or ask Rachel whether her workspace allows Databricks Apps.
 
 ## 1. What to ask Rachel for (once)
 
