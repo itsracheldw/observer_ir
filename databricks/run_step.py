@@ -41,11 +41,19 @@ from pathlib import Path
 STEPS = ["layout", "test", "all-fixtures", "models", "prechecks", "smoke", "run1", "run2", "preview", "merge", "appendix",
          "sensitivity", "results", "results-labeled", "check-outputs"]
 dbutils.widgets.dropdown("STEP", "layout", STEPS, "1. step")                       # noqa: F821
+
 dbutils.widgets.text("VOLUME", "", "2. your volume folder (/Volumes/<catalog>/<schema>/<volume>)")  # noqa: F821
 dbutils.widgets.text("EXTRA", "", "3. extra arguments (optional)")                  # noqa: F821
 dbutils.widgets.text("RESULTS", "", "4. results folder (optional; e.g. /Volumes/<catalog>/<schema>/<volume>/results)")  # noqa: F821
 dbutils.widgets.text("MODELS", "", "5. models folder (optional; e.g. /Volumes/.../models_cache)")  # noqa: F821
 STEP = dbutils.widgets.get("STEP").strip()                                          # noqa: F821
+=======
+dbutils.widgets.text(“VOLUME”, "”, “2. your volume folder (/Volumes/<catalog>/<schema>/<volume>)“)  # noqa: F821
+dbutils.widgets.text(“EXTRA”, “”, “3. extra arguments (optional)“)                  # noqa: F821
+dbutils.widgets.text(“RESULTS”, "", “4. results folder (optional; e.g. /Volumes/<catalog>/<schema>/<volume>/results)“)  # noqa: F821
+dbutils.widgets.text(“MODELS”, "", “5. models folder (optional; e.g. /Volumes/.../models_cache)“)  # noqa: F821
+STEP = dbutils.widgets.get(“STEP”).strip()                                          # noqa: F821
+
 VOLUME = dbutils.widgets.get("VOLUME").strip().rstrip("/")                          # noqa: F821
 EXTRA = dbutils.widgets.get("EXTRA").strip()                                        # noqa: F821
 RESULTS = dbutils.widgets.get("RESULTS").strip().rstrip("/")                        # noqa: F821
