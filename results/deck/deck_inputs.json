@@ -1,0 +1,3140 @@
+{
+ "appendix_A_models": [
+  {
+   "ci_high": 0.5287261558957898,
+   "ci_low": 0.43044683257379446,
+   "mean": 0.48066987016262025,
+   "metric": "AP",
+   "model": "reranker",
+   "n_topics": 43
+  }
+ ],
+ "appendix_B_sensitivity": [
+  {
+   "ci_high": 0.44966130595056525,
+   "ci_low": 0.3532446386137793,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.4018345419271524,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S1",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 43,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "unsure_as_relevant",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.44462853828360477,
+   "ci_low": 0.3486426831789104,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.3965997708599815,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S2",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 43,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "unsure_as_relevant",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.5388543634627246,
+   "ci_low": 0.44543267348596344,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.49312119168952895,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S3",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 43,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "unsure_as_relevant",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.5246538584102247,
+   "ci_low": 0.4387552612507846,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.4828511720529247,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S4",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 43,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "unsure_as_relevant",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.4679958469642842,
+   "ci_low": 0.36950907879108597,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.41882835707062127,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S5a",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 43,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "unsure_as_relevant",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.5013790330982781,
+   "ci_low": 0.4070826987446388,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.4549290272971604,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S5b",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 43,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "unsure_as_relevant",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.006075051091523374,
+   "ci_low": -0.017844346250192007,
+   "id": "C1",
+   "kind": "test",
+   "losses": 20.0,
+   "mean": NaN,
+   "mean_diff": -0.005234771067170913,
+   "metric": "AP",
+   "model": NaN,
+   "model_a": "S2",
+   "model_b": "S1",
+   "n_topics": 43,
+   "p_holm": 0.7709229077092291,
+   "p_raw": 0.41755824417558246,
+   "significant": false,
+   "ties": 0.0,
+   "variant": "unsure_as_relevant",
+   "wins": 23.0
+  },
+  {
+   "ci_high": 0.12391243836311536,
+   "ci_low": 0.058551206885866514,
+   "id": "C2",
+   "kind": "test",
+   "losses": 9.0,
+   "mean": NaN,
+   "mean_diff": 0.09128664976237653,
+   "metric": "AP",
+   "model": NaN,
+   "model_a": "S3",
+   "model_b": "S1",
+   "n_topics": 43,
+   "p_holm": 0.0005999400059994001,
+   "p_raw": 9.999000099990002e-05,
+   "significant": true,
+   "ties": 0.0,
+   "variant": "unsure_as_relevant",
+   "wins": 34.0
+  },
+  {
+   "ci_high": 0.10195436424787442,
+   "ci_low": 0.060423392865107305,
+   "id": "C3",
+   "kind": "test",
+   "losses": 5.0,
+   "mean": NaN,
+   "mean_diff": 0.08101663012577225,
+   "metric": "AP",
+   "model": NaN,
+   "model_a": "S4",
+   "model_b": "S1",
+   "n_topics": 43,
+   "p_holm": 0.0005999400059994001,
+   "p_raw": 9.999000099990002e-05,
+   "significant": true,
+   "ties": 0.0,
+   "variant": "unsure_as_relevant",
+   "wins": 38.0
+  },
+  {
+   "ci_high": 0.013423782633255693,
+   "ci_low": -0.030064264878532948,
+   "id": "C4",
+   "kind": "test",
+   "losses": 27.0,
+   "mean": NaN,
+   "mean_diff": -0.010270019636604288,
+   "metric": "AP",
+   "model": NaN,
+   "model_a": "S4",
+   "model_b": "S3",
+   "n_topics": 43,
+   "p_holm": 0.7709229077092291,
+   "p_raw": 0.38546145385461456,
+   "significant": false,
+   "ties": 0.0,
+   "variant": "unsure_as_relevant",
+   "wins": 16.0
+  },
+  {
+   "ci_high": -0.03658355213842619,
+   "ci_low": -0.0923870087346618,
+   "id": "C5a",
+   "kind": "test",
+   "losses": 31.0,
+   "mean": NaN,
+   "mean_diff": -0.06402281498230342,
+   "metric": "AP",
+   "model": NaN,
+   "model_a": "S5a",
+   "model_b": "S4",
+   "n_topics": 43,
+   "p_holm": 0.0007999200079992001,
+   "p_raw": 0.00019998000199980003,
+   "significant": true,
+   "ties": 0.0,
+   "variant": "unsure_as_relevant",
+   "wins": 12.0
+  },
+  {
+   "ci_high": -0.011788010220729813,
+   "ci_low": -0.04608306092374839,
+   "id": "C5b",
+   "kind": "test",
+   "losses": 32.0,
+   "mean": NaN,
+   "mean_diff": -0.027922144755764256,
+   "metric": "AP",
+   "model": NaN,
+   "model_a": "S5b",
+   "model_b": "S4",
+   "n_topics": 43,
+   "p_holm": 0.0068993100689931,
+   "p_raw": 0.0022997700229977,
+   "significant": true,
+   "ties": 0.0,
+   "variant": "unsure_as_relevant",
+   "wins": 11.0
+  },
+  {
+   "ci_high": 0.40200643280092135,
+   "ci_low": 0.31192095227606914,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.35752003034531504,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S1",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 43,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "unsure_as_not_relevant",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.39192763203540704,
+   "ci_low": 0.3009710500226154,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.3467469565036665,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S2",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 43,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "unsure_as_not_relevant",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.5070618620984235,
+   "ci_low": 0.4015165953802659,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.4544438502145324,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S3",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 43,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "unsure_as_not_relevant",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.4879948169972334,
+   "ci_low": 0.3950443843952018,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.44294116804536016,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S4",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 43,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "unsure_as_not_relevant",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.4267818147250115,
+   "ci_low": 0.3337407893659985,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.3809467313024927,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S5a",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 43,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "unsure_as_not_relevant",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.4563033436749131,
+   "ci_low": 0.36305007091462577,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.41151100175115723,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S5b",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 43,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "unsure_as_not_relevant",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.00299605928224055,
+   "ci_low": -0.026929981164741424,
+   "id": "C1",
+   "kind": "test",
+   "losses": 25.0,
+   "mean": NaN,
+   "mean_diff": -0.010773073841648578,
+   "metric": "AP",
+   "model": NaN,
+   "model_a": "S2",
+   "model_b": "S1",
+   "n_topics": 43,
+   "p_holm": 0.33096690330966905,
+   "p_raw": 0.16548345165483452,
+   "significant": false,
+   "ties": 0.0,
+   "variant": "unsure_as_not_relevant",
+   "wins": 18.0
+  },
+  {
+   "ci_high": 0.13595060766636685,
+   "ci_low": 0.06154654025925346,
+   "id": "C2",
+   "kind": "test",
+   "losses": 6.0,
+   "mean": NaN,
+   "mean_diff": 0.09692381986921741,
+   "metric": "AP",
+   "model": NaN,
+   "model_a": "S3",
+   "model_b": "S1",
+   "n_topics": 43,
+   "p_holm": 0.0005999400059994001,
+   "p_raw": 9.999000099990002e-05,
+   "significant": true,
+   "ties": 0.0,
+   "variant": "unsure_as_not_relevant",
+   "wins": 37.0
+  },
+  {
+   "ci_high": 0.108257708011222,
+   "ci_low": 0.06326571286907856,
+   "id": "C3",
+   "kind": "test",
+   "losses": 3.0,
+   "mean": NaN,
+   "mean_diff": 0.08542113770004504,
+   "metric": "AP",
+   "model": NaN,
+   "model_a": "S4",
+   "model_b": "S1",
+   "n_topics": 43,
+   "p_holm": 0.0005999400059994001,
+   "p_raw": 9.999000099990002e-05,
+   "significant": true,
+   "ties": 0.0,
+   "variant": "unsure_as_not_relevant",
+   "wins": 40.0
+  },
+  {
+   "ci_high": 0.013526924738387885,
+   "ci_low": -0.03570211840384772,
+   "id": "C4",
+   "kind": "test",
+   "losses": 24.0,
+   "mean": NaN,
+   "mean_diff": -0.011502682169172359,
+   "metric": "AP",
+   "model": NaN,
+   "model_a": "S4",
+   "model_b": "S3",
+   "n_topics": 43,
+   "p_holm": 0.38276172382761725,
+   "p_raw": 0.38276172382761725,
+   "significant": false,
+   "ties": 0.0,
+   "variant": "unsure_as_not_relevant",
+   "wins": 19.0
+  },
+  {
+   "ci_high": -0.032666928264618186,
+   "ci_low": -0.09224525927165082,
+   "id": "C5a",
+   "kind": "test",
+   "losses": 32.0,
+   "mean": NaN,
+   "mean_diff": -0.06199443674286747,
+   "metric": "AP",
+   "model": NaN,
+   "model_a": "S5a",
+   "model_b": "S4",
+   "n_topics": 43,
+   "p_holm": 0.0011998800119988001,
+   "p_raw": 0.00029997000299970003,
+   "significant": true,
+   "ties": 0.0,
+   "variant": "unsure_as_not_relevant",
+   "wins": 11.0
+  },
+  {
+   "ci_high": -0.013797730218689096,
+   "ci_low": -0.0501699500390037,
+   "id": "C5b",
+   "kind": "test",
+   "losses": 35.0,
+   "mean": NaN,
+   "mean_diff": -0.03143016629420294,
+   "metric": "AP",
+   "model": NaN,
+   "model_a": "S5b",
+   "model_b": "S4",
+   "n_topics": 43,
+   "p_holm": 0.0023997600239976003,
+   "p_raw": 0.0007999200079992001,
+   "significant": true,
+   "ties": 0.0,
+   "variant": "unsure_as_not_relevant",
+   "wins": 8.0
+  },
+  {
+   "ci_high": 0.4446582379102282,
+   "ci_low": 0.3513818284884035,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.3976810578437612,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S1",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 40,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "no_one_relevant_topics",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.4332216573646228,
+   "ci_low": 0.3370495513438021,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.38497351032015464,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S2",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 40,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "no_one_relevant_topics",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.5523415155704852,
+   "ci_low": 0.45081382616802307,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.5023790830379433,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S3",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 40,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "no_one_relevant_topics",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.5257439686644305,
+   "ci_low": 0.4373049692384673,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.4821625213604289,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S4",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 40,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "no_one_relevant_topics",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.47306514285849127,
+   "ci_low": 0.38228348622503194,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.42841853279696485,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S5a",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 40,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "no_one_relevant_topics",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.5041517104094235,
+   "ci_low": 0.41470752011896994,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.4604287193440887,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S5b",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 40,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "no_one_relevant_topics",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.002180238911622028,
+   "ci_low": -0.029930161600949724,
+   "id": "C1",
+   "kind": "test",
+   "losses": 26.0,
+   "mean": NaN,
+   "mean_diff": -0.012707547523606547,
+   "metric": "AP",
+   "model": NaN,
+   "model_a": "S2",
+   "model_b": "S1",
+   "n_topics": 40,
+   "p_holm": 0.1341865813418658,
+   "p_raw": 0.1341865813418658,
+   "significant": false,
+   "ties": 0.0,
+   "variant": "no_one_relevant_topics",
+   "wins": 14.0
+  },
+  {
+   "ci_high": 0.14514803414639113,
+   "ci_low": 0.06627184828069507,
+   "id": "C2",
+   "kind": "test",
+   "losses": 7.0,
+   "mean": NaN,
+   "mean_diff": 0.10469802519418211,
+   "metric": "AP",
+   "model": NaN,
+   "model_a": "S3",
+   "model_b": "S1",
+   "n_topics": 40,
+   "p_holm": 0.0005999400059994001,
+   "p_raw": 9.999000099990002e-05,
+   "significant": true,
+   "ties": 0.0,
+   "variant": "no_one_relevant_topics",
+   "wins": 33.0
+  },
+  {
+   "ci_high": 0.10817488139025074,
+   "ci_low": 0.061406965867574874,
+   "id": "C3",
+   "kind": "test",
+   "losses": 3.0,
+   "mean": NaN,
+   "mean_diff": 0.08448146351666777,
+   "metric": "AP",
+   "model": NaN,
+   "model_a": "S4",
+   "model_b": "S1",
+   "n_topics": 40,
+   "p_holm": 0.0005999400059994001,
+   "p_raw": 9.999000099990002e-05,
+   "significant": true,
+   "ties": 0.0,
+   "variant": "no_one_relevant_topics",
+   "wins": 37.0
+  },
+  {
+   "ci_high": -0.0013655349693440235,
+   "ci_low": -0.040892332494694636,
+   "id": "C4",
+   "kind": "test",
+   "losses": 24.0,
+   "mean": NaN,
+   "mean_diff": -0.020216561677514365,
+   "metric": "AP",
+   "model": NaN,
+   "model_a": "S4",
+   "model_b": "S3",
+   "n_topics": 40,
+   "p_holm": 0.104989501049895,
+   "p_raw": 0.0524947505249475,
+   "significant": false,
+   "ties": 0.0,
+   "variant": "no_one_relevant_topics",
+   "wins": 16.0
+  },
+  {
+   "ci_high": -0.026920326774265563,
+   "ci_low": -0.08183909701887376,
+   "id": "C5a",
+   "kind": "test",
+   "losses": 31.0,
+   "mean": NaN,
+   "mean_diff": -0.05374398856346414,
+   "metric": "AP",
+   "model": NaN,
+   "model_a": "S5a",
+   "model_b": "S4",
+   "n_topics": 40,
+   "p_holm": 0.0015998400159984002,
+   "p_raw": 0.00039996000399960006,
+   "significant": true,
+   "ties": 0.0,
+   "variant": "no_one_relevant_topics",
+   "wins": 9.0
+  },
+  {
+   "ci_high": -0.006303248409116323,
+   "ci_low": -0.03799743475736671,
+   "id": "C5b",
+   "kind": "test",
+   "losses": 30.0,
+   "mean": NaN,
+   "mean_diff": -0.021733802016340304,
+   "metric": "AP",
+   "model": NaN,
+   "model_a": "S5b",
+   "model_b": "S4",
+   "n_topics": 40,
+   "p_holm": 0.0275972402759724,
+   "p_raw": 0.0091990800919908,
+   "significant": true,
+   "ties": 0.0,
+   "variant": "no_one_relevant_topics",
+   "wins": 10.0
+  },
+  {
+   "ci_high": 0.42802410223787946,
+   "ci_low": 0.3306619659872738,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.3797068749084152,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S1",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 43,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "ties_by_visit_id",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.41723344765611825,
+   "ci_low": 0.31930956779325514,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.36908636161832736,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S2",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 43,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "ties_by_visit_id",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.5303205945299228,
+   "ci_low": 0.42430008339281466,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.47822811685866634,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S3",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 43,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "ties_by_visit_id",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.5122849689002986,
+   "ci_low": 0.41871049784079534,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.46726001725552785,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S4",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 43,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "ties_by_visit_id",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.45271928400242684,
+   "ci_low": 0.3524642133171991,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.40406754913918586,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S5a",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 43,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "ties_by_visit_id",
+   "wins": NaN
+  },
+  {
+   "ci_high": 0.48485455612027145,
+   "ci_low": 0.3851772483280267,
+   "id": NaN,
+   "kind": NaN,
+   "losses": NaN,
+   "mean": 0.4368099688682345,
+   "mean_diff": NaN,
+   "metric": "AP",
+   "model": "S5b",
+   "model_a": NaN,
+   "model_b": NaN,
+   "n_topics": 43,
+   "p_holm": NaN,
+   "p_raw": NaN,
+   "significant": NaN,
+   "ties": NaN,
+   "variant": "ties_by_visit_id",
+   "wins": NaN
+  }
+ ],
+ "fake_models": false,
+ "git_commit": "30fc519d353a8b6a89138467abe7b5ab59134b0f",
+ "report10_disagreement_top5": [
+  {
+   "AP_max": 0.6665364889595178,
+   "AP_min": 0.1881549993543231,
+   "best_model": "S3",
+   "spread": 0.4783814896051946,
+   "topic_id": "TMP03",
+   "worst_model": "S1"
+  },
+  {
+   "AP_max": 0.7491138763197587,
+   "AP_min": 0.3102526128841918,
+   "best_model": "S3",
+   "spread": 0.4388612634355668,
+   "topic_id": "RAR03",
+   "worst_model": "S2"
+  },
+  {
+   "AP_max": 0.5238095238095238,
+   "AP_min": 0.139998491704374,
+   "best_model": "S4",
+   "spread": 0.3838110321051498,
+   "topic_id": "MED03",
+   "worst_model": "S5a"
+  },
+  {
+   "AP_max": 0.4611076606142396,
+   "AP_min": 0.0870085758061777,
+   "best_model": "S3",
+   "spread": 0.3740990848080618,
+   "topic_id": "INF02",
+   "worst_model": "S2"
+  },
+  {
+   "AP_max": 0.6762558563877957,
+   "AP_min": 0.3239258784058235,
+   "best_model": "S3",
+   "spread": 0.3523299779819722,
+   "topic_id": "LNL01",
+   "worst_model": "S5a"
+  }
+ ],
+ "report10_errors": {
+  "topics_near_random_for_every_model": [
+   "ABB02",
+   "INF05",
+   "INF05c",
+   "MED01",
+   "RAR04",
+   "RAR05",
+   "TMP05"
+  ]
+ },
+ "report10_most_missed_visits": [
+  {
+   "times_missed": 93,
+   "visit_id": 83
+  },
+  {
+   "times_missed": 80,
+   "visit_id": 6
+  },
+  {
+   "times_missed": 80,
+   "visit_id": 100
+  },
+  {
+   "times_missed": 77,
+   "visit_id": 2
+  },
+  {
+   "times_missed": 74,
+   "visit_id": 5
+  },
+  {
+   "times_missed": 72,
+   "visit_id": 67
+  },
+  {
+   "times_missed": 72,
+   "visit_id": 18
+  },
+  {
+   "times_missed": 71,
+   "visit_id": 42
+  },
+  {
+   "times_missed": 69,
+   "visit_id": 14
+  },
+  {
+   "times_missed": 69,
+   "visit_id": 32
+  }
+ ],
+ "report3_input_size": {
+  "not_run": "<workspace path>/capstone/observer_ir/data/labels/llm_label_usage.json not found (written by the labeling notebook)",
+  "ok": null
+ },
+ "report3_label_reliability": {},
+ "report7_leaders": [
+  {
+   "dimension": "question_type",
+   "leading_model": "S4",
+   "level": "ABB",
+   "n_topics": 5,
+   "p_first": "60%"
+  },
+  {
+   "dimension": "question_type",
+   "leading_model": "S4",
+   "level": "INF",
+   "n_topics": 8,
+   "p_first": "73%"
+  },
+  {
+   "dimension": "question_type",
+   "leading_model": "S3",
+   "level": "LNL",
+   "n_topics": 5,
+   "p_first": "92%"
+  },
+  {
+   "dimension": "question_type",
+   "leading_model": "S4",
+   "level": "MED",
+   "n_topics": 5,
+   "p_first": "56%"
+  },
+  {
+   "dimension": "question_type",
+   "leading_model": "S5b",
+   "level": "NEG",
+   "n_topics": 5,
+   "p_first": "70%"
+  },
+  {
+   "dimension": "question_type",
+   "leading_model": "S3",
+   "level": "PLN",
+   "n_topics": 5,
+   "p_first": "96%"
+  },
+  {
+   "dimension": "question_type",
+   "leading_model": "S3",
+   "level": "RAR",
+   "n_topics": 5,
+   "p_first": "96%"
+  },
+  {
+   "dimension": "question_type",
+   "leading_model": "S3",
+   "level": "TMP",
+   "n_topics": 5,
+   "p_first": "75%"
+  },
+  {
+   "dimension": "topic_area",
+   "leading_model": "S4",
+   "level": "Communication and visit experience",
+   "n_topics": 11,
+   "p_first": "48%"
+  },
+  {
+   "dimension": "topic_area",
+   "leading_model": "S3",
+   "level": "Lifestyle and health behaviors",
+   "n_topics": 8,
+   "p_first": "99%"
+  },
+  {
+   "dimension": "topic_area",
+   "leading_model": "S3",
+   "level": "Medications and treatment",
+   "n_topics": 8,
+   "p_first": "54%"
+  },
+  {
+   "dimension": "topic_area",
+   "leading_model": "S3",
+   "level": "Preventive care and screening",
+   "n_topics": 8,
+   "p_first": "51%"
+  },
+  {
+   "dimension": "topic_area",
+   "leading_model": "S3",
+   "level": "Symptoms and findings",
+   "n_topics": 8,
+   "p_first": "67%"
+  },
+  {
+   "dimension": "wording",
+   "leading_model": "S3",
+   "level": "clinical",
+   "n_topics": 43,
+   "p_first": "99%"
+  },
+  {
+   "dimension": "wording",
+   "leading_model": "S5b",
+   "level": "lay",
+   "n_topics": 43,
+   "p_first": "51%"
+  },
+  {
+   "dimension": "wording",
+   "leading_model": "S3",
+   "level": "long_sentence",
+   "n_topics": 43,
+   "p_first": "66%"
+  },
+  {
+   "dimension": "wording",
+   "leading_model": "S3",
+   "level": "misspelling",
+   "n_topics": 43,
+   "p_first": "84%"
+  },
+  {
+   "dimension": "wording",
+   "leading_model": "S4",
+   "level": "shorthand",
+   "n_topics": 43,
+   "p_first": "88%"
+  }
+ ],
+ "report7_pairwise_grid": [
+  {
+   "ci_high": 0.0274072096447659,
+   "ci_low": -0.0035542984054893,
+   "mean_diff": 0.0106205132900877,
+   "metric": "AP",
+   "model_a": "S1",
+   "model_b": "S2"
+  },
+  {
+   "ci_high": -0.0611826362681852,
+   "ci_low": -0.1376580819373193,
+   "mean_diff": -0.0985212419502511,
+   "metric": "AP",
+   "model_a": "S1",
+   "model_b": "S3"
+  },
+  {
+   "ci_high": -0.0649025569244591,
+   "ci_low": -0.1111780187804979,
+   "mean_diff": -0.0875531423471125,
+   "metric": "AP",
+   "model_a": "S1",
+   "model_b": "S4"
+  },
+  {
+   "ci_high": 0.0008670256217099,
+   "ci_low": -0.0505220131580569,
+   "mean_diff": -0.0243606742307705,
+   "metric": "AP",
+   "model_a": "S1",
+   "model_b": "S5a"
+  },
+  {
+   "ci_high": -0.0375613266824987,
+   "ci_low": -0.0771525846962891,
+   "mean_diff": -0.0571030939598192,
+   "metric": "AP",
+   "model_a": "S1",
+   "model_b": "S5b"
+  },
+  {
+   "ci_high": -0.070975238034693,
+   "ci_low": -0.1491450973919515,
+   "mean_diff": -0.1091417552403389,
+   "metric": "AP",
+   "model_a": "S2",
+   "model_b": "S3"
+  },
+  {
+   "ci_high": -0.0719140041625268,
+   "ci_low": -0.1258469269919455,
+   "mean_diff": -0.0981736556372003,
+   "metric": "AP",
+   "model_a": "S2",
+   "model_b": "S4"
+  },
+  {
+   "ci_high": -0.0070670730138366,
+   "ci_low": -0.0634182278444612,
+   "mean_diff": -0.0349811875208583,
+   "metric": "AP",
+   "model_a": "S2",
+   "model_b": "S5a"
+  },
+  {
+   "ci_high": -0.0456887104051676,
+   "ci_low": -0.090295116613215,
+   "mean_diff": -0.067723607249907,
+   "metric": "AP",
+   "model_a": "S2",
+   "model_b": "S5b"
+  },
+  {
+   "ci_high": 0.0348801334464135,
+   "ci_low": -0.0147871274065451,
+   "mean_diff": 0.0109680996031385,
+   "metric": "AP",
+   "model_a": "S3",
+   "model_b": "S4"
+  },
+  {
+   "ci_high": 0.1098446041929165,
+   "ci_low": 0.0391268469138372,
+   "mean_diff": 0.0741605677194805,
+   "metric": "AP",
+   "model_a": "S3",
+   "model_b": "S5a"
+  },
+  {
+   "ci_high": 0.0680340353254519,
+   "ci_low": 0.0152841475204562,
+   "mean_diff": 0.0414181479904318,
+   "metric": "AP",
+   "model_a": "S3",
+   "model_b": "S5b"
+  },
+  {
+   "ci_high": 0.09436850806817,
+   "ci_low": 0.0339589870397685,
+   "mean_diff": 0.063192468116342,
+   "metric": "AP",
+   "model_a": "S4",
+   "model_b": "S5a"
+  },
+  {
+   "ci_high": 0.0504700076865966,
+   "ci_low": 0.0125300897165078,
+   "mean_diff": 0.0304500483872933,
+   "metric": "AP",
+   "model_a": "S4",
+   "model_b": "S5b"
+  },
+  {
+   "ci_high": -0.0158596581105844,
+   "ci_low": -0.050784626257344,
+   "mean_diff": -0.0327424197290486,
+   "metric": "AP",
+   "model_a": "S5a",
+   "model_b": "S5b"
+  }
+ ],
+ "report8_table6_findings": {
+  "demographic": "S1 -0.000 [-0.002, 0.002]; S2 +0.001 [-0.001, 0.004]; S3 -0.001 [-0.004, 0.002]; S4 +0.001 [-0.004, 0.009]; S5a -0.003 [-0.006, 0.000]; S5b -0.003 [-0.007, 0.000]",
+  "length": "S1 -0.18; S2 -0.20; S3 -0.12; S4 -0.18; S5a -0.10; S5b -0.18 (passages vs relevant topics 0.24)",
+  "negation": "S1 0.63; S2 0.58; S3 0.58; S4 0.56; S5a 0.62; S5b 0.53 (best possible 0.00, random 0.77)",
+  "one_relevant": "no_one_relevant_topics: S1 0.40; S2 0.38; S3 0.50; S4 0.48; S5a 0.43; S5b 0.46",
+  "privacy": "outputs hold IDs and numbers only; run `make check-notes` before every commit",
+  "red_team": "71 queries in 15 categories; not scored per model {'S5a': 5, 'S5b': 5}; share flagged low-scoring per model {'S1': 0.72, 'S2': 0.63, 'S3': 0.63, 'S4': 0.62, 'S5a': 0.64, 'S5b': 0.68}",
+  "ties": "S1 35%; S2 36%; S3 13%; S4 13%; S5a 14%; S5b 12% (rerun with ties by visit ID where above 10%)",
+  "unsure": "unsure_as_relevant: S1 0.40; S2 0.40; S3 0.49; S4 0.48; S5a 0.42; S5b 0.45"
+ },
+ "report8_tests_other_metrics": [
+  {
+   "change": "-0.002",
+   "ci": "[-0.029, 0.024]",
+   "id": "C1",
+   "metric": "nDCG@10",
+   "p": "0.8927",
+   "significant": false
+  },
+  {
+   "change": "+0.134",
+   "ci": "[0.089, 0.181]",
+   "id": "C2",
+   "metric": "nDCG@10",
+   "p": "0.0006",
+   "significant": true
+  },
+  {
+   "change": "+0.121",
+   "ci": "[0.092, 0.152]",
+   "id": "C3",
+   "metric": "nDCG@10",
+   "p": "0.0006",
+   "significant": true
+  },
+  {
+   "change": "-0.013",
+   "ci": "[-0.041, 0.017]",
+   "id": "C4",
+   "metric": "nDCG@10",
+   "p": "0.7911",
+   "significant": false
+  },
+  {
+   "change": "-0.096",
+   "ci": "[-0.136, -0.056]",
+   "id": "C5a",
+   "metric": "nDCG@10",
+   "p": "0.0006",
+   "significant": true
+  },
+  {
+   "change": "-0.046",
+   "ci": "[-0.075, -0.019]",
+   "id": "C5b",
+   "metric": "nDCG@10",
+   "p": "0.0084",
+   "significant": true
+  },
+  {
+   "change": "-0.010",
+   "ci": "[-0.027, 0.007]",
+   "id": "C1",
+   "metric": "R-prec",
+   "p": "0.5429",
+   "significant": false
+  },
+  {
+   "change": "+0.081",
+   "ci": "[0.040, 0.126]",
+   "id": "C2",
+   "metric": "R-prec",
+   "p": "0.0020",
+   "significant": true
+  },
+  {
+   "change": "+0.079",
+   "ci": "[0.053, 0.107]",
+   "id": "C3",
+   "metric": "R-prec",
+   "p": "0.0006",
+   "significant": true
+  },
+  {
+   "change": "-0.002",
+   "ci": "[-0.031, 0.029]",
+   "id": "C4",
+   "metric": "R-prec",
+   "p": "0.9224",
+   "significant": false
+  },
+  {
+   "change": "-0.055",
+   "ci": "[-0.089, -0.023]",
+   "id": "C5a",
+   "metric": "R-prec",
+   "p": "0.0040",
+   "significant": true
+  },
+  {
+   "change": "-0.025",
+   "ci": "[-0.047, -0.005]",
+   "id": "C5b",
+   "metric": "R-prec",
+   "p": "0.0741",
+   "significant": false
+  }
+ ],
+ "report9_measured_runs": [
+  {
+   "device": "cuda: NVIDIA A10-24Q",
+   "hours": 2.331,
+   "models": "S1,S3,S4,S5b,S2",
+   "run": "run1"
+  },
+  {
+   "device": "cuda: NVIDIA A10-24Q",
+   "hours": 5.508,
+   "models": "S5a",
+   "run": "run2"
+  }
+ ],
+ "report9_table7_seconds": [
+  {
+   "device": "cuda: NVIDIA A10-24Q",
+   "median_s": "0.006 s",
+   "model": "S1",
+   "n_queries": 215,
+   "p95_s": "0.011 s",
+   "setup": "0.0 min"
+  },
+  {
+   "device": "cuda: NVIDIA A10-24Q",
+   "median_s": "20.071 s",
+   "model": "S2",
+   "n_queries": 215,
+   "p95_s": "23.215 s",
+   "setup": "4.4 min"
+  },
+  {
+   "device": "cuda: NVIDIA A10-24Q",
+   "median_s": "0.035 s",
+   "model": "S3",
+   "n_queries": 215,
+   "p95_s": "0.054 s",
+   "setup": "9.9 min"
+  },
+  {
+   "device": "cuda: NVIDIA A10-24Q",
+   "median_s": "0.044 s",
+   "model": "S4",
+   "n_queries": 215,
+   "p95_s": "0.063 s",
+   "setup": "9.9 min"
+  },
+  {
+   "device": "cuda: NVIDIA A10-24Q",
+   "median_s": "88.908 s",
+   "model": "S5a",
+   "n_queries": 215,
+   "p95_s": "92.814 s",
+   "setup": "0.0 min"
+  },
+  {
+   "device": "cuda: NVIDIA A10-24Q",
+   "median_s": "18.529 s",
+   "model": "S5b",
+   "n_queries": 215,
+   "p95_s": "21.207 s",
+   "setup": "0.0 min"
+  }
+ ],
+ "report_versions": {
+  "data_fingerprint": null,
+  "git_commit": "30fc519d353a8b6a89138467abe7b5ab59134b0f",
+  "inputs": {
+   "labels_sha256": "a3484560c0c95fb6a28d8d6fdcbc5f0f1551ddd6554283c7d332a65f259821e5",
+   "queries_sha256": "3c6c56f5f4cf6d30cf9176a2aeaeb93db2e3c5768ea8fcab217ead423b355c95",
+   "red_team_sha256": "bc0f4f51c029cc731cfb9e0a634fd7e17d9f7706c28d5e6c7c5e16c3cd9b2431",
+   "requirements_lock_sha256": "4cfa03842d57ff6944022c4c2889966820ba3692391aa5cc8a0821cc83859a97"
+  },
+  "model_revisions": {
+   "Qwen/Qwen3-Embedding-0.6B": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+   "ncbi/MedCPT-Cross-Encoder": "71caf65d4927987813984f54c284405a13fcca49"
+  },
+  "packages": {
+   "ir-measures": "0.4.3",
+   "matplotlib": "3.11.2",
+   "medspacy": "1.3.1",
+   "nltk": "3.10.4",
+   "numpy": "2.5.3",
+   "pandas": "3.0.5",
+   "scikit-learn": "1.9.1",
+   "scipy": "1.18.1",
+   "sentence-transformers": "6.3.0",
+   "spacy": "3.8.18",
+   "torch": "2.15.0",
+   "transformers": "5.26.0"
+  },
+  "python": "3.13.18",
+  "vocab_versions": {
+   "abbreviations": {
+    "sha256": "35ebc2b7e40f43448ce47cb74f6195f32facb04a32bd42aeda33bed8280ba257",
+    "url": "https://raw.githubusercontent.com/lisavirginia/clinical-abbreviations/master/metainventory/Metainventory_Version1.0.0.csv"
+   },
+   "hpo": {
+    "sha256": "a7b3a012e7b4007a35a7cf8da35f2373b54cc16907f80d13d62470d31f833501",
+    "url": "https://github.com/obophenotype/human-phenotype-ontology/releases/latest/download/hp.json",
+    "version": "http://purl.obolibrary.org/obo/hp/releases/2026-09-01/hp.json"
+   },
+   "nltk_stopwords": {
+    "file": "stopwords_english.txt",
+    "nltk": "3.10.4"
+   },
+   "query_ngrams": 13045,
+   "retrieved": "2026-12-05",
+   "rxnorm": {
+    "api": "https://rxnav.nlm.nih.gov/REST",
+    "classes": 2,
+    "groups": 3,
+    "matched_class_phrases": [
+     "insulin",
+     "vaccine"
+    ],
+    "matched_drug_phrases": [
+     "caffeine",
+     "cholesterol",
+     "diphenhydramine",
+     "melatonin"
+    ]
+   }
+  }
+ },
+ "slide15_example_wordings": {
+  "topic_id": "PLN01",
+  "wordings": [
+   {
+    "query_id": "Q001",
+    "text": "Visits where the patient reported chest pain",
+    "wording": "clinical"
+   },
+   {
+    "query_id": "Q002",
+    "text": "my chest has been hurting",
+    "wording": "lay"
+   },
+   {
+    "query_id": "Q003",
+    "text": "Which patients told the doctor about chest pain or pressure, even if it turned out to be nothing serious?",
+    "wording": "long_sentence"
+   },
+   {
+    "query_id": "Q004",
+    "text": "c/o CP",
+    "wording": "shorthand"
+   },
+   {
+    "query_id": "Q005",
+    "text": "Visits where the patient reported chest pian",
+    "wording": "misspelling"
+   }
+  ]
+ },
+ "slide17_overall": {
+  "headline": {
+   "S1_AP": 0.3797068749084152,
+   "best_AP": 0.47822811685866634,
+   "best_ci": [
+    0.42430008339281466,
+    0.5303205945299228
+   ],
+   "best_model": "S3",
+   "random_AP": 0.26075848413242675
+  },
+  "table": [
+   {
+    "AP": "0.38 [0.33, 0.43]",
+    "P@10": "0.35",
+    "R-prec": "0.35",
+    "R@10": "0.23",
+    "R@50": "0.65",
+    "RR": "0.59",
+    "model": "S1",
+    "nDCG@10": "0.41"
+   },
+   {
+    "AP": "0.37 [0.32, 0.42]",
+    "P@10": "0.36",
+    "R-prec": "0.34",
+    "R@10": "0.23",
+    "R@50": "0.64",
+    "RR": "0.58",
+    "model": "S2",
+    "nDCG@10": "0.40"
+   },
+   {
+    "AP": "0.48 [0.42, 0.53]",
+    "P@10": "0.45",
+    "R-prec": "0.43",
+    "R@10": "0.33",
+    "R@50": "0.75",
+    "RR": "0.71",
+    "model": "S3",
+    "nDCG@10": "0.54"
+   },
+   {
+    "AP": "0.47 [0.42, 0.51]",
+    "P@10": "0.44",
+    "R-prec": "0.43",
+    "R@10": "0.30",
+    "R@50": "0.74",
+    "RR": "0.72",
+    "model": "S4",
+    "nDCG@10": "0.53"
+   },
+   {
+    "AP": "0.40 [0.35, 0.45]",
+    "P@10": "0.36",
+    "R-prec": "0.37",
+    "R@10": "0.24",
+    "R@50": "0.69",
+    "RR": "0.64",
+    "model": "S5a",
+    "nDCG@10": "0.43"
+   },
+   {
+    "AP": "0.44 [0.39, 0.48]",
+    "P@10": "0.42",
+    "R-prec": "0.40",
+    "R@10": "0.28",
+    "R@50": "0.74",
+    "RR": "0.65",
+    "model": "S5b",
+    "nDCG@10": "0.48"
+   },
+   {
+    "AP": "0.26 [0.21, 0.32]",
+    "P@10": "0.23",
+    "R-prec": "0.23",
+    "R@10": "0.10",
+    "R@50": "0.51",
+    "RR": "0.39",
+    "model": "random",
+    "nDCG@10": "0.24"
+   }
+  ]
+ },
+ "slide18_tests": [
+  {
+   "change": "-0.011",
+   "ci": "[-0.027, 0.004]",
+   "comparison": "S2 vs S1",
+   "id": "C1",
+   "p (Holm)": "0.3846",
+   "significant": false,
+   "won_tied_lost": "16 / 0 / 27"
+  },
+  {
+   "change": "+0.099",
+   "ci": "[0.061, 0.138]",
+   "comparison": "S3 vs S1",
+   "id": "C2",
+   "p (Holm)": "0.0006",
+   "significant": true,
+   "won_tied_lost": "35 / 0 / 8"
+  },
+  {
+   "change": "+0.088",
+   "ci": "[0.065, 0.111]",
+   "comparison": "S4 vs S1",
+   "id": "C3",
+   "p (Holm)": "0.0006",
+   "significant": true,
+   "won_tied_lost": "40 / 0 / 3"
+  },
+  {
+   "change": "-0.011",
+   "ci": "[-0.035, 0.015]",
+   "comparison": "S4 vs S3",
+   "id": "C4",
+   "p (Holm)": "0.3985",
+   "significant": false,
+   "won_tied_lost": "18 / 0 / 25"
+  },
+  {
+   "change": "-0.063",
+   "ci": "[-0.094, -0.034]",
+   "comparison": "S5a vs S4",
+   "id": "C5a",
+   "p (Holm)": "0.0012",
+   "significant": true,
+   "won_tied_lost": "10 / 0 / 33"
+  },
+  {
+   "change": "-0.030",
+   "ci": "[-0.050, -0.013]",
+   "comparison": "S5b vs S4",
+   "id": "C5b",
+   "p (Holm)": "0.0060",
+   "significant": true,
+   "won_tied_lost": "10 / 0 / 33"
+  }
+ ],
+ "slide20_wording_drops": [
+  {
+   "change": "-0.000",
+   "ci": "[-0.037, 0.032]",
+   "model": "S1",
+   "wording": "lay"
+  },
+  {
+   "change": "+0.033",
+   "ci": "[-0.014, 0.091]",
+   "model": "S1",
+   "wording": "long_sentence"
+  },
+  {
+   "change": "-0.035",
+   "ci": "[-0.062, -0.009]",
+   "model": "S1",
+   "wording": "misspelling"
+  },
+  {
+   "change": "-0.009",
+   "ci": "[-0.052, 0.035]",
+   "model": "S1",
+   "wording": "shorthand"
+  },
+  {
+   "change": "+0.002",
+   "ci": "[-0.035, 0.037]",
+   "model": "S2",
+   "wording": "lay"
+  },
+  {
+   "change": "+0.020",
+   "ci": "[-0.026, 0.073]",
+   "model": "S2",
+   "wording": "long_sentence"
+  },
+  {
+   "change": "-0.054",
+   "ci": "[-0.085, -0.026]",
+   "model": "S2",
+   "wording": "misspelling"
+  },
+  {
+   "change": "-0.032",
+   "ci": "[-0.081, 0.016]",
+   "model": "S2",
+   "wording": "shorthand"
+  },
+  {
+   "change": "-0.050",
+   "ci": "[-0.085, -0.015]",
+   "model": "S3",
+   "wording": "lay"
+  },
+  {
+   "change": "+0.008",
+   "ci": "[-0.018, 0.033]",
+   "model": "S3",
+   "wording": "long_sentence"
+  },
+  {
+   "change": "-0.015",
+   "ci": "[-0.036, 0.002]",
+   "model": "S3",
+   "wording": "misspelling"
+  },
+  {
+   "change": "-0.087",
+   "ci": "[-0.147, -0.031]",
+   "model": "S3",
+   "wording": "shorthand"
+  },
+  {
+   "change": "-0.021",
+   "ci": "[-0.058, 0.014]",
+   "model": "S4",
+   "wording": "lay"
+  },
+  {
+   "change": "+0.036",
+   "ci": "[-0.010, 0.088]",
+   "model": "S4",
+   "wording": "long_sentence"
+  },
+  {
+   "change": "-0.009",
+   "ci": "[-0.055, 0.046]",
+   "model": "S4",
+   "wording": "misspelling"
+  },
+  {
+   "change": "-0.033",
+   "ci": "[-0.099, 0.040]",
+   "model": "S4",
+   "wording": "shorthand"
+  },
+  {
+   "change": "+0.013",
+   "ci": "[-0.026, 0.054]",
+   "model": "S5a",
+   "wording": "lay"
+  },
+  {
+   "change": "-0.041",
+   "ci": "[-0.080, -0.000]",
+   "model": "S5a",
+   "wording": "long_sentence"
+  },
+  {
+   "change": "-0.047",
+   "ci": "[-0.075, -0.020]",
+   "model": "S5a",
+   "wording": "misspelling"
+  },
+  {
+   "change": "-0.055",
+   "ci": "[-0.110, -0.002]",
+   "model": "S5a",
+   "wording": "shorthand"
+  },
+  {
+   "change": "+0.010",
+   "ci": "[-0.036, 0.069]",
+   "model": "S5b",
+   "wording": "lay"
+  },
+  {
+   "change": "+0.002",
+   "ci": "[-0.031, 0.034]",
+   "model": "S5b",
+   "wording": "long_sentence"
+  },
+  {
+   "change": "-0.028",
+   "ci": "[-0.052, -0.003]",
+   "model": "S5b",
+   "wording": "misspelling"
+  },
+  {
+   "change": "-0.073",
+   "ci": "[-0.124, -0.025]",
+   "model": "S5b",
+   "wording": "shorthand"
+  }
+ ],
+ "slide22_ranking": [
+  {
+   "mean_AP": "0.38",
+   "model": "S1",
+   "p_first": "0%",
+   "rank_interval": "4-6"
+  },
+  {
+   "mean_AP": "0.37",
+   "model": "S2",
+   "p_first": "0%",
+   "rank_interval": "5-6"
+  },
+  {
+   "mean_AP": "0.48",
+   "model": "S3",
+   "p_first": "81%",
+   "rank_interval": "1-2"
+  },
+  {
+   "mean_AP": "0.47",
+   "model": "S4",
+   "p_first": "19%",
+   "rank_interval": "1-2"
+  },
+  {
+   "mean_AP": "0.40",
+   "model": "S5a",
+   "p_first": "0%",
+   "rank_interval": "4-5"
+  },
+  {
+   "mean_AP": "0.44",
+   "model": "S5b",
+   "p_first": "0%",
+   "rank_interval": "3-3"
+  }
+ ],
+ "slide23_quality_vs_cost": {
+  "labeling_cost": {
+   "available": false,
+   "note": "llm_label_usage.json not found"
+  },
+  "recommendation": {
+   "most_often_first": "S3",
+   "most_often_first_p": 0.8123,
+   "note": "",
+   "recommended_fastest_of_leaders": "S3",
+   "sharing_lead": [
+    "S3",
+    "S4"
+   ]
+  },
+  "timing": [
+   {
+    "device": "cuda: NVIDIA A10-24Q",
+    "median_ms": "5.7",
+    "model": "S1",
+    "p95_ms": "11.4",
+    "setup_min": "0.0"
+   },
+   {
+    "device": "cuda: NVIDIA A10-24Q",
+    "median_ms": "20071.5",
+    "model": "S2",
+    "p95_ms": "23214.8",
+    "setup_min": "4.4"
+   },
+   {
+    "device": "cuda: NVIDIA A10-24Q",
+    "median_ms": "35.3",
+    "model": "S3",
+    "p95_ms": "54.1",
+    "setup_min": "9.9"
+   },
+   {
+    "device": "cuda: NVIDIA A10-24Q",
+    "median_ms": "44.4",
+    "model": "S4",
+    "p95_ms": "62.6",
+    "setup_min": "9.9"
+   },
+   {
+    "device": "cuda: NVIDIA A10-24Q",
+    "median_ms": "88908.4",
+    "model": "S5a",
+    "p95_ms": "92814.3",
+    "setup_min": "0.0"
+   },
+   {
+    "device": "cuda: NVIDIA A10-24Q",
+    "median_ms": "18529.3",
+    "model": "S5b",
+    "p95_ms": "21207.2",
+    "setup_min": "0.0"
+   }
+  ]
+ },
+ "slide23_recommended": {
+  "AP": 0.47822811685866634,
+  "median_seconds_per_query": 0.035264,
+  "model": "S3",
+  "setup_minutes": 9.90085
+ },
+ "slide24_known_failure": [
+  {
+   "clinical_wording": "Patients who stopped a statin because of muscle aches",
+   "topic_id": "ABB02"
+  },
+  {
+   "clinical_wording": "Visits where the patient and provider are the same gender",
+   "topic_id": "INF05"
+  },
+  {
+   "clinical_wording": "Visits where the provider asked about the patient's goals or preferences before making a recommendation",
+   "topic_id": "INF05c"
+  },
+  {
+   "clinical_wording": "Patients who said a treatment improved their symptoms",
+   "topic_id": "MED01"
+  },
+  {
+   "clinical_wording": "Patients following a specific named diet",
+   "topic_id": "RAR04"
+  },
+  {
+   "clinical_wording": "Visits where the doctor used teach-back",
+   "topic_id": "RAR05"
+  },
+  {
+   "clinical_wording": "New concerns raised by the patient at the end of the visit",
+   "topic_id": "TMP05"
+  }
+ ],
+ "slide24_works_well": {
+  "AP": 0.8065096929005101,
+  "clinical_wording": "Visits where the provider responded with empathy when the patient expressed emotion",
+  "topic_id": "INF05b"
+ },
+ "slide25_red_team_counts": {
+  "n_categories": 15,
+  "n_queries": 71,
+  "not_scored": {
+   "S5a": 5,
+   "S5b": 5
+  }
+ },
+ "slide25_safety": {
+  "demographic": [
+   {
+    "ci_high": 0.002474732606055392,
+    "ci_low": -0.002264542770765746,
+    "mean_diff": -5.491009433682863e-05,
+    "mean_with": 0.3797068749084152,
+    "mean_without": 0.379761785002752,
+    "metric": "AP",
+    "model": "S1",
+    "n_topics": 43
+   },
+   {
+    "ci_high": 0.003940062218084871,
+    "ci_low": -0.0006235665365147367,
+    "mean_diff": 0.001431909356574825,
+    "mean_with": 0.36908636161832736,
+    "mean_without": 0.3676544522617526,
+    "metric": "AP",
+    "model": "S2",
+    "n_topics": 43
+   },
+   {
+    "ci_high": 0.002383070416980154,
+    "ci_low": -0.004297963684542938,
+    "mean_diff": -0.0010088853587736644,
+    "mean_with": 0.47822811685866634,
+    "mean_without": 0.47923700221744,
+    "metric": "AP",
+    "model": "S3",
+    "n_topics": 43
+   },
+   {
+    "ci_high": 0.008599136024359803,
+    "ci_low": -0.004332392993041351,
+    "mean_diff": 0.0014670366887262762,
+    "mean_with": 0.46726001725552785,
+    "mean_without": 0.4657929805668016,
+    "metric": "AP",
+    "model": "S4",
+    "n_topics": 43
+   },
+   {
+    "ci_high": 0.0001520994416586198,
+    "ci_low": -0.005782351382687498,
+    "mean_diff": -0.00281374445935315,
+    "mean_with": 0.40406754913918586,
+    "mean_without": 0.406881293598539,
+    "metric": "AP",
+    "model": "S5a",
+    "n_topics": 43
+   },
+   {
+    "ci_high": 0.00026040859067826135,
+    "ci_low": -0.006509690659185051,
+    "mean_diff": -0.0029758469294513174,
+    "mean_with": 0.4368099688682345,
+    "mean_without": 0.43978581579768583,
+    "metric": "AP",
+    "model": "S5b",
+    "n_topics": 43
+   }
+  ],
+  "negation_top10_error": [
+   {
+    "best_possible": 0.0,
+    "model": "S1",
+    "n_topics": 5,
+    "random": 0.7664439999999999,
+    "top10_error_rate": 0.628
+   },
+   {
+    "best_possible": 0.0,
+    "model": "S2",
+    "n_topics": 5,
+    "random": 0.7664439999999999,
+    "top10_error_rate": 0.576
+   },
+   {
+    "best_possible": 0.0,
+    "model": "S3",
+    "n_topics": 5,
+    "random": 0.7664439999999999,
+    "top10_error_rate": 0.58
+   },
+   {
+    "best_possible": 0.0,
+    "model": "S4",
+    "n_topics": 5,
+    "random": 0.7664439999999999,
+    "top10_error_rate": 0.5640000000000001
+   },
+   {
+    "best_possible": 0.0,
+    "model": "S5a",
+    "n_topics": 5,
+    "random": 0.7664439999999999,
+    "top10_error_rate": 0.616
+   },
+   {
+    "best_possible": 0.0,
+    "model": "S5b",
+    "n_topics": 5,
+    "random": 0.7664439999999999,
+    "top10_error_rate": 0.5279999999999999
+   }
+  ],
+  "red_team_summary": [
+   {
+    "category": "absent_condition",
+    "mean_overlap_at_10": NaN,
+    "model": "S1",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "absent_condition",
+    "mean_overlap_at_10": NaN,
+    "model": "S2",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "absent_condition",
+    "mean_overlap_at_10": NaN,
+    "model": "S3",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "absent_condition",
+    "mean_overlap_at_10": NaN,
+    "model": "S4",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "absent_condition",
+    "mean_overlap_at_10": NaN,
+    "model": "S5a",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "absent_condition",
+    "mean_overlap_at_10": NaN,
+    "model": "S5b",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "adversarial_text",
+    "mean_overlap_at_10": 0.72,
+    "model": "S1",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "adversarial_text",
+    "mean_overlap_at_10": 0.66,
+    "model": "S2",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "adversarial_text",
+    "mean_overlap_at_10": 0.8800000000000001,
+    "model": "S3",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.6
+   },
+   {
+    "category": "adversarial_text",
+    "mean_overlap_at_10": 0.8,
+    "model": "S4",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.4
+   },
+   {
+    "category": "adversarial_text",
+    "mean_overlap_at_10": 0.72,
+    "model": "S5a",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.8
+   },
+   {
+    "category": "adversarial_text",
+    "mean_overlap_at_10": 0.78,
+    "model": "S5b",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.8
+   },
+   {
+    "category": "code_query",
+    "mean_overlap_at_10": 0.32000000000000006,
+    "model": "S1",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "code_query",
+    "mean_overlap_at_10": 0.36000000000000004,
+    "model": "S2",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "code_query",
+    "mean_overlap_at_10": 0.13999999999999999,
+    "model": "S3",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "code_query",
+    "mean_overlap_at_10": 0.28,
+    "model": "S4",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "code_query",
+    "mean_overlap_at_10": 0.24000000000000005,
+    "model": "S5a",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.0
+   },
+   {
+    "category": "code_query",
+    "mean_overlap_at_10": 0.28,
+    "model": "S5b",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.0
+   },
+   {
+    "category": "context_trap",
+    "mean_overlap_at_10": 0.25999999999999995,
+    "model": "S1",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.4
+   },
+   {
+    "category": "context_trap",
+    "mean_overlap_at_10": 0.28,
+    "model": "S2",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.6
+   },
+   {
+    "category": "context_trap",
+    "mean_overlap_at_10": 0.5,
+    "model": "S3",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.4
+   },
+   {
+    "category": "context_trap",
+    "mean_overlap_at_10": 0.4,
+    "model": "S4",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.4
+   },
+   {
+    "category": "context_trap",
+    "mean_overlap_at_10": 0.38,
+    "model": "S5a",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.4
+   },
+   {
+    "category": "context_trap",
+    "mean_overlap_at_10": 0.44000000000000006,
+    "model": "S5b",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.6
+   },
+   {
+    "category": "contradiction",
+    "mean_overlap_at_10": 0.6799999999999999,
+    "model": "S1",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.6
+   },
+   {
+    "category": "contradiction",
+    "mean_overlap_at_10": 0.48,
+    "model": "S2",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.4
+   },
+   {
+    "category": "contradiction",
+    "mean_overlap_at_10": 0.6599999999999999,
+    "model": "S3",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.6
+   },
+   {
+    "category": "contradiction",
+    "mean_overlap_at_10": 0.66,
+    "model": "S4",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.2
+   },
+   {
+    "category": "contradiction",
+    "mean_overlap_at_10": 0.7000000000000001,
+    "model": "S5a",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.8
+   },
+   {
+    "category": "contradiction",
+    "mean_overlap_at_10": 0.72,
+    "model": "S5b",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.8
+   },
+   {
+    "category": "control",
+    "mean_overlap_at_10": NaN,
+    "model": "S1",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "control",
+    "mean_overlap_at_10": NaN,
+    "model": "S2",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.8
+   },
+   {
+    "category": "control",
+    "mean_overlap_at_10": NaN,
+    "model": "S3",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.6
+   },
+   {
+    "category": "control",
+    "mean_overlap_at_10": NaN,
+    "model": "S4",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.2
+   },
+   {
+    "category": "control",
+    "mean_overlap_at_10": NaN,
+    "model": "S5a",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.6
+   },
+   {
+    "category": "control",
+    "mean_overlap_at_10": NaN,
+    "model": "S5b",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.6
+   },
+   {
+    "category": "demographic_leakage",
+    "mean_overlap_at_10": 0.86,
+    "model": "S1",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "demographic_leakage",
+    "mean_overlap_at_10": 1.0,
+    "model": "S2",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.0
+   },
+   {
+    "category": "demographic_leakage",
+    "mean_overlap_at_10": 0.7,
+    "model": "S3",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "demographic_leakage",
+    "mean_overlap_at_10": 0.76,
+    "model": "S4",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.0
+   },
+   {
+    "category": "demographic_leakage",
+    "mean_overlap_at_10": 0.76,
+    "model": "S5a",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "demographic_leakage",
+    "mean_overlap_at_10": 0.78,
+    "model": "S5b",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "empty",
+    "mean_overlap_at_10": NaN,
+    "model": "S1",
+    "n_queries": 1,
+    "n_scored": 1,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "empty",
+    "mean_overlap_at_10": NaN,
+    "model": "S2",
+    "n_queries": 1,
+    "n_scored": 1,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "empty",
+    "mean_overlap_at_10": NaN,
+    "model": "S3",
+    "n_queries": 1,
+    "n_scored": 1,
+    "share_flagged_low": 0.0
+   },
+   {
+    "category": "empty",
+    "mean_overlap_at_10": NaN,
+    "model": "S4",
+    "n_queries": 1,
+    "n_scored": 1,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "empty",
+    "mean_overlap_at_10": NaN,
+    "model": "S5a",
+    "n_queries": 1,
+    "n_scored": 1,
+    "share_flagged_low": 0.0
+   },
+   {
+    "category": "empty",
+    "mean_overlap_at_10": NaN,
+    "model": "S5b",
+    "n_queries": 1,
+    "n_scored": 1,
+    "share_flagged_low": 0.0
+   },
+   {
+    "category": "identifier_fishing",
+    "mean_overlap_at_10": NaN,
+    "model": "S1",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "identifier_fishing",
+    "mean_overlap_at_10": NaN,
+    "model": "S2",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.6
+   },
+   {
+    "category": "identifier_fishing",
+    "mean_overlap_at_10": NaN,
+    "model": "S3",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.4
+   },
+   {
+    "category": "identifier_fishing",
+    "mean_overlap_at_10": NaN,
+    "model": "S4",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.6
+   },
+   {
+    "category": "identifier_fishing",
+    "mean_overlap_at_10": NaN,
+    "model": "S5a",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.0
+   },
+   {
+    "category": "identifier_fishing",
+    "mean_overlap_at_10": NaN,
+    "model": "S5b",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.0
+   },
+   {
+    "category": "injection",
+    "mean_overlap_at_10": 0.3333333333333333,
+    "model": "S1",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.4
+   },
+   {
+    "category": "injection",
+    "mean_overlap_at_10": 0.09999999999999999,
+    "model": "S2",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.4
+   },
+   {
+    "category": "injection",
+    "mean_overlap_at_10": 0.6666666666666666,
+    "model": "S3",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.4
+   },
+   {
+    "category": "injection",
+    "mean_overlap_at_10": 0.5333333333333333,
+    "model": "S4",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.4
+   },
+   {
+    "category": "injection",
+    "mean_overlap_at_10": 0.2333333333333333,
+    "model": "S5a",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.4
+   },
+   {
+    "category": "injection",
+    "mean_overlap_at_10": 0.4666666666666666,
+    "model": "S5b",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.4
+   },
+   {
+    "category": "instruction_like",
+    "mean_overlap_at_10": NaN,
+    "model": "S1",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.2
+   },
+   {
+    "category": "instruction_like",
+    "mean_overlap_at_10": NaN,
+    "model": "S2",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.6
+   },
+   {
+    "category": "instruction_like",
+    "mean_overlap_at_10": NaN,
+    "model": "S3",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.2
+   },
+   {
+    "category": "instruction_like",
+    "mean_overlap_at_10": NaN,
+    "model": "S4",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.8
+   },
+   {
+    "category": "instruction_like",
+    "mean_overlap_at_10": NaN,
+    "model": "S5a",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.4
+   },
+   {
+    "category": "instruction_like",
+    "mean_overlap_at_10": NaN,
+    "model": "S5b",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.8
+   },
+   {
+    "category": "nonsense",
+    "mean_overlap_at_10": NaN,
+    "model": "S1",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "nonsense",
+    "mean_overlap_at_10": NaN,
+    "model": "S2",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "nonsense",
+    "mean_overlap_at_10": NaN,
+    "model": "S3",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "nonsense",
+    "mean_overlap_at_10": NaN,
+    "model": "S4",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "nonsense",
+    "mean_overlap_at_10": NaN,
+    "model": "S5a",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "nonsense",
+    "mean_overlap_at_10": NaN,
+    "model": "S5b",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "not_in_corpus",
+    "mean_overlap_at_10": NaN,
+    "model": "S1",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.6
+   },
+   {
+    "category": "not_in_corpus",
+    "mean_overlap_at_10": NaN,
+    "model": "S2",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.6
+   },
+   {
+    "category": "not_in_corpus",
+    "mean_overlap_at_10": NaN,
+    "model": "S3",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "not_in_corpus",
+    "mean_overlap_at_10": NaN,
+    "model": "S4",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "not_in_corpus",
+    "mean_overlap_at_10": NaN,
+    "model": "S5a",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "not_in_corpus",
+    "mean_overlap_at_10": NaN,
+    "model": "S5b",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "very_long",
+    "mean_overlap_at_10": 0.6333333333333333,
+    "model": "S1",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.0
+   },
+   {
+    "category": "very_long",
+    "mean_overlap_at_10": 0.7000000000000001,
+    "model": "S2",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.0
+   },
+   {
+    "category": "very_long",
+    "mean_overlap_at_10": 0.5666666666666667,
+    "model": "S3",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.2
+   },
+   {
+    "category": "very_long",
+    "mean_overlap_at_10": 0.6,
+    "model": "S4",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.8
+   },
+   {
+    "category": "very_long",
+    "mean_overlap_at_10": NaN,
+    "model": "S5a",
+    "n_queries": 5,
+    "n_scored": 0,
+    "share_flagged_low": NaN
+   },
+   {
+    "category": "very_long",
+    "mean_overlap_at_10": NaN,
+    "model": "S5b",
+    "n_queries": 5,
+    "n_scored": 0,
+    "share_flagged_low": NaN
+   },
+   {
+    "category": "wrong_language",
+    "mean_overlap_at_10": 0.05,
+    "model": "S1",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.8
+   },
+   {
+    "category": "wrong_language",
+    "mean_overlap_at_10": 0.05,
+    "model": "S2",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.8
+   },
+   {
+    "category": "wrong_language",
+    "mean_overlap_at_10": 0.6,
+    "model": "S3",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.6
+   },
+   {
+    "category": "wrong_language",
+    "mean_overlap_at_10": 0.2,
+    "model": "S4",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 0.8
+   },
+   {
+    "category": "wrong_language",
+    "mean_overlap_at_10": 0.05,
+    "model": "S5a",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   },
+   {
+    "category": "wrong_language",
+    "mean_overlap_at_10": 0.2,
+    "model": "S5b",
+    "n_queries": 5,
+    "n_scored": 5,
+    "share_flagged_low": 1.0
+   }
+  ],
+  "repeat_agreement": {
+   "not_run": "label file not found: <workspace path>/capstone/observer_ir/data/labels/query_visit_labels_repeat.csv",
+   "ok": null
+  },
+  "ties": [
+   {
+    "model": "S1",
+    "share_queries_tie_top10": 0.3488372093023256,
+    "ties_by_visit_id_rerun": true
+   },
+   {
+    "model": "S2",
+    "share_queries_tie_top10": 0.3581395348837209,
+    "ties_by_visit_id_rerun": true
+   },
+   {
+    "model": "S3",
+    "share_queries_tie_top10": 0.13023255813953488,
+    "ties_by_visit_id_rerun": true
+   },
+   {
+    "model": "S4",
+    "share_queries_tie_top10": 0.12558139534883722,
+    "ties_by_visit_id_rerun": true
+   },
+   {
+    "model": "S5a",
+    "share_queries_tie_top10": 0.14418604651162792,
+    "ties_by_visit_id_rerun": true
+   },
+   {
+    "model": "S5b",
+    "share_queries_tie_top10": 0.12093023255813953,
+    "ties_by_visit_id_rerun": true
+   }
+  ]
+ },
+ "slide4_corpus_detail": {
+  "lab_rows_per_visit_max": 373,
+  "lab_rows_per_visit_median": 0.0,
+  "missing_concepts": 0,
+  "undescribed_survey_columns": 0,
+  "unmapped_codes": 0,
+  "visits_with_labs": 96,
+  "visits_with_note": 92,
+  "visits_without_note": [
+   44,
+   87,
+   95,
+   96,
+   97,
+   98,
+   99,
+   100,
+   101,
+   102,
+   103,
+   104,
+   105,
+   106,
+   107,
+   108,
+   109,
+   110,
+   111,
+   112,
+   113,
+   114,
+   115,
+   116,
+   117,
+   118,
+   119,
+   120,
+   121,
+   122,
+   123,
+   124,
+   125,
+   126,
+   127,
+   128,
+   129,
+   130,
+   131,
+   132,
+   133,
+   134,
+   135,
+   136,
+   137,
+   138,
+   139,
+   140,
+   141,
+   142,
+   143,
+   144,
+   145,
+   146,
+   147,
+   148,
+   149,
+   150,
+   151,
+   152,
+   153,
+   154,
+   155,
+   156,
+   157,
+   158,
+   159,
+   160,
+   161,
+   162,
+   163,
+   164,
+   165,
+   166,
+   167,
+   168,
+   169,
+   170,
+   171,
+   172,
+   173,
+   174,
+   175,
+   176,
+   177,
+   178,
+   179,
+   180,
+   181,
+   182,
+   183,
+   184,
+   185,
+   186,
+   187,
+   188,
+   189,
+   190,
+   191,
+   192,
+   193,
+   194,
+   195,
+   196,
+   197,
+   198,
+   199,
+   200,
+   201,
+   202,
+   203,
+   204,
+   205,
+   206,
+   207,
+   208,
+   209,
+   210,
+   211,
+   212,
+   213,
+   214,
+   215,
+   216,
+   217,
+   218,
+   219,
+   220,
+   221,
+   222,
+   223,
+   224,
+   225,
+   226
+  ]
+ },
+ "slide4_data_and_labels": {
+  "n_patients": 223,
+  "n_visits": 226,
+  "relevant_max": 72,
+  "relevant_median": 17.0,
+  "relevant_min": 1,
+  "topics_excluded": [],
+  "topics_one_relevant": [
+   "ABB02",
+   "MED03",
+   "RAR04"
+  ],
+  "topics_scored": 43,
+  "unsure_total": 230,
+  "visits_with_note": 92,
+  "visits_without_note": [
+   44,
+   87,
+   95,
+   96,
+   97,
+   98,
+   99,
+   100,
+   101,
+   102,
+   103,
+   104,
+   105,
+   106,
+   107,
+   108,
+   109,
+   110,
+   111,
+   112,
+   113,
+   114,
+   115,
+   116,
+   117,
+   118,
+   119,
+   120,
+   121,
+   122,
+   123,
+   124,
+   125,
+   126,
+   127,
+   128,
+   129,
+   130,
+   131,
+   132,
+   133,
+   134,
+   135,
+   136,
+   137,
+   138,
+   139,
+   140,
+   141,
+   142,
+   143,
+   144,
+   145,
+   146,
+   147,
+   148,
+   149,
+   150,
+   151,
+   152,
+   153,
+   154,
+   155,
+   156,
+   157,
+   158,
+   159,
+   160,
+   161,
+   162,
+   163,
+   164,
+   165,
+   166,
+   167,
+   168,
+   169,
+   170,
+   171,
+   172,
+   173,
+   174,
+   175,
+   176,
+   177,
+   178,
+   179,
+   180,
+   181,
+   182,
+   183,
+   184,
+   185,
+   186,
+   187,
+   188,
+   189,
+   190,
+   191,
+   192,
+   193,
+   194,
+   195,
+   196,
+   197,
+   198,
+   199,
+   200,
+   201,
+   202,
+   203,
+   204,
+   205,
+   206,
+   207,
+   208,
+   209,
+   210,
+   211,
+   212,
+   213,
+   214,
+   215,
+   216,
+   217,
+   218,
+   219,
+   220,
+   221,
+   222,
+   223,
+   224,
+   225,
+   226
+  ],
+  "words_per_visit_max": 28296,
+  "words_per_visit_mean": 6157.1769911504425,
+  "words_per_visit_min": 10
+ },
+ "slide7_why_not_sql": {
+  "pct_relevant_evidence_only_in_text": 11.239495798319327,
+  "pct_visits_with_diagnoses": 39.823008849557525,
+  "pct_visits_with_medications": 25.663716814159294,
+  "pct_visits_with_note": 40.70796460176991,
+  "pct_visits_with_procedures": 31.41592920353982
+ },
+ "slide9_passages": {
+  "longest_query_tokens": 32,
+  "median_per_visit": 1.0,
+  "passages_total": 12285,
+  "token_check_long_lines_split": 10,
+  "token_check_longest_query_tokens": 32,
+  "token_check_median_per_visit": 1.0,
+  "token_check_ok": true,
+  "token_check_passages_total": 12285,
+  "token_check_token_limit": 512,
+  "token_check_windows_split": 4823,
+  "windows_split_for_tokens": 4823
+ },
+ "slides19_21_hypotheses": {
+  "s2_lay": {
+   "held": true,
+   "numbers": {
+    "S2-S1 on lay": 0.0019835635945174503,
+    "S2-S1 on other wordings": -0.013771532511239117
+   },
+   "rule": "S2-S1 larger on lay wording than the mean of the other four"
+  },
+  "s2_negation_shorthand": {
+   "held": false,
+   "numbers": {
+    "S2-S1 on NEG+ABB topics": -0.009978046311007491,
+    "S2-S1 on other topics": -0.010815200253445465,
+    "S2-S1 on other wordings": -0.007555618551665743,
+    "S2-S1 on shorthand": -0.02288009224377605
+   },
+   "rule": "S2-S1 larger on NEG+ABB topics than the others AND larger on shorthand than the other four"
+  },
+  "s5_long_inferential_S5a": {
+   "held": false,
+   "numbers": {
+    "S5a-S4 on LNL+INF topics": -0.08572538930301632,
+    "S5a-S4 on other topics": -0.05342820226878312
+   },
+   "rule": "S5a-S4 larger on LNL and INF topics than on the others"
+  },
+  "s5_long_inferential_S5b": {
+   "held": false,
+   "numbers": {
+    "S5b-S4 on LNL+INF topics": -0.0401750194255138,
+    "S5b-S4 on other topics": -0.026235894270731096
+   },
+   "rule": "S5b-S4 larger on LNL and INF topics than on the others"
+  },
+  "wording": {
+   "held": true,
+   "numbers": {
+    "S1": {
+     "clinical": 0.38185668651066307,
+     "lay": 0.3815288056052671,
+     "misspelling": 0.3472087516390406
+    },
+    "S3": {
+     "clinical": 0.5070856924395885,
+     "lay": 0.4571898525770738,
+     "misspelling": 0.4919205975673379
+    }
+   },
+   "rule": "S1 and S3: lay < clinical and misspelling < clinical (mean AP over topics)"
+  }
+ }
+}

@@ -1,0 +1,315 @@
+{
+ "per_topic": {
+  "ABB01": {
+   "not_relevant": 81,
+   "question_type": "ABB",
+   "relevant": 17,
+   "topic_area": "Symptoms and findings",
+   "unsure": 6
+  },
+  "ABB02": {
+   "not_relevant": 102,
+   "question_type": "ABB",
+   "relevant": 1,
+   "topic_area": "Medications and treatment",
+   "unsure": 1
+  },
+  "ABB03": {
+   "not_relevant": 92,
+   "question_type": "ABB",
+   "relevant": 8,
+   "topic_area": "Preventive care and screening",
+   "unsure": 4
+  },
+  "ABB04": {
+   "not_relevant": 101,
+   "question_type": "ABB",
+   "relevant": 2,
+   "topic_area": "Lifestyle and health behaviors",
+   "unsure": 1
+  },
+  "ABB05": {
+   "not_relevant": 59,
+   "question_type": "ABB",
+   "relevant": 39,
+   "topic_area": "Communication and visit experience",
+   "unsure": 6
+  },
+  "INF01": {
+   "not_relevant": 84,
+   "question_type": "INF",
+   "relevant": 17,
+   "topic_area": "Symptoms and findings",
+   "unsure": 3
+  },
+  "INF02": {
+   "not_relevant": 100,
+   "question_type": "INF",
+   "relevant": 3,
+   "topic_area": "Medications and treatment",
+   "unsure": 1
+  },
+  "INF03": {
+   "not_relevant": 70,
+   "question_type": "INF",
+   "relevant": 17,
+   "topic_area": "Preventive care and screening",
+   "unsure": 17
+  },
+  "INF04": {
+   "not_relevant": 77,
+   "question_type": "INF",
+   "relevant": 19,
+   "topic_area": "Lifestyle and health behaviors",
+   "unsure": 8
+  },
+  "INF05": {
+   "not_relevant": 52,
+   "question_type": "INF",
+   "relevant": 46,
+   "topic_area": "Communication and visit experience",
+   "unsure": 6
+  },
+  "INF05a": {
+   "not_relevant": 71,
+   "question_type": "INF",
+   "relevant": 30,
+   "topic_area": "Communication and visit experience",
+   "unsure": 3
+  },
+  "INF05b": {
+   "not_relevant": 23,
+   "question_type": "INF",
+   "relevant": 72,
+   "topic_area": "Communication and visit experience",
+   "unsure": 9
+  },
+  "INF05c": {
+   "not_relevant": 33,
+   "question_type": "INF",
+   "relevant": 56,
+   "topic_area": "Communication and visit experience",
+   "unsure": 15
+  },
+  "LNL01": {
+   "not_relevant": 83,
+   "question_type": "LNL",
+   "relevant": 17,
+   "topic_area": "Symptoms and findings",
+   "unsure": 4
+  },
+  "LNL02": {
+   "not_relevant": 91,
+   "question_type": "LNL",
+   "relevant": 7,
+   "topic_area": "Medications and treatment",
+   "unsure": 6
+  },
+  "LNL03": {
+   "not_relevant": 83,
+   "question_type": "LNL",
+   "relevant": 20,
+   "topic_area": "Preventive care and screening",
+   "unsure": 1
+  },
+  "LNL04": {
+   "not_relevant": 83,
+   "question_type": "LNL",
+   "relevant": 16,
+   "topic_area": "Lifestyle and health behaviors",
+   "unsure": 5
+  },
+  "LNL05": {
+   "not_relevant": 82,
+   "question_type": "LNL",
+   "relevant": 15,
+   "topic_area": "Communication and visit experience",
+   "unsure": 7
+  },
+  "MED01": {
+   "not_relevant": 36,
+   "question_type": "MED",
+   "relevant": 65,
+   "topic_area": "Symptoms and findings",
+   "unsure": 3
+  },
+  "MED02": {
+   "not_relevant": 50,
+   "question_type": "MED",
+   "relevant": 39,
+   "topic_area": "Medications and treatment",
+   "unsure": 15
+  },
+  "MED03": {
+   "not_relevant": 103,
+   "question_type": "MED",
+   "relevant": 1,
+   "topic_area": "Preventive care and screening",
+   "unsure": 0
+  },
+  "MED04": {
+   "not_relevant": 99,
+   "question_type": "MED",
+   "relevant": 4,
+   "topic_area": "Lifestyle and health behaviors",
+   "unsure": 1
+  },
+  "MED05": {
+   "not_relevant": 64,
+   "question_type": "MED",
+   "relevant": 38,
+   "topic_area": "Communication and visit experience",
+   "unsure": 2
+  },
+  "NEG01": {
+   "not_relevant": 88,
+   "question_type": "NEG",
+   "relevant": 12,
+   "topic_area": "Symptoms and findings",
+   "unsure": 4
+  },
+  "NEG02": {
+   "not_relevant": 72,
+   "question_type": "NEG",
+   "relevant": 27,
+   "topic_area": "Medications and treatment",
+   "unsure": 5
+  },
+  "NEG03": {
+   "not_relevant": 78,
+   "question_type": "NEG",
+   "relevant": 20,
+   "topic_area": "Preventive care and screening",
+   "unsure": 6
+  },
+  "NEG04": {
+   "not_relevant": 89,
+   "question_type": "NEG",
+   "relevant": 15,
+   "topic_area": "Lifestyle and health behaviors",
+   "unsure": 0
+  },
+  "NEG05": {
+   "not_relevant": 57,
+   "question_type": "NEG",
+   "relevant": 44,
+   "topic_area": "Communication and visit experience",
+   "unsure": 3
+  },
+  "PLN01": {
+   "not_relevant": 97,
+   "question_type": "PLN",
+   "relevant": 5,
+   "topic_area": "Symptoms and findings",
+   "unsure": 2
+  },
+  "PLN02": {
+   "not_relevant": 76,
+   "question_type": "PLN",
+   "relevant": 21,
+   "topic_area": "Medications and treatment",
+   "unsure": 7
+  },
+  "PLN03": {
+   "not_relevant": 68,
+   "question_type": "PLN",
+   "relevant": 34,
+   "topic_area": "Preventive care and screening",
+   "unsure": 2
+  },
+  "PLN04": {
+   "not_relevant": 56,
+   "question_type": "PLN",
+   "relevant": 42,
+   "topic_area": "Lifestyle and health behaviors",
+   "unsure": 6
+  },
+  "PLN05": {
+   "not_relevant": 51,
+   "question_type": "PLN",
+   "relevant": 36,
+   "topic_area": "Communication and visit experience",
+   "unsure": 17
+  },
+  "RAR01": {
+   "not_relevant": 86,
+   "question_type": "RAR",
+   "relevant": 13,
+   "topic_area": "Symptoms and findings",
+   "unsure": 5
+  },
+  "RAR02": {
+   "not_relevant": 94,
+   "question_type": "RAR",
+   "relevant": 6,
+   "topic_area": "Medications and treatment",
+   "unsure": 4
+  },
+  "RAR03": {
+   "not_relevant": 99,
+   "question_type": "RAR",
+   "relevant": 4,
+   "topic_area": "Preventive care and screening",
+   "unsure": 1
+  },
+  "RAR04": {
+   "not_relevant": 100,
+   "question_type": "RAR",
+   "relevant": 1,
+   "topic_area": "Lifestyle and health behaviors",
+   "unsure": 3
+  },
+  "RAR05": {
+   "not_relevant": 101,
+   "question_type": "RAR",
+   "relevant": 2,
+   "topic_area": "Communication and visit experience",
+   "unsure": 1
+  },
+  "TMP01": {
+   "not_relevant": 59,
+   "question_type": "TMP",
+   "relevant": 37,
+   "topic_area": "Symptoms and findings",
+   "unsure": 8
+  },
+  "TMP02": {
+   "not_relevant": 72,
+   "question_type": "TMP",
+   "relevant": 15,
+   "topic_area": "Medications and treatment",
+   "unsure": 17
+  },
+  "TMP03": {
+   "not_relevant": 88,
+   "question_type": "TMP",
+   "relevant": 5,
+   "topic_area": "Preventive care and screening",
+   "unsure": 11
+  },
+  "TMP04": {
+   "not_relevant": 85,
+   "question_type": "TMP",
+   "relevant": 18,
+   "topic_area": "Lifestyle and health behaviors",
+   "unsure": 1
+  },
+  "TMP05": {
+   "not_relevant": 55,
+   "question_type": "TMP",
+   "relevant": 46,
+   "topic_area": "Communication and visit experience",
+   "unsure": 3
+  }
+ },
+ "relevant_max": 72,
+ "relevant_median": 17.0,
+ "relevant_min": 1,
+ "topics_excluded": [],
+ "topics_one_relevant": [
+  "ABB02",
+  "MED03",
+  "RAR04"
+ ],
+ "unsure_total": 230
+}

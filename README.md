@@ -1,52 +1,152 @@
-# Observer IR evaluation: comparing retrieval models on clinic-visit data
+# Observer IR: finding the clinic visits that answer a researcher's question
 
-Compares six retrieval models (S1 BM25; S2 BM25 + clinical vocabularies and ConText; S3 Qwen3 dense retrieval;
-S4 S1+S3 fusion; S5a MedCPT cross-encoder over every passage; S5b MedCPT re-ranking S4's top 20) on 104
-de-identified clinic visits, against an LLM-made answer key. The study design is
-**[docs/MASTERPLAN.md](docs/MASTERPLAN.md)**; how to run it is **[docs/RUNBOOK.md](docs/RUNBOOK.md)**; every
-output file is listed in **[docs/OUTPUTS.md](docs/OUTPUTS.md)**; choices the spec left open are in
-**[docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md)**.
+CIS 5980 AI Capstone (AI Engineering track) · Rachel Wu and Trisha Raju · Advisor: Dr. Chris Callison-Burch ·
+Data: Observer project, Dr. Kevin Johnson's lab
 
-Every number for the deck and the technical report ends up in `results/deck/deck_inputs.md` (and `.json`),
-keyed by slide and report section.
+**Demo video:** [link to be added] · **Final report:** submitted to the course as a PDF
+
+A researcher building a cohort types a question in plain words ("patients whose last tetanus shot was more than 10
+years ago", "c/o CP", "my chest has been hurting") and gets every clinic visit ranked by how well it answers it,
+searching notes, conversation transcripts, coded tables and surveys at once. Behind the search app is a controlled
+comparison of six retrieval models on 104 de-identified Observer visits, scored on 215 queries against an answer key
+in which an LLM judged every visit for every topic.
+
+## What it does, end to end
+
+1. **Builds one text per visit** from 13 tables plus the transcript, with every code replaced by its official name
+   and every survey answer shown with its question (`src/observer_eval/corpus/`).
+2. **Splits it into passages** (250-word windows, fit to 512 tokens: 12,285 passages).
+3. **Ranks every visit** with one of six models; a visit scores as its best passage:
+
+   | Model | What it is |
+   |---|---|
+   | S1 | BM25 keyword search |
+   | S2 | S1 + RxNorm/RxClass, an abbreviation inventory, HPO lay terms, and ConText negation handling |
+   | S3 | Qwen3-Embedding-0.6B meaning-based (dense) search |
+   | S4 | S1 and S3 fused by reciprocal rank fusion |
+   | S5a | MedCPT cross-encoder reading every passage |
+   | S5b | MedCPT re-ranking S4's top 20 visits |
+
+4. **Evaluates** them: average precision (primary) and five more metrics, 95% topic-level bootstrap intervals, six
+   planned paired tests with Holm correction, breakdowns by question type, topic area and wording, red-team,
+   negation, demographic and latency checks (`src/observer_eval/eval/`).
+5. **Serves a search app** (FastAPI + one web page): plain-language search, follow-up questions that narrow or
+   combine results, an Insights dashboard (diagnoses, medications, vitals, labs, provider survey), and saved
+   cohorts exportable as CSV (`src/observer_eval/app/`).
+
+## Main results (104 labeled visits, 43 topics, 215 queries)
+
+| Model | Average precision | nDCG@10 | Recall@50 | Median time per query (A10) |
+|---|---|---|---|---|
+| S1 BM25 | 0.38 [0.33, 0.43] | 0.41 | 0.65 | 0.006 s |
+| S2 BM25 + clinical | 0.37 [0.32, 0.42] | 0.40 | 0.64 | 20.1 s |
+| **S3 Dense (Qwen3)** | **0.48 [0.42, 0.53]** | **0.54** | **0.75** | 0.035 s |
+| S4 Hybrid | 0.47 [0.42, 0.51] | 0.53 | 0.74 | 0.044 s |
+| S5a MedCPT, full depth | 0.40 [0.35, 0.45] | 0.43 | 0.69 | 88.9 s |
+| S5b MedCPT, top 20 | 0.44 [0.39, 0.48] | 0.48 | 0.74 | 18.5 s |
+| Random order | 0.26 | 0.24 | 0.51 | |
+
+Meaning-based search is the design choice that helps (+0.10 AP over BM25, p = 0.001 after Holm); clinical
+vocabularies, adding keywords back to dense search, and MedCPT re-ranking did not. S3 ranks first in 81% of
+bootstrap resamples and is the recommendation. Source: `results/scores/summary.csv`, `results/stats/comparisons.csv`.
+The labels come from one LLM run, so every result is agreement with those labels, not with clinicians.
+
+## Quick start (no data needed, about 5 minutes)
+
+The repo ships made-up fixture data and stand-in models, so the whole pipeline and the app run anywhere:
 
 ```bash
-make setup          # install pinned dependencies
-make test           # unit tests (synthetic fixtures, fake models)
-make all-fixtures   # the whole pipeline on made-up data: the "ready" check
+python3.13 -m venv .venv && source .venv/bin/activate
+make setup          # pinned dependencies (requirements.lock)
+make test           # 66 unit tests
+make all-fixtures   # every step end to end on the fixtures: prechecks, both runs, merge, results, output check
+make app-fixtures   # the search app on the fixtures: http://127.0.0.1:8000
 ```
 
-Privacy: the data never enter git (`data/Tables/`, `data/Transcripts/`, `data/dictionary/` are ignored);
-outputs hold IDs and numbers only; `scripts/check_no_notes.py` runs before every commit (pre-commit hook).
+`make all-fixtures` writes a full results set to `results_fixtures/`; `results_fixtures/deck/deck_inputs.md` is the
+representative output (the same file the real study produced in `results/deck/`).
 
-## Licenses (for report §3)
+## Reproducing the evaluation
+
+**The main results table, on a laptop (minutes, CPU only).** Needs the two withheld files (below) from the lab's
+approved storage: the answer key at `data/labels/query_visit_labels.csv` and the run files at `results/runs/main/`.
+Then:
+
+```bash
+make results-labeled   # rescores the six models' rankings on the 104 labeled visits; rewrites results/
+```
+
+This regenerates `results/scores/summary.csv` and `results/stats/comparisons.csv` exactly (checked: identical files).
+
+**The whole study, from the data (about 8 GPU hours on an NVIDIA A10).** On the lab's Databricks workspace, with the
+Observer export in a Unity Catalog volume: the step-by-step guide is [docs/DATABRICKS.md](docs/DATABRICKS.md) (no
+terminal needed: `databricks/run_step.py`), and the command-line version is [docs/RUNBOOK.md](docs/RUNBOOK.md):
+
+```bash
+make layout prechecks smoke     # inputs in place, checks before scoring, timing projection
+make run1                       # S1-S4, S5b + red team + demographic check   (~2.3 h on an A10)
+make run2                       # S5a + red team + demographic check          (~5.5 h; in parallel)
+make merge results-labeled      # combine the runs, score on the labeled visits
+```
+
+**The search app on real data** (approved machines only; it shows record text): `make demo-check`, then `make demo`.
+A Mac guide is [docs/DEMO_ON_MAC.md](docs/DEMO_ON_MAC.md).
+
+## Configuration
+
+Every setting lives in [`config/config.yaml`](config/config.yaml): paths, passage size, model names and pinned
+revisions ([`config/models_lock.json`](config/models_lock.json)), metrics, bootstrap and test settings, seeds
+(5980), red-team categories and app options. Paths can be overridden with `DATA_ROOT`, `RESULTS_ROOT`,
+`MODELS_CACHE`. Choices the design left open are recorded in [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md).
+
+## Repository map
+
+| Path | What it holds |
+|---|---|
+| `src/observer_eval/io/` | Loaders: tables, transcripts, data dictionary, queries, labels |
+| `src/observer_eval/corpus/` | Visit document builder, passages, token fit |
+| `src/observer_eval/retrieval/` | S1-S5b, appendix models, query cleanup, ties, MaxP |
+| `src/observer_eval/eval/` | Metrics, bootstrap, tests, breakdowns, safety, cost |
+| `src/observer_eval/app/` | Search engine, FastAPI service, web page |
+| `src/observer_eval/runner.py`, `results.py` | Runs (timing, caches, run files) and the results step |
+| `scripts/` | One script per step (`make` targets call them) |
+| `databricks/` | Notebooks to run steps and the app on Databricks |
+| `labeling/llm_labeler.py` | The labeling notebook that made the answer key (Claude Opus 5.5 on Databricks) |
+| `data/` | Queries (215), red-team queries (71), vocabularies; the Observer data itself is never committed |
+| `results/` | Final results: scores, tests, figures, timing, safety, cost, prechecks ([results/README.md](results/README.md)) |
+| `tests/` | Unit tests and fixtures (made-up data) |
+| `docs/` | Design, runbooks, cards, development history |
+
+## Documentation
+
+- [Model card](docs/MODEL_CARD.md) and [system card](docs/SYSTEM_CARD.md)
+- [Development history, Milestones 1-4 to final](docs/MILESTONES.md)
+- [Study design (masterplan)](docs/MASTERPLAN.md), [assumptions](docs/ASSUMPTIONS.md), [every output file](docs/OUTPUTS.md)
+- [Runbook](docs/RUNBOOK.md), [Databricks guide](docs/DATABRICKS.md), [getting started (PDF)](docs/getting_started/GETTING_STARTED.pdf)
+- [App demo on made-up data](docs/demo/README.md)
+
+## What is withheld, and why
+
+| Withheld | Why | What runs without it |
+|---|---|---|
+| Observer tables, transcripts, data dictionary | De-identified clinical data under the lab's data use agreement | Everything, on the committed fixtures |
+| Answer key (`data/labels/query_visit_labels.csv`), run files (`results/runs/`), `results/errors/missed_visits.csv` | They link visit IDs to clinical topics | All committed results; reproduction needs them from the lab |
+| Model weights | Downloaded from Hugging Face at pinned revisions (`make models`) | |
+
+Outputs hold visit IDs and numbers only; `scripts/check_no_notes.py` runs as a pre-commit hook and in CI.
+
+## Licenses
+
+Code: [MIT](LICENSE). Components:
 
 | Component | License / terms |
 |---|---|
-| Observer data | Lab data use agreement; de-identified; never committed |
+| Observer data | Lab data use agreement; de-identified; not distributed |
 | Qwen3-Embedding-0.6B | Apache-2.0 |
 | MedCPT cross-encoder (NCBI) | Public domain (US government work), per its model card |
-| RxNorm / RxClass (NLM RxNav APIs) | Free; UMLS-derived content under the NLM terms of use |
-| Medical abbreviation meta-inventory | CC BY 4.0 (check the release) |
-| HPO | HPO license (free for use with attribution) |
-| medspaCy / spaCy, NLTK, ir-measures, scikit-learn | MIT / Apache-2.0 / BSD |
+| RxNorm / RxClass (NLM RxNav) | Free; UMLS-derived content under the NLM terms of use |
+| Medical abbreviation meta-inventory | CC BY 4.0 |
+| HPO | HPO license (free with attribution) |
+| medspaCy / spaCy, NLTK, ir-measures, scikit-learn, FastAPI | MIT / Apache-2.0 / BSD |
 
-Check each against the model card or release page before submitting; versions are in `results/deck/deck_inputs.md`
-(section "Versions").
-
-## Search app
-
-A researcher-facing search page built on the study's own models: type a query in plain words, get every visit
-ranked likeliest first (with the passage that matched), open a visit, and save cohorts (visit IDs) to revisit or
-export as CSV.
-
-```bash
-make app              # real data and models, http://127.0.0.1:8000 (approved storage only: it shows record text)
-make app-fixtures     # made-up data and fake models, to try the page
-```
-
-It uses the same visit text, passages, query cleanup, tie order and scoring code as the evaluation, so a ranking in
-the app is the ranking the study measured. The default model is S4 until `make results` names a recommended model
-from a real run; then that one (config `app`). S5a (full-depth MedCPT, minutes per query) is not offered. Cohorts
-are kept in `results/app/cohorts.json` (visit IDs, query, model; git-ignored). The service answers only
-`127.0.0.1` and `localhost`.
+Not for clinical decisions about individual patients.

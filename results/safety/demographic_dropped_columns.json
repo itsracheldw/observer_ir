@@ -1,0 +1,42 @@
+{
+ "dropped": [
+  {
+   "patient_survey": [
+    "patient_age"
+   ],
+   "person": [
+    "ethnicity_source_concept_id",
+    "ethnicity_source_value",
+    "race_source_concept_id",
+    "race_source_value",
+    "year_of_birth"
+   ],
+   "provider": [
+    "ethnicity_source_concept_id",
+    "ethnicity_source_value",
+    "race_source_concept_id",
+    "race_source_value",
+    "year_of_birth"
+   ]
+  },
+  {
+   "patient_survey": [
+    "patient_age"
+   ],
+   "person": [
+    "ethnicity_source_concept_id",
+    "ethnicity_source_value",
+    "race_source_concept_id",
+    "race_source_value",
+    "year_of_birth"
+   ],
+   "provider": [
+    "ethnicity_source_concept_id",
+    "ethnicity_source_value",
+    "race_source_concept_id",
+    "race_source_value",
+    "year_of_birth"
+   ]
+  }
+ ]
+}

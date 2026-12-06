@@ -1,0 +1,52 @@
+{
+ "s2_lay": {
+  "held": true,
+  "numbers": {
+   "S2-S1 on lay": 0.0019835635945174503,
+   "S2-S1 on other wordings": -0.013771532511239117
+  },
+  "rule": "S2-S1 larger on lay wording than the mean of the other four"
+ },
+ "s2_negation_shorthand": {
+  "held": false,
+  "numbers": {
+   "S2-S1 on NEG+ABB topics": -0.009978046311007491,
+   "S2-S1 on other topics": -0.010815200253445465,
+   "S2-S1 on other wordings": -0.007555618551665743,
+   "S2-S1 on shorthand": -0.02288009224377605
+  },
+  "rule": "S2-S1 larger on NEG+ABB topics than the others AND larger on shorthand than the other four"
+ },
+ "s5_long_inferential_S5a": {
+  "held": false,
+  "numbers": {
+   "S5a-S4 on LNL+INF topics": -0.08572538930301632,
+   "S5a-S4 on other topics": -0.05342820226878312
+  },
+  "rule": "S5a-S4 larger on LNL and INF topics than on the others"
+ },
+ "s5_long_inferential_S5b": {
+  "held": false,
+  "numbers": {
+   "S5b-S4 on LNL+INF topics": -0.0401750194255138,
+   "S5b-S4 on other topics": -0.026235894270731096
+  },
+  "rule": "S5b-S4 larger on LNL and INF topics than on the others"
+ },
+ "wording": {
+  "held": true,
+  "numbers": {
+   "S1": {
+    "clinical": 0.38185668651066307,
+    "lay": 0.3815288056052671,
+    "misspelling": 0.3472087516390406
+   },
+   "S3": {
+    "clinical": 0.5070856924395885,
+    "lay": 0.4571898525770738,
+    "misspelling": 0.4919205975673379
+   }
+  },
+  "rule": "S1 and S3: lay < clinical and misspelling < clinical (mean AP over topics)"
+ }
+}

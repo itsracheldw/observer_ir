@@ -1,0 +1,2 @@
+model,metric,mean,ci_low,ci_high,n_topics
+reranker,AP,0.48066987016262025,0.43044683257379446,0.5287261558957898,43
