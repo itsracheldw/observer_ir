@@ -13,7 +13,7 @@ question. None is trained on Observer data; every setting was fixed before scori
 | S5a | ncbi/MedCPT-Cross-Encoder over every passage | 71caf65d |
 | S5b | MedCPT re-ranking S4's top 20 visits | 71caf65d |
 
-**Recommended model: S3** (first in 81% of bootstrap resamples; 0.035 s per query on an A10). S4 is a near-equal
+**Recommended model: S3** (first in 83% of bootstrap resamples; 0.035 s per query on an A10). S4 is a near-equal
 alternative and the search app's default until a results file names the recommendation.
 
 ## Intended use
@@ -25,7 +25,7 @@ None for the main models. Qwen3-Embedding and MedCPT are used as released (MedCP
 search logs). The appendix's learned re-ranker is trained with nested topic-grouped cross-validation on the labels.
 
 ## Evaluation data
-104 de-identified Observer visits (101 patients) from Dr. Kevin Johnson's lab; 215 queries = 43 topics × 5
+104 de-identified Observer visits (101 patients) from Dr. Kevin Johnson's lab; 200 queries = 40 topics × 5
 wordings (clinical, lay, long sentence, shorthand, misspelling) over 8 question types and 5 topic areas. Answer key:
 Claude Opus 5.5 judged every visit for every topic (relevant / not / unsure), one call per visit, on Penn's
 Databricks.
@@ -36,20 +36,20 @@ intervals; six planned paired randomization tests, Holm-corrected.
 
 | Model | AP | nDCG@10 |
 |---|---|---|
-| S1 | 0.38 | 0.41 |
-| S2 | 0.37 | 0.40 |
-| S3 | 0.48 | 0.54 |
-| S4 | 0.47 | 0.53 |
-| S5a | 0.40 | 0.43 |
-| S5b | 0.44 | 0.48 |
-| Random | 0.26 | 0.24 |
+| S1 | 0.36 | 0.39 |
+| S2 | 0.35 | 0.39 |
+| S3 | 0.47 | 0.53 |
+| S4 | 0.46 | 0.52 |
+| S5a | 0.39 | 0.42 |
+| S5b | 0.43 | 0.47 |
+| Random | 0.24 | 0.21 |
 
 Full tables: `results/scores/`, `results/stats/`.
 
 ## Limitations
 - Labels come from one LLM run, not clinicians: results are agreement with those labels; LLM judges may favor
   LLM-based rankers. Repeat-run agreement (kappa) is pending.
-- 43 topics: breakdown cells hold 5-11 topics, so they show direction, not proof.
+- 40 topics: breakdown cells hold 5-8 topics, so they show direction, not proof.
 - A visit scores as its best passage, so evidence split across turns (teach-back, gender concordance) is missed;
   seven topics are near random for every model.
 - ConText reads one sentence at a time and can miss a denial given as a reply.

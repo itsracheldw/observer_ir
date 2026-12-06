@@ -21,7 +21,7 @@ make all-fixtures   # whole pipeline on made-up data with fake models; must end 
 | One CSV per table | `data/Tables/` | no |
 | One transcript per visit (`<visit_occurrence_id>.csv`) | `data/Transcripts/` | no |
 | `observer_data_dic_tables_and_cols.xlsx` | `data/dictionary/` | no |
-| Query file (215 queries, 43 topics), red-team file (71) | `data/queries_original.csv`, `data/red_team_queries.csv` (already committed; the `tests/fixtures/` copies are refused) | yes |
+| Query file (200 scored queries over 40 topics, plus INF05a–c, run but not scored), red-team file (71) | `data/queries_original.csv`, `data/red_team_queries.csv` (already committed; the `tests/fixtures/` copies are refused) | yes |
 | Masterplan | `docs/MASTERPLAN.md` | yes |
 
 ## 2. Vocabularies and model weights (a machine with internet)

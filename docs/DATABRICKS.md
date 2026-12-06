@@ -225,7 +225,7 @@ The versions are pinned in `config/models_lock.json` (committed). Either route g
 On one cluster:
 
 ```bash
-make prechecks               # counts only; labels must show 215 queries x 104 visits
+make prechecks               # counts only; labels must show 215 rows (the 200 scored queries plus INF05a–c) x 104 visits
 make smoke                   # one query through S5a and S5b on the GPU; projects the GPU hours; exit 2 = over budget
 ```
 

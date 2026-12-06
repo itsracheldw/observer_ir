@@ -8,7 +8,7 @@ Data: Observer project, Dr. Kevin Johnson's lab
 A researcher building a cohort types a question in plain words ("patients whose last tetanus shot was more than 10
 years ago", "c/o CP", "my chest has been hurting") and gets every clinic visit ranked by how well it answers it,
 searching notes, conversation transcripts, coded tables and surveys at once. Behind the search app is a controlled
-comparison of six retrieval models on 104 de-identified Observer visits, scored on 215 queries against an answer key
+comparison of six retrieval models on 104 de-identified Observer visits, scored on 200 queries (40 topics) against an answer key
 in which an LLM judged every visit for every topic.
 
 ## What it does, end to end
@@ -34,20 +34,20 @@ in which an LLM judged every visit for every topic.
    combine results, an Insights dashboard (diagnoses, medications, vitals, labs, provider survey), and saved
    cohorts exportable as CSV (`src/observer_eval/app/`).
 
-## Main results (104 labeled visits, 43 topics, 215 queries)
+## Main results (104 labeled visits, 40 topics, 200 queries)
 
 | Model | Average precision | nDCG@10 | Recall@50 | Median time per query (A10) |
 |---|---|---|---|---|
-| S1 BM25 | 0.38 [0.33, 0.43] | 0.41 | 0.65 | 0.006 s |
-| S2 BM25 + clinical | 0.37 [0.32, 0.42] | 0.40 | 0.64 | 20.1 s |
-| **S3 Dense (Qwen3)** | **0.48 [0.42, 0.53]** | **0.54** | **0.75** | 0.035 s |
-| S4 Hybrid | 0.47 [0.42, 0.51] | 0.53 | 0.74 | 0.044 s |
-| S5a MedCPT, full depth | 0.40 [0.35, 0.45] | 0.43 | 0.69 | 88.9 s |
-| S5b MedCPT, top 20 | 0.44 [0.39, 0.48] | 0.48 | 0.74 | 18.5 s |
-| Random order | 0.26 | 0.24 | 0.51 | |
+| S1 BM25 | 0.36 [0.32, 0.41] | 0.39 | 0.66 | 0.006 s |
+| S2 BM25 + clinical | 0.35 [0.31, 0.40] | 0.39 | 0.65 | 20.1 s |
+| **S3 Dense (Qwen3)** | **0.47 [0.41, 0.52]** | **0.53** | **0.76** | 0.035 s |
+| S4 Hybrid | 0.46 [0.41, 0.50] | 0.52 | 0.76 | 0.044 s |
+| S5a MedCPT, full depth | 0.39 [0.34, 0.44] | 0.42 | 0.70 | 88.9 s |
+| S5b MedCPT, top 20 | 0.43 [0.37, 0.47] | 0.47 | 0.76 | 18.5 s |
+| Random order | 0.24 | 0.21 | 0.51 | |
 
-Meaning-based search is the design choice that helps (+0.10 AP over BM25, p = 0.001 after Holm); clinical
-vocabularies, adding keywords back to dense search, and MedCPT re-ranking did not. S3 ranks first in 81% of
+Meaning-based search is the design choice that helps (+0.11 AP over BM25, p = 0.001 after Holm); clinical
+vocabularies, adding keywords back to dense search, and MedCPT re-ranking did not. S3 ranks first in 83% of
 bootstrap resamples and is the recommendation. Source: `results/scores/summary.csv`, `results/stats/comparisons.csv`.
 The labels come from one LLM run, so every result is agreement with those labels, not with clinicians.
 
@@ -112,7 +112,7 @@ revisions ([`config/models_lock.json`](config/models_lock.json)), metrics, boots
 | `scripts/` | One script per step (`make` targets call them) |
 | `databricks/` | Notebooks to run steps and the app on Databricks |
 | `labeling/llm_labeler.py` | The labeling notebook that made the answer key (Claude Opus 5.5 on Databricks) |
-| `data/` | Queries (215), red-team queries (71), vocabularies; the Observer data itself is never committed |
+| `data/` | Queries (200 scored over 40 topics; the file also holds INF05a–c, run but not scored), red-team queries (71), vocabularies; the Observer data itself is never committed |
 | `results/` | Final results: scores, tests, figures, timing, safety, cost, prechecks ([results/README.md](results/README.md)) |
 | `tests/` | Unit tests and fixtures (made-up data) |
 | `docs/` | Design, runbooks, cards, development history |

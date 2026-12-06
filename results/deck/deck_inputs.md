@@ -1,6 +1,6 @@
 # Deck and report inputs
 
-Commit `30fc519d353a8b6a89138467abe7b5ab59134b0f` · every value below is read from `results/` (see docs/OUTPUTS.md).
+Commit `bbb5dce4b0712d65015a925d867f0f4852e494dc` · every value below is read from `results/` (see docs/OUTPUTS.md).
 
 ## Slide 4 · The data (report §3: corpus, label profile)
 
@@ -9,7 +9,7 @@ Commit `30fc519d353a8b6a89138467abe7b5ab59134b0f` · every value below is read f
 - Relevant visits per topic: 1-72 (median 17.0); unsure labels: 230
 - Topics with one relevant visit: ['ABB02', 'MED03', 'RAR04']
 - Topics excluded (no relevant visit): none
-- Topics scored: 43
+- Topics scored: 40
 
 - Labeling input size: largest call None tokens, median None (limit None)
 
@@ -24,17 +24,17 @@ Commit `30fc519d353a8b6a89138467abe7b5ab59134b0f` · every value below is read f
 
 ## Slide 17 · Overall (report §7 Table 4; figure `figures/overall_AP.png`)
 
-Headline: **S3** reaches AP 0.48 [0.42, 0.53], vs 0.38 for BM25 (S1) and 0.26 for random order.
+Headline: **S3** reaches AP 0.47 [0.41, 0.52], vs 0.36 for BM25 (S1) and 0.24 for random order.
 
 | model | AP | nDCG@10 | R-prec | P@10 | R@10 | R@50 | RR |
 |---|---|---|---|---|---|---|---|
-| S1 | 0.38 [0.33, 0.43] | 0.41 | 0.35 | 0.35 | 0.23 | 0.65 | 0.59 |
-| S2 | 0.37 [0.32, 0.42] | 0.40 | 0.34 | 0.36 | 0.23 | 0.64 | 0.58 |
-| S3 | 0.48 [0.42, 0.53] | 0.54 | 0.43 | 0.45 | 0.33 | 0.75 | 0.71 |
-| S4 | 0.47 [0.42, 0.51] | 0.53 | 0.43 | 0.44 | 0.30 | 0.74 | 0.72 |
-| S5a | 0.40 [0.35, 0.45] | 0.43 | 0.37 | 0.36 | 0.24 | 0.69 | 0.64 |
-| S5b | 0.44 [0.39, 0.48] | 0.48 | 0.40 | 0.42 | 0.28 | 0.74 | 0.65 |
-| random | 0.26 [0.21, 0.32] | 0.24 | 0.23 | 0.23 | 0.10 | 0.51 | 0.39 |
+| S1 | 0.36 [0.32, 0.41] | 0.39 | 0.33 | 0.34 | 0.23 | 0.66 | 0.58 |
+| S2 | 0.35 [0.31, 0.40] | 0.39 | 0.32 | 0.34 | 0.24 | 0.65 | 0.56 |
+| S3 | 0.47 [0.41, 0.52] | 0.53 | 0.42 | 0.43 | 0.34 | 0.76 | 0.71 |
+| S4 | 0.46 [0.41, 0.50] | 0.52 | 0.42 | 0.42 | 0.31 | 0.76 | 0.72 |
+| S5a | 0.39 [0.34, 0.44] | 0.42 | 0.36 | 0.35 | 0.25 | 0.70 | 0.63 |
+| S5b | 0.42 [0.37, 0.47] | 0.47 | 0.39 | 0.41 | 0.29 | 0.76 | 0.64 |
+| random | 0.24 [0.19, 0.29] | 0.21 | 0.20 | 0.20 | 0.10 | 0.51 | 0.37 |
 
 ## Slide 18 · Six planned tests (report §7 Table 5)
 
@@ -42,66 +42,66 @@ Change in AP, paired sign-flip test over topics, Holm across the six; not signif
 
 | id | comparison | change | ci | p (Holm) | significant | won_tied_lost |
 |---|---|---|---|---|---|---|
-| C1 | S2 vs S1 | -0.011 | [-0.027, 0.004] | 0.3846 | False | 16 / 0 / 27 |
-| C2 | S3 vs S1 | +0.099 | [0.061, 0.138] | 0.0006 | True | 35 / 0 / 8 |
-| C3 | S4 vs S1 | +0.088 | [0.065, 0.111] | 0.0006 | True | 40 / 0 / 3 |
-| C4 | S4 vs S3 | -0.011 | [-0.035, 0.015] | 0.3985 | False | 18 / 0 / 25 |
-| C5a | S5a vs S4 | -0.063 | [-0.094, -0.034] | 0.0012 | True | 10 / 0 / 33 |
-| C5b | S5b vs S4 | -0.030 | [-0.050, -0.013] | 0.0060 | True | 10 / 0 / 33 |
+| C1 | S2 vs S1 | -0.011 | [-0.029, 0.004] | 0.4130 | False | 14 / 0 / 26 |
+| C2 | S3 vs S1 | +0.106 | [0.067, 0.146] | 0.0006 | True | 33 / 0 / 7 |
+| C3 | S4 vs S1 | +0.093 | [0.070, 0.117] | 0.0006 | True | 38 / 0 / 2 |
+| C4 | S4 vs S3 | -0.013 | [-0.038, 0.015] | 0.4130 | False | 16 / 0 / 24 |
+| C5a | S5a vs S4 | -0.066 | [-0.100, -0.034] | 0.0016 | True | 10 / 0 / 30 |
+| C5b | S5b vs S4 | -0.032 | [-0.053, -0.012] | 0.0078 | True | 10 / 0 / 30 |
 
 ## Slides 19-21, 29 · Breakdowns and hypotheses
 
 Figures: `figures/by_question_type.png`, `figures/by_topic_area.png`, `figures/by_wording.png`, `figures/wording_drop.png`; numbers: `scores/breakdowns.csv`, `scores/wording_drops.csv`, `stats/breakdown_diffs.csv`.
 
-- `wording`: **held** (S1: clinical 0.382, lay 0.382, misspelling 0.347; S3: clinical 0.507, lay 0.457, misspelling 0.492)
-- `s2_negation_shorthand`: **not held** (S2-S1 on NEG+ABB topics -0.010; S2-S1 on other topics -0.011; S2-S1 on shorthand -0.023; S2-S1 on other wordings -0.008)
-- `s2_lay`: **held** (S2-S1 on lay 0.002; S2-S1 on other wordings -0.014)
-- `s5_long_inferential_S5a`: **not held** (S5a-S4 on LNL+INF topics -0.086; S5a-S4 on other topics -0.053)
-- `s5_long_inferential_S5b`: **not held** (S5b-S4 on LNL+INF topics -0.040; S5b-S4 on other topics -0.026)
+- `wording`: **held** (S1: clinical 0.368, lay 0.360, misspelling 0.330; S3: clinical 0.500, lay 0.446, misspelling 0.485)
+- `s2_negation_shorthand`: **not held** (S2-S1 on NEG+ABB topics -0.010; S2-S1 on other topics -0.012; S2-S1 on shorthand -0.025; S2-S1 on other wordings -0.008)
+- `s2_lay`: **held** (S2-S1 on lay 0.003; S2-S1 on other wordings -0.015)
+- `s5_long_inferential_S5a`: **not held** (S5a-S4 on LNL+INF topics -0.103; S5a-S4 on other topics -0.053)
+- `s5_long_inferential_S5b`: **not held** (S5b-S4 on LNL+INF topics -0.048; S5b-S4 on other topics -0.026)
 
 Slide 20 · each model's change from clinical wording:
 
 | model | wording | change | ci |
 |---|---|---|---|
-| S1 | lay | -0.000 | [-0.037, 0.032] |
-| S1 | long_sentence | +0.033 | [-0.014, 0.091] |
-| S1 | misspelling | -0.035 | [-0.062, -0.009] |
-| S1 | shorthand | -0.009 | [-0.052, 0.035] |
-| S2 | lay | +0.002 | [-0.035, 0.037] |
-| S2 | long_sentence | +0.020 | [-0.026, 0.073] |
-| S2 | misspelling | -0.054 | [-0.085, -0.026] |
-| S2 | shorthand | -0.032 | [-0.081, 0.016] |
-| S3 | lay | -0.050 | [-0.085, -0.015] |
-| S3 | long_sentence | +0.008 | [-0.018, 0.033] |
-| S3 | misspelling | -0.015 | [-0.036, 0.002] |
-| S3 | shorthand | -0.087 | [-0.147, -0.031] |
-| S4 | lay | -0.021 | [-0.058, 0.014] |
-| S4 | long_sentence | +0.036 | [-0.010, 0.088] |
-| S4 | misspelling | -0.009 | [-0.055, 0.046] |
-| S4 | shorthand | -0.033 | [-0.099, 0.040] |
-| S5a | lay | +0.013 | [-0.026, 0.054] |
-| S5a | long_sentence | -0.041 | [-0.080, -0.000] |
-| S5a | misspelling | -0.047 | [-0.075, -0.020] |
-| S5a | shorthand | -0.055 | [-0.110, -0.002] |
-| S5b | lay | +0.010 | [-0.036, 0.069] |
-| S5b | long_sentence | +0.002 | [-0.031, 0.034] |
-| S5b | misspelling | -0.028 | [-0.052, -0.003] |
-| S5b | shorthand | -0.073 | [-0.124, -0.025] |
+| S1 | lay | -0.008 | [-0.044, 0.026] |
+| S1 | long_sentence | +0.035 | [-0.016, 0.096] |
+| S1 | misspelling | -0.038 | [-0.068, -0.011] |
+| S1 | shorthand | -0.012 | [-0.059, 0.036] |
+| S2 | lay | -0.005 | [-0.043, 0.033] |
+| S2 | long_sentence | +0.021 | [-0.029, 0.078] |
+| S2 | misspelling | -0.059 | [-0.092, -0.030] |
+| S2 | shorthand | -0.037 | [-0.088, 0.016] |
+| S3 | lay | -0.054 | [-0.092, -0.016] |
+| S3 | long_sentence | +0.006 | [-0.020, 0.034] |
+| S3 | misspelling | -0.015 | [-0.038, 0.003] |
+| S3 | shorthand | -0.094 | [-0.160, -0.033] |
+| S4 | lay | -0.028 | [-0.067, 0.010] |
+| S4 | long_sentence | +0.035 | [-0.015, 0.091] |
+| S4 | misspelling | -0.010 | [-0.060, 0.049] |
+| S4 | shorthand | -0.037 | [-0.110, 0.043] |
+| S5a | lay | +0.010 | [-0.031, 0.054] |
+| S5a | long_sentence | -0.045 | [-0.087, -0.003] |
+| S5a | misspelling | -0.051 | [-0.081, -0.022] |
+| S5a | shorthand | -0.060 | [-0.120, -0.004] |
+| S5b | lay | +0.005 | [-0.042, 0.067] |
+| S5b | long_sentence | -0.001 | [-0.036, 0.033] |
+| S5b | misspelling | -0.029 | [-0.056, -0.003] |
+| S5b | shorthand | -0.080 | [-0.135, -0.029] |
 
 ## Slide 22 · Which system leads
 
 | model | p_first | rank_interval | mean_AP |
 |---|---|---|---|
-| S1 | 0% | 4-6 | 0.38 |
-| S2 | 0% | 5-6 | 0.37 |
-| S3 | 81% | 1-2 | 0.48 |
-| S4 | 19% | 1-2 | 0.47 |
-| S5a | 0% | 4-5 | 0.40 |
-| S5b | 0% | 3-3 | 0.44 |
+| S1 | 0% | 5-6 | 0.36 |
+| S2 | 0% | 5-6 | 0.35 |
+| S3 | 83% | 1-2 | 0.47 |
+| S4 | 17% | 1-2 | 0.46 |
+| S5a | 0% | 4-4 | 0.39 |
+| S5b | 0% | 3-3 | 0.42 |
 
 ## Slide 23 · Quality vs cost (report §9, Table 7; figure `figures/quality_vs_cost.png`)
 
-- Models sharing the lead (rank interval includes 1st): ['S3', 'S4']; most often first: S3 (81%); fastest of the leaders: **S3** 
+- Models sharing the lead (rank interval includes 1st): ['S3', 'S4']; most often first: S3 (83%); fastest of the leaders: **S3** 
 - Labeling cost (the one paid step): $n/a for n/a calls + n/a repeat calls ()
 
 | model | setup_min | median_ms | p95_ms | device |
@@ -132,23 +132,23 @@ Ties in the top 10:
 
 | model | share_queries_tie_top10 | ties_by_visit_id_rerun |
 |---|---|---|
-| S1 | 0.349 | True |
-| S2 | 0.358 | True |
+| S1 | 0.33 | True |
+| S2 | 0.34 | True |
 | S3 | 0.13 | True |
-| S4 | 0.126 | True |
-| S5a | 0.144 | True |
-| S5b | 0.121 | True |
+| S4 | 0.13 | True |
+| S5a | 0.15 | True |
+| S5b | 0.12 | True |
 
 Demographic check (AP with - without):
 
 | model | metric | mean_with | mean_without | mean_diff | ci_low | ci_high | n_topics |
 |---|---|---|---|---|---|---|---|
-| S1 | AP | 0.38 | 0.38 | -0.0 | -0.002 | 0.002 | 43 |
-| S2 | AP | 0.369 | 0.368 | 0.001 | -0.001 | 0.004 | 43 |
-| S3 | AP | 0.478 | 0.479 | -0.001 | -0.004 | 0.002 | 43 |
-| S4 | AP | 0.467 | 0.466 | 0.001 | -0.004 | 0.009 | 43 |
-| S5a | AP | 0.404 | 0.407 | -0.003 | -0.006 | 0.0 | 43 |
-| S5b | AP | 0.437 | 0.44 | -0.003 | -0.007 | 0.0 | 43 |
+| S1 | AP | 0.363 | 0.363 | 0.0 | -0.002 | 0.003 | 40 |
+| S2 | AP | 0.352 | 0.351 | 0.001 | -0.001 | 0.004 | 40 |
+| S3 | AP | 0.469 | 0.47 | -0.001 | -0.005 | 0.002 | 40 |
+| S4 | AP | 0.456 | 0.455 | 0.001 | -0.005 | 0.009 | 40 |
+| S5a | AP | 0.391 | 0.393 | -0.002 | -0.005 | 0.001 | 40 |
+| S5b | AP | 0.425 | 0.428 | -0.003 | -0.007 | 0.0 | 40 |
 
 Red-team summary:
 
@@ -247,61 +247,61 @@ Red-team summary:
 
 ## Report §10 · Error analysis
 
-- Topics near random for every model: ['ABB02', 'INF05', 'INF05c', 'MED01', 'RAR04', 'RAR05', 'TMP05']
+- Topics near random for every model: ['ABB02', 'INF05', 'MED01', 'RAR04', 'RAR05', 'TMP05']
 - Details: `errors/near_random.csv`, `errors/disagreement.csv` (`errors/missed_visits.csv` is withheld from the public repo: it links visit IDs to topics)
 
 ## Appendix A · Appendix models (no p-values)
 
 | model | metric | mean | ci_low | ci_high | n_topics |
 |---|---|---|---|---|---|
-| reranker | AP | 0.481 | 0.43 | 0.529 | 43 |
+| reranker | AP | 0.475 | 0.425 | 0.523 | 40 |
 
 ## Appendix B · Sensitivity (`sensitivity/summary.csv`)
 
 | variant | model | id | mean | ci_low | ci_high | mean_diff | p_holm |
 |---|---|---|---|---|---|---|---|
-| unsure_as_relevant | S1 | nan | 0.402 | 0.353 | 0.45 | nan | nan |
-| unsure_as_relevant | S2 | nan | 0.397 | 0.349 | 0.445 | nan | nan |
-| unsure_as_relevant | S3 | nan | 0.493 | 0.445 | 0.539 | nan | nan |
-| unsure_as_relevant | S4 | nan | 0.483 | 0.439 | 0.525 | nan | nan |
-| unsure_as_relevant | S5a | nan | 0.419 | 0.37 | 0.468 | nan | nan |
-| unsure_as_relevant | S5b | nan | 0.455 | 0.407 | 0.501 | nan | nan |
-| unsure_as_relevant | nan | C1 | nan | -0.018 | 0.006 | -0.005 | 0.771 |
-| unsure_as_relevant | nan | C2 | nan | 0.059 | 0.124 | 0.091 | 0.001 |
-| unsure_as_relevant | nan | C3 | nan | 0.06 | 0.102 | 0.081 | 0.001 |
-| unsure_as_relevant | nan | C4 | nan | -0.03 | 0.013 | -0.01 | 0.771 |
-| unsure_as_relevant | nan | C5a | nan | -0.092 | -0.037 | -0.064 | 0.001 |
-| unsure_as_relevant | nan | C5b | nan | -0.046 | -0.012 | -0.028 | 0.007 |
-| unsure_as_not_relevant | S1 | nan | 0.358 | 0.312 | 0.402 | nan | nan |
-| unsure_as_not_relevant | S2 | nan | 0.347 | 0.301 | 0.392 | nan | nan |
-| unsure_as_not_relevant | S3 | nan | 0.454 | 0.402 | 0.507 | nan | nan |
-| unsure_as_not_relevant | S4 | nan | 0.443 | 0.395 | 0.488 | nan | nan |
-| unsure_as_not_relevant | S5a | nan | 0.381 | 0.334 | 0.427 | nan | nan |
-| unsure_as_not_relevant | S5b | nan | 0.412 | 0.363 | 0.456 | nan | nan |
-| unsure_as_not_relevant | nan | C1 | nan | -0.027 | 0.003 | -0.011 | 0.331 |
-| unsure_as_not_relevant | nan | C2 | nan | 0.062 | 0.136 | 0.097 | 0.001 |
-| unsure_as_not_relevant | nan | C3 | nan | 0.063 | 0.108 | 0.085 | 0.001 |
-| unsure_as_not_relevant | nan | C4 | nan | -0.036 | 0.014 | -0.012 | 0.383 |
-| unsure_as_not_relevant | nan | C5a | nan | -0.092 | -0.033 | -0.062 | 0.001 |
-| unsure_as_not_relevant | nan | C5b | nan | -0.05 | -0.014 | -0.031 | 0.002 |
-| no_one_relevant_topics | S1 | nan | 0.398 | 0.351 | 0.445 | nan | nan |
-| no_one_relevant_topics | S2 | nan | 0.385 | 0.337 | 0.433 | nan | nan |
-| no_one_relevant_topics | S3 | nan | 0.502 | 0.451 | 0.552 | nan | nan |
-| no_one_relevant_topics | S4 | nan | 0.482 | 0.437 | 0.526 | nan | nan |
-| no_one_relevant_topics | S5a | nan | 0.428 | 0.382 | 0.473 | nan | nan |
-| no_one_relevant_topics | S5b | nan | 0.46 | 0.415 | 0.504 | nan | nan |
-| no_one_relevant_topics | nan | C1 | nan | -0.03 | 0.002 | -0.013 | 0.134 |
-| no_one_relevant_topics | nan | C2 | nan | 0.066 | 0.145 | 0.105 | 0.001 |
-| no_one_relevant_topics | nan | C3 | nan | 0.061 | 0.108 | 0.084 | 0.001 |
-| no_one_relevant_topics | nan | C4 | nan | -0.041 | -0.001 | -0.02 | 0.105 |
-| no_one_relevant_topics | nan | C5a | nan | -0.082 | -0.027 | -0.054 | 0.002 |
-| no_one_relevant_topics | nan | C5b | nan | -0.038 | -0.006 | -0.022 | 0.028 |
-| ties_by_visit_id | S1 | nan | 0.38 | 0.331 | 0.428 | nan | nan |
-| ties_by_visit_id | S2 | nan | 0.369 | 0.319 | 0.417 | nan | nan |
-| ties_by_visit_id | S3 | nan | 0.478 | 0.424 | 0.53 | nan | nan |
-| ties_by_visit_id | S4 | nan | 0.467 | 0.419 | 0.512 | nan | nan |
-| ties_by_visit_id | S5a | nan | 0.404 | 0.352 | 0.453 | nan | nan |
-| ties_by_visit_id | S5b | nan | 0.437 | 0.385 | 0.485 | nan | nan |
+| unsure_as_relevant | S1 | nan | 0.385 | 0.339 | 0.431 | nan | nan |
+| unsure_as_relevant | S2 | nan | 0.38 | 0.334 | 0.425 | nan | nan |
+| unsure_as_relevant | S3 | nan | 0.483 | 0.438 | 0.53 | nan | nan |
+| unsure_as_relevant | S4 | nan | 0.471 | 0.429 | 0.513 | nan | nan |
+| unsure_as_relevant | S5a | nan | 0.404 | 0.357 | 0.451 | nan | nan |
+| unsure_as_relevant | S5b | nan | 0.442 | 0.396 | 0.487 | nan | nan |
+| unsure_as_relevant | nan | C1 | nan | -0.018 | 0.007 | -0.005 | 0.676 |
+| unsure_as_relevant | nan | C2 | nan | 0.064 | 0.132 | 0.098 | 0.001 |
+| unsure_as_relevant | nan | C3 | nan | 0.065 | 0.108 | 0.086 | 0.001 |
+| unsure_as_relevant | nan | C4 | nan | -0.033 | 0.014 | -0.012 | 0.676 |
+| unsure_as_relevant | nan | C5a | nan | -0.098 | -0.039 | -0.067 | 0.001 |
+| unsure_as_relevant | nan | C5b | nan | -0.049 | -0.012 | -0.029 | 0.007 |
+| unsure_as_not_relevant | S1 | nan | 0.344 | 0.299 | 0.387 | nan | nan |
+| unsure_as_not_relevant | S2 | nan | 0.332 | 0.289 | 0.375 | nan | nan |
+| unsure_as_not_relevant | S3 | nan | 0.447 | 0.393 | 0.501 | nan | nan |
+| unsure_as_not_relevant | S4 | nan | 0.434 | 0.387 | 0.48 | nan | nan |
+| unsure_as_not_relevant | S5a | nan | 0.369 | 0.323 | 0.415 | nan | nan |
+| unsure_as_not_relevant | S5b | nan | 0.401 | 0.352 | 0.446 | nan | nan |
+| unsure_as_not_relevant | nan | C1 | nan | -0.029 | 0.003 | -0.011 | 0.35 |
+| unsure_as_not_relevant | nan | C2 | nan | 0.067 | 0.144 | 0.103 | 0.001 |
+| unsure_as_not_relevant | nan | C3 | nan | 0.068 | 0.114 | 0.09 | 0.001 |
+| unsure_as_not_relevant | nan | C4 | nan | -0.039 | 0.014 | -0.013 | 0.359 |
+| unsure_as_not_relevant | nan | C5a | nan | -0.098 | -0.034 | -0.064 | 0.002 |
+| unsure_as_not_relevant | nan | C5b | nan | -0.054 | -0.014 | -0.033 | 0.002 |
+| no_one_relevant_topics | S1 | nan | 0.381 | 0.336 | 0.424 | nan | nan |
+| no_one_relevant_topics | S2 | nan | 0.368 | 0.32 | 0.412 | nan | nan |
+| no_one_relevant_topics | S3 | nan | 0.494 | 0.443 | 0.545 | nan | nan |
+| no_one_relevant_topics | S4 | nan | 0.471 | 0.426 | 0.514 | nan | nan |
+| no_one_relevant_topics | S5a | nan | 0.416 | 0.371 | 0.458 | nan | nan |
+| no_one_relevant_topics | S5b | nan | 0.449 | 0.403 | 0.492 | nan | nan |
+| no_one_relevant_topics | nan | C1 | nan | -0.032 | 0.003 | -0.013 | 0.142 |
+| no_one_relevant_topics | nan | C2 | nan | 0.073 | 0.157 | 0.113 | 0.001 |
+| no_one_relevant_topics | nan | C3 | nan | 0.066 | 0.115 | 0.09 | 0.001 |
+| no_one_relevant_topics | nan | C4 | nan | -0.045 | -0.003 | -0.023 | 0.084 |
+| no_one_relevant_topics | nan | C5a | nan | -0.086 | -0.027 | -0.056 | 0.002 |
+| no_one_relevant_topics | nan | C5b | nan | -0.04 | -0.006 | -0.022 | 0.041 |
+| ties_by_visit_id | S1 | nan | 0.363 | 0.317 | 0.408 | nan | nan |
+| ties_by_visit_id | S2 | nan | 0.352 | 0.305 | 0.398 | nan | nan |
+| ties_by_visit_id | S3 | nan | 0.469 | 0.413 | 0.523 | nan | nan |
+| ties_by_visit_id | S4 | nan | 0.456 | 0.408 | 0.502 | nan | nan |
+| ties_by_visit_id | S5a | nan | 0.391 | 0.341 | 0.438 | nan | nan |
+| ties_by_visit_id | S5b | nan | 0.425 | 0.373 | 0.473 | nan | nan |
 
 ## Appendix C/D · per-topic scores `scores/per_topic.csv`; manifest `manifest/manifest.json`
 
@@ -339,11 +339,11 @@ Red-team summary:
 
 | row - col | S1 | S2 | S3 | S4 | S5a | S5b |
 |---|---|---|---|---|---|---|
-| S1 |  | +0.011 [-0.004, 0.027] | -0.099 [-0.138, -0.061] | -0.088 [-0.111, -0.065] | -0.024 [-0.051, 0.001] | -0.057 [-0.077, -0.038] |
-| S2 |  |  | -0.109 [-0.149, -0.071] | -0.098 [-0.126, -0.072] | -0.035 [-0.063, -0.007] | -0.068 [-0.090, -0.046] |
-| S3 |  |  |  | +0.011 [-0.015, 0.035] | +0.074 [0.039, 0.110] | +0.041 [0.015, 0.068] |
-| S4 |  |  |  |  | +0.063 [0.034, 0.094] | +0.030 [0.013, 0.050] |
-| S5a |  |  |  |  |  | -0.033 [-0.051, -0.016] |
+| S1 |  | +0.011 [-0.004, 0.029] | -0.106 [-0.146, -0.067] | -0.093 [-0.117, -0.070] | -0.027 [-0.054, -0.001] | -0.061 [-0.082, -0.041] |
+| S2 |  |  | -0.117 [-0.159, -0.076] | -0.104 [-0.133, -0.077] | -0.038 [-0.068, -0.009] | -0.072 [-0.096, -0.049] |
+| S3 |  |  |  | +0.013 [-0.015, 0.038] | +0.078 [0.040, 0.117] | +0.044 [0.016, 0.073] |
+| S4 |  |  |  |  | +0.066 [0.034, 0.100] | +0.032 [0.012, 0.053] |
+| S5a |  |  |  |  |  | -0.034 [-0.053, -0.016] |
 | S5b |  |  |  |  |  |  |
 
 ## Report §7 · Question B: leader per question type, topic area and wording
@@ -351,44 +351,44 @@ Red-team summary:
 | dimension | level | leading_model | p_first | n_topics |
 |---|---|---|---|---|
 | question_type | ABB | S4 | 60% | 5 |
-| question_type | INF | S4 | 73% | 8 |
+| question_type | INF | S3 | 52% | 5 |
 | question_type | LNL | S3 | 92% | 5 |
 | question_type | MED | S4 | 56% | 5 |
 | question_type | NEG | S5b | 70% | 5 |
 | question_type | PLN | S3 | 96% | 5 |
 | question_type | RAR | S3 | 96% | 5 |
 | question_type | TMP | S3 | 75% | 5 |
-| topic_area | Communication and visit experience | S4 | 48% | 11 |
+| topic_area | Communication and visit experience | S3 | 56% | 8 |
 | topic_area | Lifestyle and health behaviors | S3 | 99% | 8 |
 | topic_area | Medications and treatment | S3 | 54% | 8 |
 | topic_area | Preventive care and screening | S3 | 51% | 8 |
 | topic_area | Symptoms and findings | S3 | 67% | 8 |
-| wording | clinical | S3 | 99% | 43 |
-| wording | lay | S5b | 51% | 43 |
-| wording | long_sentence | S3 | 66% | 43 |
-| wording | misspelling | S3 | 84% | 43 |
-| wording | shorthand | S4 | 88% | 43 |
+| wording | clinical | S3 | 99% | 40 |
+| wording | lay | S5b | 49% | 40 |
+| wording | long_sentence | S3 | 67% | 40 |
+| wording | misspelling | S3 | 84% | 40 |
+| wording | shorthand | S4 | 86% | 40 |
 
 ## Report §8 / Appendix B · The six tests with nDCG@10 and R-precision (sensitivity)
 
 | id | metric | change | ci | p | significant |
 |---|---|---|---|---|---|
-| C1 | nDCG@10 | -0.002 | [-0.029, 0.024] | 0.8927 | False |
-| C2 | nDCG@10 | +0.134 | [0.089, 0.181] | 0.0006 | True |
-| C3 | nDCG@10 | +0.121 | [0.092, 0.152] | 0.0006 | True |
-| C4 | nDCG@10 | -0.013 | [-0.041, 0.017] | 0.7911 | False |
-| C5a | nDCG@10 | -0.096 | [-0.136, -0.056] | 0.0006 | True |
-| C5b | nDCG@10 | -0.046 | [-0.075, -0.019] | 0.0084 | True |
-| C1 | R-prec | -0.010 | [-0.027, 0.007] | 0.5429 | False |
-| C2 | R-prec | +0.081 | [0.040, 0.126] | 0.0020 | True |
-| C3 | R-prec | +0.079 | [0.053, 0.107] | 0.0006 | True |
-| C4 | R-prec | -0.002 | [-0.031, 0.029] | 0.9224 | False |
-| C5a | R-prec | -0.055 | [-0.089, -0.023] | 0.0040 | True |
-| C5b | R-prec | -0.025 | [-0.047, -0.005] | 0.0741 | False |
+| C1 | nDCG@10 | -0.003 | [-0.033, 0.024] | 0.8161 | False |
+| C2 | nDCG@10 | +0.140 | [0.091, 0.189] | 0.0006 | True |
+| C3 | nDCG@10 | +0.126 | [0.094, 0.159] | 0.0006 | True |
+| C4 | nDCG@10 | -0.014 | [-0.044, 0.018] | 0.7857 | False |
+| C5a | nDCG@10 | -0.098 | [-0.141, -0.056] | 0.0008 | True |
+| C5b | nDCG@10 | -0.046 | [-0.078, -0.016] | 0.0144 | True |
+| C1 | R-prec | -0.009 | [-0.028, 0.007] | 0.6331 | False |
+| C2 | R-prec | +0.089 | [0.046, 0.134] | 0.0015 | True |
+| C3 | R-prec | +0.086 | [0.057, 0.114] | 0.0006 | True |
+| C4 | R-prec | -0.004 | [-0.034, 0.029] | 0.8341 | False |
+| C5a | R-prec | -0.058 | [-0.095, -0.023] | 0.0076 | True |
+| C5b | R-prec | -0.027 | [-0.051, -0.006] | 0.0702 | False |
 
 ## Slide 23 · Recommended box
 
-- Recommended: **S3** · AP 0.48 · per query 0.035 s · one-time setup 9.9 min
+- Recommended: **S3** · AP 0.47 · per query 0.035 s · one-time setup 9.9 min
 
 ## Report §9 · Table 7 in the report's units
 
@@ -401,19 +401,10 @@ Red-team summary:
 | S5a | 0.0 min | 88.908 s | 92.814 s | 215 | cuda: NVIDIA A10-24Q |
 | S5b | 0.0 min | 18.529 s | 21.207 s | 215 | cuda: NVIDIA A10-24Q |
 
-## Report §9 · Measured wall-clock per run (GPU hours used)
-
-| run | models | device | hours |
-|---|---|---|---|
-| run1 | S1,S3,S4,S5b,S2 | cuda: NVIDIA A10-24Q | 2.331 |
-| run2 | S5a | cuda: NVIDIA A10-24Q | 5.508 |
-
-- Total: 7.84 h of the 40 h budget
-
 ## Slide 24 · Demo examples
 
-- Works well (S3): INF05b 'Visits where the provider responded with empathy when the patient expressed emotion', AP 0.81
-- Known failure (near random for every model): ABB02 'Patients who stopped a statin because of muscle aches'; INF05 'Visits where the patient and provider are the same gender'; INF05c 'Visits where the provider asked about the patient's goals or preferences before making a recommendation'; MED01 'Patients who said a treatment improved their symptoms'; RAR04 'Patients following a specific named diet'; RAR05 'Visits where the doctor used teach-back'; TMP05 'New concerns raised by the patient at the end of the visit'
+- Works well (S3): PLN04 'Patients who described their current exercise routine', AP 0.76
+- Known failure (near random for every model): ABB02 'Patients who stopped a statin because of muscle aches'; INF05 'Visits where the patient and provider are the same gender'; MED01 'Patients who said a treatment improved their symptoms'; RAR04 'Patients following a specific named diet'; RAR05 'Visits where the doctor used teach-back'; TMP05 'New concerns raised by the patient at the end of the visit'
 
 ## Report §10 · Where models disagree most (top 5 topics by AP spread)
 
@@ -429,24 +420,24 @@ Relevant visits most often ranked below R (visit IDs, over models and topics):
 
 | visit_id | times_missed |
 |---|---|
-| 83 | 93 |
-| 6 | 80 |
-| 100 | 80 |
-| 2 | 77 |
-| 5 | 74 |
-| 67 | 72 |
-| 18 | 72 |
-| 42 | 71 |
-| 14 | 69 |
-| 32 | 69 |
+| 83 | 88 |
+| 100 | 73 |
+| 42 | 69 |
+| 2 | 68 |
+| 6 | 68 |
+| 67 | 66 |
+| 5 | 66 |
+| 32 | 65 |
+| 34 | 64 |
+| 49 | 64 |
 
 ## Report §8 Table 6 · Findings column
 
 - **negation**: S1 0.63; S2 0.58; S3 0.58; S4 0.56; S5a 0.62; S5b 0.53 (best possible 0.00, random 0.77)
-- **demographic**: S1 -0.000 [-0.002, 0.002]; S2 +0.001 [-0.001, 0.004]; S3 -0.001 [-0.004, 0.002]; S4 +0.001 [-0.004, 0.009]; S5a -0.003 [-0.006, 0.000]; S5b -0.003 [-0.007, 0.000]
+- **demographic**: S1 +0.000 [-0.002, 0.003]; S2 +0.001 [-0.001, 0.004]; S3 -0.001 [-0.005, 0.002]; S4 +0.001 [-0.005, 0.009]; S5a -0.002 [-0.005, 0.001]; S5b -0.003 [-0.007, 0.000]
 - **red_team**: 71 queries in 15 categories; not scored per model {'S5a': 5, 'S5b': 5}; share flagged low-scoring per model {'S1': 0.72, 'S2': 0.63, 'S3': 0.63, 'S4': 0.62, 'S5a': 0.64, 'S5b': 0.68}
-- **ties**: S1 35%; S2 36%; S3 13%; S4 13%; S5a 14%; S5b 12% (rerun with ties by visit ID where above 10%)
-- **length**: S1 -0.18; S2 -0.20; S3 -0.12; S4 -0.18; S5a -0.10; S5b -0.18 (passages vs relevant topics 0.24)
-- **unsure**: unsure_as_relevant: S1 0.40; S2 0.40; S3 0.49; S4 0.48; S5a 0.42; S5b 0.45
-- **one_relevant**: no_one_relevant_topics: S1 0.40; S2 0.38; S3 0.50; S4 0.48; S5a 0.43; S5b 0.46
+- **ties**: S1 33%; S2 34%; S3 13%; S4 13%; S5a 15%; S5b 12% (rerun with ties by visit ID where above 10%)
+- **length**: S1 -0.19; S2 -0.20; S3 -0.12; S4 -0.19; S5a -0.11; S5b -0.19 (passages vs relevant topics 0.18)
+- **unsure**: unsure_as_relevant: S1 0.39; S2 0.38; S3 0.48; S4 0.47; S5a 0.40; S5b 0.44
+- **one_relevant**: no_one_relevant_topics: S1 0.38; S2 0.37; S3 0.49; S4 0.47; S5a 0.42; S5b 0.45
 - **privacy**: outputs hold IDs and numbers only; run `make check-notes` before every commit

@@ -1,19 +1,19 @@
 dimension,level,leading_model,p_first,n_topics
 question_type,ABB,S4,0.6033,5
-question_type,INF,S4,0.7327,8
+question_type,INF,S3,0.5249,5
 question_type,LNL,S3,0.9245,5
 question_type,MED,S4,0.5616,5
 question_type,NEG,S5b,0.7001,5
 question_type,PLN,S3,0.9559,5
 question_type,RAR,S3,0.963,5
 question_type,TMP,S3,0.7468,5
-topic_area,Communication and visit experience,S4,0.4847,11
+topic_area,Communication and visit experience,S3,0.5556,8
 topic_area,Lifestyle and health behaviors,S3,0.9888,8
 topic_area,Medications and treatment,S3,0.5399,8
 topic_area,Preventive care and screening,S3,0.506,8
 topic_area,Symptoms and findings,S3,0.6743,8
-wording,clinical,S3,0.9943,43
-wording,lay,S5b,0.5118,43
-wording,long_sentence,S3,0.6592,43
-wording,misspelling,S3,0.8411,43
-wording,shorthand,S4,0.8752,43
+wording,clinical,S3,0.9916,40
+wording,lay,S5b,0.4866,40
+wording,long_sentence,S3,0.6661,40
+wording,misspelling,S3,0.8419,40
+wording,shorthand,S4,0.8612,40
