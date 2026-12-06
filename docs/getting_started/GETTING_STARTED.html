@@ -45,7 +45,7 @@
 <body>
 
 <h1>Getting Started: from data to deck</h1>
-<div class="sub">Clinic-visit retrieval study &middot; branch <code>eval-masterplan</code> &middot; masterplan in
+<div class="sub">Clinic-visit retrieval study &middot; Databricks runs <code>itsrachelwu/observer_ir</code> branch <code>main</code> &middot; masterplan in
 <code>docs/MASTERPLAN.md</code> &middot; written 2026-12-04</div>
 
 <div class="box info"><b>What this guide covers</b>
@@ -102,7 +102,7 @@ after lab/IRB approval for this data.</li>
 
 <h2>2. Before you start: access checklist</h2>
 <ul class="check">
-<li>GitHub access to <code>trishar01/observer_ir</code>, branch <code>eval-masterplan</code>.</li>
+<li>GitHub access to <code>itsrachelwu/observer_ir</code>, branch <code>main</code>: the repo Rachel's Databricks Git folder is connected to. Every change must be merged there to reach Databricks.</li>
 <li>Penn Databricks workspace login, with permission to create clusters from a GPU (A10) policy, or an admin who will create two for you.</li>
 <li>A Unity Catalog volume (or approved workspace folder) for the data, e.g. <code>/Volumes/&lt;catalog&gt;/&lt;schema&gt;/observer</code>; you need read and write.</li>
 <li>Permission to query the model-serving endpoint <code>system.ai.claude-opus-5-5</code>.</li>
@@ -113,9 +113,9 @@ after lab/IRB approval for this data.</li>
 </ul>
 
 <h2>3. Laptop setup and the "ready" check <span class="where mac">MAC</span></h2>
-<pre>git clone https://github.com/trishar01/observer_ir.git observer_eval
+<pre>git clone https://github.com/itsrachelwu/observer_ir.git observer_eval
 cd observer_eval
-git checkout eval-masterplan
+git checkout main
 python3 -m venv .venv
 source .venv/bin/activate
 make setup          # installs the pinned packages in requirements.lock</pre>
@@ -179,8 +179,8 @@ not only the tables. <code>make layout ARGS=--copy-from-repo</code> copies the c
 checks everything.</div>
 
 <h3>6.2 The repo as a Git folder</h3>
-<p>Workspace &rarr; Create &rarr; <b>Git folder</b> &rarr; URL <code>https://github.com/trishar01/observer_ir</code>,
-branch <code>eval-masterplan</code>. The labeling notebook runs from here, and so do the cluster commands.</p>
+<p>Workspace &rarr; Create &rarr; <b>Git folder</b> &rarr; URL <code>https://github.com/itsrachelwu/observer_ir</code>,
+branch <code>main</code> (Rachel's Git folder may already be connected). The labeling notebook runs from here, and so do the cluster commands.</p>
 
 <h3>6.3 Two identical single-node A10 clusters</h3>
 <table>
@@ -197,7 +197,7 @@ HF_HUB_OFFLINE=1                                                        # only w
 </table>
 <p>Start one cluster and open its <b>web terminal</b> (cluster page &rarr; Apps &rarr; Web Terminal):</p>
 <pre>cd /Workspace/Repos/&lt;you&gt;/observer_ir        # or /Workspace/Users/&lt;you&gt;/observer_ir: your Git folder's path
-git checkout eval-masterplan &amp;&amp; git pull
+git checkout main &amp;&amp; git pull
 make setup-databricks                          # pinned packages, keeping the runtime's own torch and CUDA
 make layout ARGS=--copy-from-repo             # must end with READY (labels may still be missing before step 7)</pre>
 <div class="box info"><b>Installing on each cluster</b>
@@ -341,7 +341,7 @@ that output as missing; the report then says "not run".</p>
 <p><b>Bring the results to the Mac:</b> download <code>results/</code> from the volume, except <code>results/runs/</code>
 and <code>results/cache/</code>. Then:</p>
 <pre>make check-notes
-git add results/deck results/figures results/scores results/stats results/safety results/sensitivity \
+git add -f results/deck results/figures results/scores results/stats results/safety results/sensitivity \
         results/appendix results/errors results/timing results/cost results/manifest results/prechecks
 git commit -m "Results from eval-protocol-v1"
 git push</pre>

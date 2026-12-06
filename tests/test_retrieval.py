@@ -210,3 +210,29 @@ def test_unknown_model_and_variant(cfg):
     assert resolve(["S5b"]) == ["S1", "S3", "S4", "S5b"]
     with pytest.raises(ValueError):
         Pipeline(cfg, variant="nope")
+
+
+def test_setup_is_not_timed_as_the_first_query(cfg, monkeypatch):
+    """Embedding every passage (S3's setup) must not land in the first query's time: S4 and S5b include S3's
+    per-query time, and the smoke test multiplies it by every query."""
+    import time
+    from observer_eval.runner import Pipeline
+    p = Pipeline(cfg, run_tag="setup_timing", log=lambda m: None)
+    import observer_eval.retrieval.neural as neural
+    real = neural.load_dense
+
+    def slow(cfg_):
+        enc = real(cfg_)
+        orig = enc.encode
+
+        def encode(texts, is_query=False):
+            if not is_query:
+                time.sleep(0.5)              # a slow one-time embedding of the passages
+            return orig(texts, is_query=is_query)
+        enc.encode = encode
+        return enc
+    monkeypatch.setattr(neural, "load_dense", slow)
+    qs = [(f"t{i}", "chest pain", "") for i in range(2)]
+    _, secs, _ = p.rank_queries(["S3", "S4", "S5b"], qs, progress_every=0)
+    assert secs["S3"]["t0"] < 0.3 and secs["S5b"]["t0"] < 0.3
+    assert p._setup["S3"] >= 0.5

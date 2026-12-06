@@ -37,7 +37,7 @@ Each choice is the most literal reading of docs/MASTERPLAN.md, set in `config/co
 - **Line-based sources** (transcript, structured, survey, lab) pack whole lines into windows of at most 250 words with a
   whole-line overlap of at most 50 words (brief open question 4: whole lines). A single line longer than 250 words
   is split by words; the count is reported (`long_lines_split`).
-- **Token fit:** each passage is counted with the MedCPT tokenizer as a pair with the longest of the 215 queries
+- **Token fit:** each passage is counted with the MedCPT tokenizer as a pair with the longest query in the file
   (`tokenizer(query, passage)` with special tokens); over-limit passages are halved at line or word boundaries until
   each piece fits, for every model.
 
@@ -61,7 +61,7 @@ Each choice is the most literal reading of docs/MASTERPLAN.md, set in `config/co
   plus MaxP (S4 only breaks its exact ties). Setup: S1/S2 index building; S3 model load + embedding every passage
   (the recorded embedding time if the embeddings came from the cache); S5a/S5b model load.
 - **Red-team overflow:** besides the configured `very_long` skip for S5a/S5b, any other red-team query that would be
-  over a model's input limit is recorded as "not scored" instead of stopping the run; for the 215 real queries the
+  over a model's input limit is recorded as "not scored" instead of stopping the run; for the real queries the
   guard stops the run (masterplan 3.5).
 - **Embedding model inputs** are checked against 8192 tokens (`models.dense.max_tokens`).
 

@@ -1,6 +1,7 @@
 # Runbook: from files to every result number
 
-Step-by-step guide with full detail for every step: `docs/getting_started/GETTING_STARTED.pdf`. Running in
+Databricks runs the Git folder connected to `itsrachelwu/observer_ir`, branch `main`: merge changes there, then
+`git pull` in the Git folder; tag that repo. Step-by-step guide with full detail for every step: `docs/getting_started/GETTING_STARTED.pdf`. Running in
 Rachel's Databricks workspace (access, volume, clusters, model weights, runs): `docs/DATABRICKS.md`.
 
 Commands run from the repo root. `make <target>` wraps each script (see the Makefile).
@@ -20,7 +21,7 @@ make all-fixtures   # whole pipeline on made-up data with fake models; must end 
 | One CSV per table | `data/Tables/` | no |
 | One transcript per visit (`<visit_occurrence_id>.csv`) | `data/Transcripts/` | no |
 | `observer_data_dic_tables_and_cols.xlsx` | `data/dictionary/` | no |
-| Query file (215 queries, 43 topics), red-team file (71) | `data/queries_original.csv`, `data/red_team_queries.csv` (already committed; the `tests/fixtures/` copies are refused) | yes |
+| Query file (200 scored queries over 40 topics, plus INF05a–c, run but not scored), red-team file (71) | `data/queries_original.csv`, `data/red_team_queries.csv` (already committed; the `tests/fixtures/` copies are refused) | yes |
 | Masterplan | `docs/MASTERPLAN.md` | yes |
 
 ## 2. Vocabularies and model weights (a machine with internet)
@@ -121,7 +122,7 @@ make sensitivity    # optional
 make results        # every score, test, table, figure, deck_inputs.md, manifest; checks every output exists
 ```
 
-Every number for the deck and the report is now in `results/deck/deck_inputs.md`. Commit `results/` except
+Every number for the deck and the report is now in `results/deck/deck_inputs.md`. Commit `results/` (with `git add -f`: the folder is git-ignored so nothing lands by accident) except
 `results/runs/` and `results/cache/` (run `make check-notes` first).
 
 ## If something stops

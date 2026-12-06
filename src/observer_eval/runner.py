@@ -175,9 +175,17 @@ class Pipeline:
             embed_seconds = None
             if missing:
                 by_hash = {p.hash: p.text for p in self.passages}
+                chunk = 256                                  # save as it goes: a stopped run resumes where it left off
+                done, t0 = 0, time.time()
                 with Timer() as te:
-                    vecs = enc.encode([by_hash[h] for h in missing], is_query=False)
-                store.add(missing, vecs)
+                    for i in range(0, len(missing), chunk):
+                        part = missing[i:i + chunk]
+                        store.add(part, enc.encode([by_hash[h] for h in part], is_query=False))
+                        done += len(part)
+                        el = time.time() - t0
+                        eta = el / done * (len(missing) - done)
+                        print(f"   S3 embedding passages: {done}/{len(missing)} · {el / 60:.1f} min so far · "
+                              f"about {eta / 60:.0f} min left", flush=True)
                 if len(missing) == len(set(hashes)):       # a full embedding: this is the setup time
                     embed_seconds = te.seconds
                     store.save_meta(embed_seconds=te.seconds, n_embedded=len(missing))
@@ -246,6 +254,14 @@ class Pipeline:
         counts = {}
         for m in order_models:
             cross_stores = self._cross_store(m) if m in CROSS else None
+            # one-time setup (index building, model load, embedding every passage) happens here, before any query
+            # is timed, so it is reported as setup and never counted as the first query's time
+            if m == "S1":
+                self._s1()
+            elif m in ("S2", "S2a", "S2b"):
+                self._s2(m)
+            elif m == "S3":
+                self._s3()
             t_model = time.perf_counter()
             done = 0
             for qid, raw, category in queries:

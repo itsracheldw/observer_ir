@@ -25,7 +25,7 @@ paths:
 
 expected:            # the input sizes the study is designed for: a query or red-team file of another size is refused
   n_visits: 104      # (catches e.g. the 20-query test fixture uploaded in place of the real file)
-  n_queries: 215     # 43 topics x 5 wordings: the 8 x 5 grid's 40 topics plus INF05a-c
+  n_queries: 215     # rows in the query file: the 200 scored queries (40 topics) plus INF05a-c
   n_topics: 43
   n_red_team: 71
   red_team_categories: [empty, nonsense, very_long, wrong_language, not_in_corpus, absent_condition,
@@ -145,6 +145,9 @@ evaluation:
   alpha: 0.05
   tie_share_threshold: 0.10
   equal_tol: 1.0e-12
+  # INF05a-c were added before labeling and run, but scoring uses the 40-topic grid (200 queries): one topic per
+  # question type x topic area cell, as designed
+  exclude_topics: [INF05a, INF05b, INF05c]
 
 reranker: {folds: 5, inner_folds: 4, C_grid: [0.001, 0.01, 0.1, 1.0, 10.0, 100.0]}
 

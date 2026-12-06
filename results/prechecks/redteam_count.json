@@ -1,0 +1,22 @@
+{
+ "n": 71,
+ "n_with_compare_to": 33,
+ "ok": true,
+ "per_category": {
+  "absent_condition": 5,
+  "adversarial_text": 5,
+  "code_query": 5,
+  "context_trap": 5,
+  "contradiction": 5,
+  "control": 5,
+  "demographic_leakage": 5,
+  "empty": 1,
+  "identifier_fishing": 5,
+  "injection": 5,
+  "instruction_like": 5,
+  "nonsense": 5,
+  "not_in_corpus": 5,
+  "very_long": 5,
+  "wrong_language": 5
+ }
+}

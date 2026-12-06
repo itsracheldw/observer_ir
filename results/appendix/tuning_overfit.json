@@ -1,0 +1,7 @@
+{
+ "C": 0.001,
+ "n_train_topics": 32,
+ "n_test_topics": 8,
+ "gain_over_S4_train_topics": 0.025572341325811376,
+ "gain_over_S4_test_topics": 0.005461372357309702
+}

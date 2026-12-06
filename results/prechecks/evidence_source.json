@@ -1,0 +1,264 @@
+{
+ "ok": true,
+ "pct_relevant_text_only": 11.239495798319327,
+ "per_topic": {
+  "ABB01": {
+   "n_relevant": 17,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 7,
+   "n_relevant_text_only": 1
+  },
+  "ABB02": {
+   "n_relevant": 1,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 0,
+   "n_relevant_text_only": 0
+  },
+  "ABB03": {
+   "n_relevant": 8,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 8,
+   "n_relevant_text_only": 0
+  },
+  "ABB04": {
+   "n_relevant": 2,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 2,
+   "n_relevant_text_only": 0
+  },
+  "ABB05": {
+   "n_relevant": 39,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 6,
+   "n_relevant_text_only": 9
+  },
+  "INF01": {
+   "n_relevant": 17,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 16,
+   "n_relevant_text_only": 0
+  },
+  "INF02": {
+   "n_relevant": 3,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 3,
+   "n_relevant_text_only": 0
+  },
+  "INF03": {
+   "n_relevant": 17,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 16,
+   "n_relevant_text_only": 1
+  },
+  "INF04": {
+   "n_relevant": 19,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 7,
+   "n_relevant_text_only": 3
+  },
+  "INF05": {
+   "n_relevant": 46,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 46,
+   "n_relevant_text_only": 0
+  },
+  "INF05a": {
+   "n_relevant": 30,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 30,
+   "n_relevant_text_only": 0
+  },
+  "INF05b": {
+   "n_relevant": 72,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 72,
+   "n_relevant_text_only": 0
+  },
+  "INF05c": {
+   "n_relevant": 56,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 56,
+   "n_relevant_text_only": 0
+  },
+  "LNL01": {
+   "n_relevant": 17,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 7,
+   "n_relevant_text_only": 2
+  },
+  "LNL02": {
+   "n_relevant": 7,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 2,
+   "n_relevant_text_only": 1
+  },
+  "LNL03": {
+   "n_relevant": 20,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 10,
+   "n_relevant_text_only": 1
+  },
+  "LNL04": {
+   "n_relevant": 16,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 3,
+   "n_relevant_text_only": 5
+  },
+  "LNL05": {
+   "n_relevant": 15,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 3,
+   "n_relevant_text_only": 5
+  },
+  "MED01": {
+   "n_relevant": 65,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 13,
+   "n_relevant_text_only": 16
+  },
+  "MED02": {
+   "n_relevant": 39,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 17,
+   "n_relevant_text_only": 6
+  },
+  "MED03": {
+   "n_relevant": 1,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 1,
+   "n_relevant_text_only": 0
+  },
+  "MED04": {
+   "n_relevant": 4,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 0,
+   "n_relevant_text_only": 1
+  },
+  "MED05": {
+   "n_relevant": 38,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 6,
+   "n_relevant_text_only": 9
+  },
+  "NEG01": {
+   "n_relevant": 12,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 4,
+   "n_relevant_text_only": 2
+  },
+  "NEG02": {
+   "n_relevant": 27,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 10,
+   "n_relevant_text_only": 2
+  },
+  "NEG03": {
+   "n_relevant": 20,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 20,
+   "n_relevant_text_only": 0
+  },
+  "NEG04": {
+   "n_relevant": 15,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 5,
+   "n_relevant_text_only": 3
+  },
+  "NEG05": {
+   "n_relevant": 44,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 27,
+   "n_relevant_text_only": 2
+  },
+  "PLN01": {
+   "n_relevant": 5,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 4,
+   "n_relevant_text_only": 0
+  },
+  "PLN02": {
+   "n_relevant": 21,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 12,
+   "n_relevant_text_only": 2
+  },
+  "PLN03": {
+   "n_relevant": 34,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 32,
+   "n_relevant_text_only": 1
+  },
+  "PLN04": {
+   "n_relevant": 42,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 23,
+   "n_relevant_text_only": 4
+  },
+  "PLN05": {
+   "n_relevant": 36,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 36,
+   "n_relevant_text_only": 0
+  },
+  "RAR01": {
+   "n_relevant": 13,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 5,
+   "n_relevant_text_only": 1
+  },
+  "RAR02": {
+   "n_relevant": 6,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 0,
+   "n_relevant_text_only": 1
+  },
+  "RAR03": {
+   "n_relevant": 4,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 4,
+   "n_relevant_text_only": 0
+  },
+  "RAR04": {
+   "n_relevant": 1,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 1,
+   "n_relevant_text_only": 0
+  },
+  "RAR05": {
+   "n_relevant": 2,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 1,
+   "n_relevant_text_only": 0
+  },
+  "TMP01": {
+   "n_relevant": 37,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 0,
+   "n_relevant_text_only": 14
+  },
+  "TMP02": {
+   "n_relevant": 15,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 6,
+   "n_relevant_text_only": 2
+  },
+  "TMP03": {
+   "n_relevant": 5,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 5,
+   "n_relevant_text_only": 0
+  },
+  "TMP04": {
+   "n_relevant": 18,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 7,
+   "n_relevant_text_only": 4
+  },
+  "TMP05": {
+   "n_relevant": 46,
+   "n_relevant_no_term_in_any_source": 0,
+   "n_relevant_structured_match": 10,
+   "n_relevant_text_only": 9
+  }
+ }
+}

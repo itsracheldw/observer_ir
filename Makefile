@@ -1,10 +1,10 @@
 # The team's commands (docs/RUNBOOK.md). Real data and models: make prechecks, smoke, run1/run2, merge, results.
 PY ?= python3
 export PYTHONPATH := $(CURDIR)/src
-FIXTURE_ENV = OBSERVER_CONFIG_OVERRIDE=$(CURDIR)/tests/fixtures/config_fixture.yaml OBSERVER_FAKE_MODELS=1
+FIXTURE_ENV = env -u DATA_ROOT -u RESULTS_ROOT -u MODELS_CACHE -u CACHE_DIR OBSERVER_CONFIG_OVERRIDE=$(CURDIR)/tests/fixtures/config_fixture.yaml OBSERVER_FAKE_MODELS=1
 
 PHONY_APP := app app-fixtures
-.PHONY: $(PHONY_APP) layout setup setup-databricks lock-databricks lock fixtures test all-fixtures vocab models prechecks smoke run1 run2 merge appendix sensitivity results check-notes clean-fixtures
+.PHONY: $(PHONY_APP) demo demo-check results-labeled tuning-check layout setup setup-databricks lock-databricks lock fixtures test all-fixtures vocab models prechecks smoke run1 run2 merge appendix sensitivity results check-notes clean-fixtures
 
 setup:
 	$(PY) -m pip install -r requirements.lock
@@ -80,12 +80,24 @@ appendix:
 sensitivity:
 	$(PY) scripts/run_sensitivity.py --bm25-grid
 
+results-labeled:  ## score only the 104 labeled visits (the study's final results; needs runs/ and the labels)
+	$(PY) scripts/results_on_labeled.py
+
+tuning-check:  ## Milestone 5: trained re-rankers (train/test and 5-fold) vs S4; needs runs/ and the labels
+	$(PY) scripts/tuning_check.py
+
 results:
 	$(PY) scripts/make_results.py
 	$(PY) scripts/check_outputs.py
 
 app:  ## the researcher search app on real data (http://127.0.0.1:8000)
 	$(PY) scripts/run_app.py
+
+demo-check:  ## before a laptop demo: versions, device, input files, one test search per model
+	$(PY) scripts/demo_check.py
+
+demo:  ## the app on real data with S1, S3 and S4 loaded first (instant model switching)
+	$(PY) scripts/run_app.py --warm S1,S3,S4
 
 app-fixtures:  ## the app on the made-up fixtures with fake models (to try the page)
 	$(FIXTURE_ENV) $(PY) scripts/run_app.py
