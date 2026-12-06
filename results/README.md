@@ -12,7 +12,7 @@ no record text. Every figure and table in the report and the deck is read from t
 | `cost/` | Labeling-cost record (token logs pending; see the report, section 9) |
 | `safety/` | Red-team summary (71 queries), negation top-10 error, demographic check, ties |
 | `errors/` | Topics near random for every model, and where models disagree most |
-| `appendix/`, `sensitivity/` | The learned re-ranker (appendix model) and the BM25 sensitivity grid |
+| `appendix/`, `sensitivity/` | The learned re-ranker (appendix model), the Milestone 5 tuning check (`tuning_comparison.csv`, `tuning_overfit.json`: train/test and 5-fold re-rankers vs S4) and the sensitivity runs |
 | `prechecks/` | Checks run before scoring: labels, data profile, token fit, evidence sources |
 | `deck/` | `deck_inputs.md` / `.json`: every number for the deck and report, keyed by slide and section |
 

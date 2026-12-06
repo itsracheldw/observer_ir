@@ -4,7 +4,7 @@ export PYTHONPATH := $(CURDIR)/src
 FIXTURE_ENV = env -u DATA_ROOT -u RESULTS_ROOT -u MODELS_CACHE -u CACHE_DIR OBSERVER_CONFIG_OVERRIDE=$(CURDIR)/tests/fixtures/config_fixture.yaml OBSERVER_FAKE_MODELS=1
 
 PHONY_APP := app app-fixtures
-.PHONY: $(PHONY_APP) demo demo-check results-labeled layout setup setup-databricks lock-databricks lock fixtures test all-fixtures vocab models prechecks smoke run1 run2 merge appendix sensitivity results check-notes clean-fixtures
+.PHONY: $(PHONY_APP) demo demo-check results-labeled tuning-check layout setup setup-databricks lock-databricks lock fixtures test all-fixtures vocab models prechecks smoke run1 run2 merge appendix sensitivity results check-notes clean-fixtures
 
 setup:
 	$(PY) -m pip install -r requirements.lock
@@ -82,6 +82,9 @@ sensitivity:
 
 results-labeled:  ## score only the 104 labeled visits (the study's final results; needs runs/ and the labels)
 	$(PY) scripts/results_on_labeled.py
+
+tuning-check:  ## Milestone 5: trained re-rankers (train/test and 5-fold) vs S4; needs runs/ and the labels
+	$(PY) scripts/tuning_check.py
 
 results:
 	$(PY) scripts/make_results.py

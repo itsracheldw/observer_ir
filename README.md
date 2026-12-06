@@ -48,7 +48,9 @@ in which an LLM judged every visit for every topic.
 
 Meaning-based search is the design choice that helps (+0.11 AP over BM25, p = 0.001 after Holm); clinical
 vocabularies, adding keywords back to dense search, and MedCPT re-ranking did not. S3 ranks first in 83% of
-bootstrap resamples and is the recommendation. Source: `results/scores/summary.csv`, `results/stats/comparisons.csv`.
+bootstrap resamples and is the recommendation. Re-rankers trained on the labels (Milestone 5) matched S4 within
+about 0.03 and lost most of their gain on unseen topics, so the final system stays zero-shot
+(`results/appendix/tuning_comparison.csv`, `scripts/tuning_check.py`). Source: `results/scores/summary.csv`, `results/stats/comparisons.csv`.
 The labels come from one LLM run, so every result is agreement with those labels, not with clinicians.
 
 ## Quick start (no data needed, about 5 minutes)

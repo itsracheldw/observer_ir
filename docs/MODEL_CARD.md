@@ -22,7 +22,9 @@ decisions about individual patients, and not for records from other sites withou
 
 ## Training data
 None for the main models. Qwen3-Embedding and MedCPT are used as released (MedCPT was trained by NCBI on PubMed
-search logs). The appendix's learned re-ranker is trained with nested topic-grouped cross-validation on the labels.
+search logs). The appendix's learned re-ranker is trained with nested topic-grouped cross-validation on the labels; with a train/test
+split and with 5-fold cross-validation it matched S4 within about 0.03 (`results/appendix/tuning_comparison.csv`), so no
+final model is tuned.
 
 ## Evaluation data
 104 de-identified Observer visits (101 patients) from Dr. Kevin Johnson's lab; 200 queries = 40 topics × 5
