@@ -3,7 +3,7 @@
 CIS 5980 AI Capstone (AI Engineering track) · Rachel Wu and Trisha Raju · Advisor: Dr. Chris Callison-Burch ·
 Data: Observer project, Dr. Kevin Johnson's lab
 
-**Demo video:** [link to be added] · **Final report:** submitted to the course as a PDF
+**Demo video:** https://upenn.box.com/s/uybw1igagrdud42ibn2zc30ghev55qm2 · **Final report:** submitted to the course as a PDF
 
 A researcher building a cohort types a question in plain words ("patients whose last tetanus shot was more than 10
 years ago", "c/o CP", "my chest has been hurting") and gets every clinic visit ranked by how well it answers it,
