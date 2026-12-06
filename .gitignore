@@ -8,6 +8,7 @@ data/dictionary/*
 !data/Transcripts/README.md
 !data/dictionary/.gitkeep
 !data/dictionary/README.md
+data/labels/query_visit_labels.csv
 data/labels/query_visit_labels_repeat.csv
 data/labels/llm_label_usage.json
 data/labels/llm_label_usage_repeat.json
@@ -16,6 +17,12 @@ models_cache/*
 !models_cache/.gitkeep
 !models_cache/README.md
 results/*
+!results/README.md
+# final aggregate results are committed (git add -f); never runs, caches or visit-level files
+results/runs/
+results/cache/
+results/app/
+results/errors/missed_visits.csv
 !results/.gitkeep
 !results/README.md
 results_fixtures/

@@ -16,6 +16,14 @@ def fx_env(tmp_path_factory):
     if not (ROOT / "tests" / "fixtures" / "data" / "queries_original.csv").exists():
         import make_fixtures
         make_fixtures.main()
+    import csv
+    fq = ROOT / "tests" / "fixtures" / "data" / "queries_original.csv"
+    with open(fq, encoding="utf-8") as fh:
+        n = sum(1 for _ in csv.reader(fh)) - 1
+    if n != 20:
+        pytest.exit(f"tests/fixtures/data/queries_original.csv has {n} queries; the tests need the 20-query made-up "
+                    f"file. The real 215-query list belongs in data/queries_original.csv: restore the test copy from "
+                    f"git (it was overwritten).", returncode=1)
     results = tmp_path_factory.mktemp("results")
     old = {k: os.environ.get(k) for k in ("OBSERVER_CONFIG_OVERRIDE", "OBSERVER_FAKE_MODELS", "RESULTS_ROOT",
                                           "DATA_ROOT", "MODELS_CACHE", "CACHE_DIR")}

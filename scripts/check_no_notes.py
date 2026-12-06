@@ -20,7 +20,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BLOCKED = ["data/Tables/", "data/Transcripts/", "data/dictionary/", "models_cache/", "results/runs/",
-           "results/cache/", "results_fixtures/", "data/labels/query_visit_labels_repeat.csv",
+           "results/cache/", "results_fixtures/", "data/labels/query_visit_labels.csv", "data/labels/query_visit_labels_repeat.csv",
+           "results/errors/missed_visits.csv",
            "data/labels/llm_label_usage.json", "data/labels/llm_label_usage_repeat.json"]
 ALLOWED = {"README.md", ".gitkeep"}
 WORDS = re.compile(r"[A-Za-z][A-Za-z'\-]*")

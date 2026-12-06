@@ -1,4 +1,4 @@
-"""The query file (215 queries = 43 topics x 5 wordings) and the red-team file (71 queries). Checked on load,
+"""The query file (215 rows: the 200 scored queries = 40 topics x 5 wordings, plus INF05a-c, run but not scored) and the red-team file (71 queries). Checked on load,
 including their sizes against config `expected` (a file of another size, such as the 20-query test fixture, is
 refused); errors name columns, query IDs and counts only."""
 from __future__ import annotations

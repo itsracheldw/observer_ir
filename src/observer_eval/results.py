@@ -73,6 +73,10 @@ def run_results(cfg, allow_missing: bool = False, log=print) -> dict:
     fake = bool(merged.get("fake_models")) if merged else bool(cfg.models.fake)
     queries = load_queries(cfg)
     labels = load_labels(cfg, queries)
+    drop = set(ev.get("exclude_topics") or [])   # topics run but left out of scoring (config evaluation)
+    if drop:
+        queries = [q for q in queries if q.topic_id not in drop]
+        log(f"scoring {len(queries)} queries: topics {sorted(drop)} excluded by config evaluation.exclude_topics")
     models = list(cfg.runs.main_models)
     runs = _read_runs(runs_dir, models)
     missing = [m for m in models if m not in runs]

@@ -1,0 +1,9 @@
+{
+ "long_lines_split": 10,
+ "longest_query_tokens": 32,
+ "median_per_visit": 1.0,
+ "ok": true,
+ "passages_total": 12285,
+ "token_limit": 512,
+ "windows_split": 4823
+}

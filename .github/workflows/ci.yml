@@ -1,0 +1,16 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install -r requirements.lock
+      - name: Privacy check (no data files or record text)
+        run: python scripts/check_no_notes.py $(git ls-files)
+      - name: Unit tests (made-up fixtures, fake models)
+        run: python -m pytest -q -p no:cacheprovider tests
